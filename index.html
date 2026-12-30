@@ -15,39 +15,39 @@
     <style>
         body { font-family: 'Inter', sans-serif; }
         .custom-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f3f4f6; border-radius: 9999px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 9999px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
+<body class="bg-gray-100 text-gray-800 min-h-screen">
 
     <!-- ======================== HALAMAN LOGIN ======================== -->
-    <div id="loginScreen" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 flex items-center justify-center p-4">
+    <div id="loginScreen" class="fixed inset-0 z-50 bg-gradient-to-br from-gray-900 via-gray-800 to-orange-950 flex items-center justify-center p-4">
         <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-white/10">
-            <div class="bg-gradient-to-r from-blue-700 to-indigo-700 px-6 py-6 text-white">
+            <div class="bg-gradient-to-r from-orange-600 to-orange-500 px-6 py-6 text-white">
                 <div class="flex items-center gap-3 mb-2">
                     <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
                         <i data-lucide="calendar-kanban" class="w-6 h-6 text-white"></i>
                     </div>
                     <div>
                         <h1 class="text-lg font-extrabold tracking-tight leading-tight">KOMDIGI JATIMers</h1>
-                        <p class="text-xs text-blue-100 font-medium">WORKPLAN & TIMELINE KERJA</p>
+                        <p class="text-xs text-orange-100 font-medium">WORKPLAN & TIMELINE KERJA</p>
                     </div>
                 </div>
-                <p class="text-xs text-blue-100/90 mt-2">Silakan masuk dengan akun Anda untuk mengelola atau memantau progres kerja.</p>
+                <p class="text-xs text-orange-50/90 mt-2">Silakan masuk dengan akun Anda untuk mengelola atau memantau progres kerja.</p>
             </div>
             <form id="loginForm" onsubmit="return handleLogin(event)" class="p-6 space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
-                    <input id="loginUsername" type="text" required placeholder="Contoh: superadmin" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <label class="block text-xs font-semibold text-gray-700 mb-1.5">Username</label>
+                    <input id="loginUsername" type="text" required placeholder="Contoh: superadmin" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
-                    <input id="loginPassword" type="password" required placeholder="Masukkan password" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <label class="block text-xs font-semibold text-gray-700 mb-1.5">Password</label>
+                    <input id="loginPassword" type="password" required placeholder="Masukkan password" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500">
                 </div>
                 <div id="loginError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 font-medium"></div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md transition-colors">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold shadow-md transition-colors">
                     Masuk ke Aplikasi
                 </button>
             </form>
@@ -57,41 +57,45 @@
     <!-- ======================== APLIKASI UTAMA ======================== -->
     <div id="appContainer" class="hidden min-h-screen flex flex-col">
         <!-- Header -->
-        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-sm">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 flex items-center justify-center shadow-sm">
                         <i data-lucide="calendar-kanban" class="w-5 h-5 text-white"></i>
                     </div>
                     <div>
-                        <h1 id="appTitle" class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">KOMDIGI JATIMers WORKPLAN</h1>
-                        <div class="flex items-center gap-2 text-[11px] text-slate-500">
+                        <h1 id="appTitle" class="text-sm sm:text-base font-extrabold text-gray-900 leading-tight">KOMDIGI JATIMers WORKPLAN</h1>
+                        <div class="flex items-center gap-2 text-[11px] text-gray-500">
                             <span id="cloudStatusBadge" class="inline-flex items-center gap-1 font-medium text-emerald-600">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud Siap
                             </span>
                             <span>•</span>
-                            <span id="currentUserBadge" class="font-semibold text-slate-700">-</span>
+                            <span id="currentUserBadge" class="font-semibold text-gray-700">-</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Action Buttons (Dibatasi Role untuk Admin & Super Admin) -->
                 <div class="flex flex-wrap items-center gap-2">
-                    <button id="btnCloudSync" onclick="openCloudModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors">
+                    <button id="btnCloudSync" onclick="openCloudModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 transition-colors">
                         <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
                         <span>Cloud Sheets</span>
                     </button>
-                    <button id="btnBackup" onclick="openBackupModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-colors">
+                    <button id="btnBackup" onclick="openBackupModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200 hover:bg-gray-200 transition-colors">
                         <i data-lucide="database" class="w-3.5 h-3.5"></i>
                         <span>Backup/Import</span>
                     </button>
-                    <button id="btnExportExcel" onclick="exportToExcel()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors">
+                    <button id="btnExportExcel" onclick="exportToExcel()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-800 text-white hover:bg-gray-900 transition-colors">
                         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                         <span>Excel</span>
                     </button>
-                    <button id="btnExportWord" onclick="exportToWord()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors">
+                    <button id="btnExportWord" onclick="exportToWord()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-200 text-gray-800 hover:bg-gray-300 transition-colors">
                         <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                         <span>Word</span>
+                    </button>
+                    <button id="btnChangePassword" onclick="openChangePasswordModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                        <span>Password</span>
                     </button>
                     <button onclick="handleLogout()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors">
                         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
@@ -105,37 +109,37 @@
         <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 space-y-5">
             <!-- Ringkasan KPI -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500">Total Tugas</p>
-                    <p id="kpiTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm border-l-4 border-l-gray-600">
+                    <p class="text-xs font-medium text-gray-500">Total Tugas</p>
+                    <p id="kpiTotal" class="text-2xl font-extrabold text-gray-900 mt-1">0</p>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500">Rata-rata Progres</p>
-                    <p id="kpiProgress" class="text-2xl font-extrabold text-blue-600 mt-1">0%</p>
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm border-l-4 border-l-orange-500">
+                    <p class="text-xs font-medium text-gray-500">Rata-rata Progres</p>
+                    <p id="kpiProgress" class="text-2xl font-extrabold text-orange-600 mt-1">0%</p>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500">Total Biaya Pengajuan</p>
-                    <p id="kpiPengajuan" class="text-lg sm:text-xl font-extrabold text-amber-600 mt-1">Rp 0</p>
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm border-l-4 border-l-orange-400">
+                    <p class="text-xs font-medium text-gray-500">Total Biaya Pengajuan</p>
+                    <p id="kpiPengajuan" class="text-lg sm:text-xl font-extrabold text-gray-800 mt-1">Rp 0</p>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500">Total Biaya Realisasi</p>
-                    <p id="kpiRealisasi" class="text-lg sm:text-xl font-extrabold text-emerald-600 mt-1">Rp 0</p>
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm border-l-4 border-l-gray-800">
+                    <p class="text-xs font-medium text-gray-500">Total Biaya Realisasi</p>
+                    <p id="kpiRealisasi" class="text-lg sm:text-xl font-extrabold text-orange-700 mt-1">Rp 0</p>
                 </div>
             </div>
 
             <!-- Tabs & Toolbar -->
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="inline-flex bg-slate-200/70 p-1 rounded-xl gap-1">
-                    <button onclick="switchTab('table')" id="tabBtn-table" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition-all">Tabel Data</button>
-                    <button onclick="switchTab('gantt')" id="tabBtn-gantt" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">Gantt Chart</button>
-                    <button onclick="switchTab('picBoard')" id="tabBtn-picBoard" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">Progres PIC</button>
-                    <button onclick="switchTab('picDb')" id="tabBtn-picDb" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">Database PIC</button>
+                <div class="inline-flex bg-gray-200/80 p-1 rounded-xl gap-1">
+                    <button onclick="switchTab('table')" id="tabBtn-table" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white shadow-sm transition-all">Tabel Data</button>
+                    <button onclick="switchTab('gantt')" id="tabBtn-gantt" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all">Gantt Chart</button>
+                    <button onclick="switchTab('picBoard')" id="tabBtn-picBoard" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all">Progres PIC</button>
+                    <button onclick="switchTab('picDb')" id="tabBtn-picDb" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all">Database PIC</button>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button id="btnAddTask" onclick="openTaskModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-colors">
+                    <button id="btnAddTask" onclick="openTaskModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-sm transition-colors">
                         <i data-lucide="plus" class="w-4 h-4"></i> Tambah Tugas
                     </button>
-                    <button id="btnAddPic" onclick="openPicModal()" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+                    <button id="btnAddPic" onclick="openPicModal()" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gray-800 hover:bg-gray-900 text-white shadow-sm transition-colors">
                         <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah PIC
                     </button>
                 </div>
@@ -192,30 +196,30 @@
     </div>
 
     <!-- ======================== MODAL TAMBAH / EDIT TUGAS ======================== -->
-    <div id="taskModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-                <h2 id="taskModalTitle" class="text-base font-extrabold text-slate-900">Tambah Tugas Baru</h2>
-                <button onclick="closeTaskModal()" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+    <div id="taskModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+                <h2 id="taskModalTitle" class="text-base font-extrabold text-gray-900">Tambah Tugas Baru</h2>
+                <button onclick="closeTaskModal()" class="p-1.5 rounded-lg hover:bg-gray-200 text-gray-500"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <form id="taskForm" onsubmit="return handleSaveTask(event)" class="p-6 overflow-y-auto custom-scrollbar space-y-4 text-xs sm:text-sm">
+            <form id="taskForm" onsubmit="return handleSaveTask(event)" class="p-6 overflow-y-auto custom-scrollbar space-y-5 text-xs sm:text-sm">
                 <input type="hidden" id="taskId">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Tugas *</label>
-                        <input id="taskName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Tugas *</label>
+                        <input id="taskName" type="text" required class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Tugas</label>
-                        <textarea id="taskDesc" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Deskripsi Tugas</label>
+                        <textarea id="taskDesc" rows="2" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none"></textarea>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">PIC Utama</label>
-                        <select id="taskPic" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">PIC Utama</label>
+                        <select id="taskPic" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none"></select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
-                        <select id="taskStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Status</label>
+                        <select id="taskStatus" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
                             <option value="Belum Mulai">Belum Mulai</option>
                             <option value="Berjalan">Berjalan</option>
                             <option value="Selesai">Selesai</option>
@@ -223,79 +227,96 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Mulai *</label>
-                        <input id="taskStart" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Tanggal Mulai *</label>
+                        <input id="taskStart" type="date" required class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Selesai *</label>
-                        <input id="taskEnd" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Tanggal Selesai *</label>
+                        <input id="taskEnd" type="date" required class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
                     </div>
                     <div class="sm:col-span-2">
                         <div class="flex items-center justify-between mb-1.5">
-                            <label class="text-xs font-semibold text-slate-700">Progres Tugas</label>
-                            <span id="taskProgressLabel" class="text-xs font-extrabold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">0%</span>
+                            <label class="text-xs font-semibold text-gray-700">Progres Tugas</label>
+                            <span id="taskProgressLabel" class="text-xs font-extrabold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">0%</span>
                         </div>
                         <div class="flex items-center gap-3">
-                            <input id="taskProgress" type="range" min="0" max="100" step="5" value="0" oninput="updateProgressBarUI(this.value)" class="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                            <input id="taskProgress" type="range" min="0" max="100" step="5" value="0" oninput="updateProgressBarUI(this.value)" class="w-full h-2.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-orange-600">
                         </div>
-                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-2">
-                            <div id="taskProgressBarFill" class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full transition-all duration-150" style="width: 0%"></div>
+                        <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden mt-2">
+                            <div id="taskProgressBarFill" class="h-full bg-gradient-to-r from-orange-500 to-orange-700 rounded-full transition-all duration-150" style="width: 0%"></div>
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Biaya Pengajuan (Rp)</label>
-                        <input id="taskBudgetPlan" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Biaya Pengajuan (Rp)</label>
+                        <input id="taskBudgetPlan" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Biaya Realisasi (Rp)</label>
-                        <input id="taskBudgetActual" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Biaya Realisasi (Rp)</label>
+                        <input id="taskBudgetActual" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
                     </div>
                 </div>
 
                 <!-- FITUR UNGGAH FILE RAB (KHUSUS SUPERADMIN & ADMIN) -->
-                <div id="rabUploadContainer" class="hidden p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 space-y-2">
+                <div id="rabUploadContainer" class="hidden p-3.5 rounded-xl bg-orange-50/80 border border-orange-200 space-y-2">
                     <div class="flex items-center justify-between flex-wrap gap-2">
-                        <label class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                            <i data-lucide="file-badge" class="w-4 h-4 text-amber-600"></i>
+                        <label class="text-xs font-bold text-orange-900 flex items-center gap-1.5">
+                            <i data-lucide="file-badge" class="w-4 h-4 text-orange-600"></i>
                             Unggah File RAB (Khusus Admin & Super Admin)
                         </label>
                         <div class="flex items-center gap-3">
-                            <button type="button" id="btnDownloadRab" onclick="downloadCurrentRabDraft()" class="hidden inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 hover:text-amber-950 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded-md border border-amber-300">
+                            <button type="button" id="btnDownloadRab" onclick="downloadCurrentRabDraft()" class="hidden inline-flex items-center gap-1 text-[11px] font-bold text-orange-800 hover:text-orange-950 bg-orange-100 hover:bg-orange-200 px-2 py-0.5 rounded-md border border-orange-300">
                                 <i data-lucide="download" class="w-3 h-3"></i> Download RAB
                             </button>
                             <button type="button" id="btnRemoveRab" onclick="clearRabFile()" class="hidden text-[11px] font-semibold text-rose-600 hover:underline">Hapus File RAB</button>
                         </div>
                     </div>
-                    <input id="taskRabFile" type="file" onchange="handleRabFileChange(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-700">
-                    <p id="taskRabFileName" class="text-[11px] text-amber-800 font-medium">Belum ada file RAB diunggah.</p>
+                    <input id="taskRabFile" type="file" onchange="handleRabFileChange(event)" class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-orange-600 file:text-white hover:file:bg-orange-700">
+                    <p id="taskRabFileName" class="text-[11px] text-orange-800 font-medium">Belum ada file RAB diunggah.</p>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Laporan Tugas</label>
-                    <textarea id="taskReport" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Catatan hasil atau kendala tugas..."></textarea>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Laporan Tugas</label>
+                    <textarea id="taskReport" rows="2" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none" placeholder="Catatan hasil atau kendala tugas..."></textarea>
                 </div>
 
                 <!-- UNGGAH FILE HASIL TUGAS (DAPAT DIAKSES ADMIN, SUPERADMIN, & PIC TUGAS) -->
-                <div id="resultUploadContainer" class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2">
+                <div id="resultUploadContainer" class="p-3.5 rounded-xl bg-gray-100 border border-gray-300 space-y-2">
                     <div class="flex items-center justify-between flex-wrap gap-2">
-                        <label class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
-                            <i data-lucide="paperclip" class="w-4 h-4 text-blue-600"></i>
+                        <label class="text-xs font-bold text-gray-800 flex items-center gap-1.5">
+                            <i data-lucide="paperclip" class="w-4 h-4 text-orange-600"></i>
                             Unggah File Hasil Tugas
                         </label>
                         <div class="flex items-center gap-3">
-                            <button type="button" id="btnDownloadResult" onclick="downloadCurrentResultDraft()" class="hidden inline-flex items-center gap-1 text-[11px] font-bold text-blue-800 hover:text-blue-950 bg-blue-100 hover:bg-blue-200 px-2 py-0.5 rounded-md border border-blue-300">
+                            <button type="button" id="btnDownloadResult" onclick="downloadCurrentResultDraft()" class="hidden inline-flex items-center gap-1 text-[11px] font-bold text-gray-800 hover:text-gray-950 bg-white hover:bg-gray-200 px-2 py-0.5 rounded-md border border-gray-300">
                                 <i data-lucide="download" class="w-3 h-3"></i> Download File
                             </button>
                             <button type="button" id="btnRemoveResult" onclick="clearResultFile()" class="hidden text-[11px] font-semibold text-rose-600 hover:underline">Hapus File</button>
                         </div>
                     </div>
-                    <input id="taskResultFile" type="file" onchange="handleResultFileChange(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700">
-                    <p id="taskResultFileName" class="text-[11px] text-blue-800 font-medium">Belum ada file hasil tugas diunggah.</p>
+                    <input id="taskResultFile" type="file" onchange="handleResultFileChange(event)" class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gray-800 file:text-white hover:file:bg-gray-900">
+                    <p id="taskResultFileName" class="text-[11px] text-gray-700 font-medium">Belum ada file hasil tugas diunggah.</p>
                 </div>
 
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
-                    <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Batal</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Simpan Tugas</button>
+                <!-- BAGIAN SUBTUGAS LENGKAP -->
+                <div class="p-4 rounded-2xl bg-gray-50 border border-gray-200 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-xs sm:text-sm font-extrabold text-gray-900 flex items-center gap-1.5">
+                                <i data-lucide="list-checks" class="w-4 h-4 text-orange-600"></i>
+                                Daftar Subtugas
+                            </h3>
+                            <p class="text-[11px] text-gray-500">Tambahkan rincian subtugas lengkap dengan deskripsi, PIC, status progres, laporan hasil, dan file kelengkapan.</p>
+                        </div>
+                        <button type="button" id="btnAddSubtask" onclick="addSubtaskRow()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-sm transition-colors">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Subtugas
+                        </button>
+                    </div>
+                    <div id="subtaskListContainer" class="space-y-3"></div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-gray-200">
+                    <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gray-200 hover:bg-gray-300 text-gray-700">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-sm">Simpan Tugas</button>
                 </div>
             </form>
         </div>
@@ -399,6 +420,42 @@
     <!-- Toast Notification -->
     <div id="toast" class="hidden fixed bottom-5 right-5 z-[60] bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl"></div>
 
+    <!-- ======================== MODAL GANTI PASSWORD (SEMUA USER) ======================== -->
+    <div id="changePasswordModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-orange-50">
+                <h2 class="text-base font-extrabold text-orange-900 flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-4 h-4 text-orange-600"></i>
+                    Ubah Password Akun
+                </h2>
+                <button onclick="closeChangePasswordModal()" class="p-1.5 rounded-lg hover:bg-orange-100 text-orange-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="changePasswordForm" onsubmit="return handleChangePassword(event)" class="p-6 space-y-4 text-xs sm:text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Password Lama *</label>
+                    <input id="cpOldPassword" type="password" required placeholder="Masukkan password saat ini" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Password Baru *</label>
+                    <input id="cpNewPassword" type="password" required minlength="4" placeholder="Minimal 4 karakter" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Konfirmasi Password Baru *</label>
+                    <input id="cpConfirmPassword" type="password" required minlength="4" placeholder="Ulangi password baru" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+                </div>
+                <div id="cpError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 font-medium"></div>
+                <p class="text-[11px] text-gray-500 flex items-center gap-1">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    Password baru akan otomatis dienkripsi menggunakan SHA-256.
+                </p>
+                <div class="flex justify-end gap-2 pt-3 border-t border-gray-200">
+                    <button type="button" onclick="closeChangePasswordModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gray-100 text-gray-700">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white">Simpan Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Modal Konfirmasi Hapus (Pengganti confirm() agar tidak diblokir browser/iframe) -->
     <div id="confirmDeleteModal" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
@@ -481,7 +538,7 @@
         let currentUser = null;
         let currentRabDraft = { name: '', data: '' };
         let currentResultDraft = { name: '', data: '' };
-
+        let currentSubtasksDraft = [];
         // ======================== ENKRIPSI PASSWORD (SHA-256) ========================
         async function hashPassword(plain) {
             const text = String(plain || '');
@@ -492,7 +549,6 @@
                 const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
                 return HASH_PREFIX + hex;
             }
-            // Fallback hash sederhana jika dibuka di konteks non-HTTPS lama
             let h = 2166136261;
             for (let i = 0; i < text.length; i++) {
                 h ^= text.charCodeAt(i);
@@ -535,7 +591,6 @@
                 return;
             }
             try {
-                // Gunakan direct data URL anchor agar tidak terblokir oleh kebijakan Blob iframe
                 const a = document.createElement('a');
                 a.href = dataUrl;
                 a.download = fileName;
@@ -546,7 +601,6 @@
                     if (a.parentNode) document.body.removeChild(a);
                 }, 500);
 
-                // Fallback tambahan: konversi ke Blob jika diperlukan untuk ukuran besar
                 if (dataUrl.startsWith('data:')) {
                     const parts = dataUrl.split(',');
                     const mimeMatch = parts[0].match(/:(.*?);/);
@@ -564,6 +618,7 @@
                 showToast('Gagal mengunduh file: ' + err.message);
             }
         }
+
         let pendingDeleteAction = null;
 
         function openConfirmDeleteModal(message, onConfirm) {
@@ -645,10 +700,26 @@
             return currentUser && currentUser.level === 'officer';
         }
 
+        function isOfficerSubtaskPic(task) {
+            if (!isOfficer() || !task || !Array.isArray(task.subtasks)) return false;
+            return task.subtasks.some(st => st.picId === currentUser.id);
+        }
+
         function canEditTask(task) {
             if (canManageSystem()) return true;
-            if (isOfficer() && task && task.picId === currentUser.id) return true;
+            if (isOfficer() && task && (task.picId === currentUser.id || isOfficerSubtaskPic(task))) return true;
             return false;
+        }
+
+        function getVisibleTasks() {
+            if (isOfficer() && !canManageSystem()) {
+                return state.tasks.filter(t => t.picId === currentUser.id || isOfficerSubtaskPic(t));
+            }
+            return state.tasks;
+        }
+
+        function getAssignablePics() {
+            return state.pics.filter(p => p.level !== 'viewer');
         }
 
         function formatRupiah(num) {
@@ -798,16 +869,17 @@
         function renderGantt() {
             const container = document.getElementById('ganttContainer');
             if (!container) return;
-            if (!state.tasks.length) {
-                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Belum ada tugas untuk ditampilkan di Gantt Chart.</p>';
+            const visibleTasks = getVisibleTasks();
+            if (!visibleTasks.length) {
+                container.innerHTML = '<p class="text-xs text-gray-400 text-center py-8">Belum ada tugas untuk ditampilkan di Gantt Chart.</p>';
                 return;
             }
-            const dates = state.tasks.flatMap(t => [new Date(t.start).getTime(), new Date(t.end).getTime()]).filter(n => !isNaN(n));
+            const dates = visibleTasks.flatMap(t => [new Date(t.start).getTime(), new Date(t.end).getTime()]).filter(n => !isNaN(n));
             const minDate = Math.min(...dates);
             const maxDate = Math.max(...dates);
             const totalSpan = Math.max(maxDate - minDate, 86400000);
 
-            container.innerHTML = state.tasks.map(t => {
+            container.innerHTML = visibleTasks.map(t => {
                 const startMs = new Date(t.start).getTime();
                 const endMs = new Date(t.end).getTime();
                 const leftPct = Math.max(0, ((startMs - minDate) / totalSpan) * 100);
@@ -815,11 +887,11 @@
                 return `
                     <div class="space-y-1">
                         <div class="flex items-center justify-between text-xs">
-                            <span class="font-bold text-slate-800 truncate pr-2">${t.name}</span>
-                            <span class="text-[11px] text-slate-500 whitespace-nowrap">${t.start} s/d ${t.end} • ${t.progress || 0}%</span>
+                            <span class="font-bold text-gray-800 truncate pr-2">${t.name}</span>
+                            <span class="text-[11px] text-gray-500 whitespace-nowrap">${t.start} s/d ${t.end} • ${t.progress || 0}%</span>
                         </div>
-                        <div class="relative w-full h-7 bg-slate-100 rounded-lg overflow-hidden">
-                            <div class="absolute top-1 bottom-1 rounded-md bg-gradient-to-r from-blue-600 to-indigo-600 flex items-center px-2 text-[10px] font-bold text-white shadow-sm truncate"
+                        <div class="relative w-full h-7 bg-gray-100 rounded-lg overflow-hidden">
+                            <div class="absolute top-1 bottom-1 rounded-md bg-gradient-to-r from-orange-500 to-orange-700 flex items-center px-2 text-[10px] font-bold text-white shadow-sm truncate"
                                  style="left:${leftPct}%; width:${Math.min(widthPct, 100 - leftPct)}%;">
                                 ${getPicName(t.picId)} (${t.progress || 0}%)
                             </div>
@@ -876,9 +948,9 @@
                 document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById('tabBtn-' + t);
                 if (t === tab) {
-                    btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition-all';
+                    btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white shadow-sm transition-all';
                 } else {
-                    btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+                    btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all';
                 }
             });
             document.getElementById('btnAddPic').classList.toggle('hidden', tab !== 'picDb' || !canManageSystem());
@@ -899,10 +971,11 @@
         }
 
         function renderKPIs() {
-            const total = state.tasks.length;
-            const avg = total ? Math.round(state.tasks.reduce((a, t) => a + (Number(t.progress) || 0), 0) / total) : 0;
-            const plan = state.tasks.reduce((a, t) => a + (Number(t.budgetPlan) || 0), 0);
-            const actual = state.tasks.reduce((a, t) => a + (Number(t.budgetActual) || 0), 0);
+            const visibleTasks = getVisibleTasks();
+            const total = visibleTasks.length;
+            const avg = total ? Math.round(visibleTasks.reduce((a, t) => a + (Number(t.progress) || 0), 0) / total) : 0;
+            const plan = visibleTasks.reduce((a, t) => a + (Number(t.budgetPlan) || 0), 0);
+            const actual = visibleTasks.reduce((a, t) => a + (Number(t.budgetActual) || 0), 0);
             document.getElementById('kpiTotal').textContent = total;
             document.getElementById('kpiProgress').textContent = avg + '%';
             document.getElementById('kpiPengajuan').textContent = formatRupiah(plan);
@@ -912,9 +985,9 @@
         function statusBadge(status) {
             const map = {
                 'Selesai': 'bg-emerald-100 text-emerald-700',
-                'Berjalan': 'bg-blue-100 text-blue-700',
+                'Berjalan': 'bg-orange-100 text-orange-700',
                 'Tertunda': 'bg-amber-100 text-amber-700',
-                'Belum Mulai': 'bg-slate-100 text-slate-600'
+                'Belum Mulai': 'bg-gray-200 text-gray-700'
             };
             return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${map[status] || map['Belum Mulai']}">${status}</span>`;
         }
@@ -922,35 +995,66 @@
         function renderTaskTable() {
             const tbody = document.getElementById('taskTableBody');
             const showRab = canManageSystem();
-            tbody.innerHTML = state.tasks.map(t => {
+            const visibleTasks = getVisibleTasks();
+            if (!visibleTasks.length) {
+                tbody.innerHTML = `<tr><td colspan="${showRab ? 7 : 6}" class="py-8 px-4 text-center text-xs text-gray-400">Belum ada tugas yang ditugaskan kepada Anda.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = visibleTasks.map(t => {
                 const editable = canEditTask(t);
                 const deletable = canManageSystem();
+                const isMainPic = currentUser && t.picId === currentUser.id;
+                const allSubs = Array.isArray(t.subtasks) ? t.subtasks : [];
+                // Jika officer bukan PIC Utama, hanya tampilkan subtugas di mana dia sebagai PIC
+                const subs = (isOfficer() && !canManageSystem() && !isMainPic)
+                    ? allSubs.filter(st => st.picId === currentUser.id)
+                    : allSubs;
+                const subsHtml = subs.length ? `
+                    <div class="mt-2 pt-2 border-t border-gray-100 space-y-1">
+                        <div class="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Subtugas (${subs.length})</div>
+                        ${subs.map((st) => {
+                            const realIdx = allSubs.indexOf(st);
+                            return `
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-gray-50 border border-gray-200 rounded-lg px-2 py-1">
+                                <div class="min-w-0">
+                                    <span class="font-semibold text-gray-800">${st.name || 'Subtugas'}</span>
+                                    ${st.picId ? `<span class="text-gray-500"> • ${getPicName(st.picId)}</span>` : ''}
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    ${statusBadge(st.status || (st.done ? 'Selesai' : 'Belum Mulai'))}
+                                    ${st.fileName && st.fileData ? `<button type="button" onclick="downloadSubtaskFile('${t.id}', ${realIdx})" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-semibold hover:bg-orange-100"><i data-lucide="download" class="w-2.5 h-2.5"></i>File</button>` : ''}
+                                </div>
+                            </div>
+                        `;
+                        }).join('')}
+                    </div>` : '';
                 return `
-                <tr class="hover:bg-slate-50/80">
+                <tr class="hover:bg-gray-50/80 align-top">
                     <td class="py-3 px-4">
-                        <div class="font-bold text-slate-900">${t.name}</div>
-                        <div class="text-[11px] text-slate-500 mt-0.5">${t.desc || ''}</div>
-                        ${t.resultFileName ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'result')" class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold hover:bg-blue-100"><i data-lucide="download" class="w-3 h-3"></i>${t.resultFileName}</button>` : ''}
+                        <div class="font-bold text-gray-900">${t.name}</div>
+                        <div class="text-[11px] text-gray-500 mt-0.5">${t.desc || ''}</div>
+                        ${t.resultFileName ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'result')" class="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded bg-gray-100 text-gray-800 border border-gray-300 text-[10px] font-semibold hover:bg-gray-200"><i data-lucide="download" class="w-3 h-3 text-orange-600"></i>${t.resultFileName}</button>` : ''}
+                        ${subsHtml}
                     </td>
-                    <td class="py-3 px-4 font-medium text-slate-700">${getPicName(t.picId)}</td>
-                    <td class="py-3 px-4 text-[11px] text-slate-600 whitespace-nowrap">${t.start} s/d ${t.end}</td>
+                    <td class="py-3 px-4 font-medium text-gray-700">${getPicName(t.picId)}</td>
+                    <td class="py-3 px-4 text-[11px] text-gray-600 whitespace-nowrap">${t.start} s/d ${t.end}</td>
                     <td class="py-3 px-4">
                         ${statusBadge(t.status)}
-                        <div class="w-24 bg-slate-200 rounded-full h-1.5 mt-1.5">
-                            <div class="bg-blue-600 h-1.5 rounded-full" style="width:${t.progress || 0}%"></div>
+                        <div class="w-24 bg-gray-200 rounded-full h-1.5 mt-1.5">
+                            <div class="bg-orange-600 h-1.5 rounded-full" style="width:${t.progress || 0}%"></div>
                         </div>
-                        <div class="text-[10px] text-slate-500 mt-0.5 font-semibold">${t.progress || 0}%</div>
+                        <div class="text-[10px] text-gray-500 mt-0.5 font-semibold">${t.progress || 0}%</div>
                     </td>
                     <td class="py-3 px-4 text-[11px]">
-                        <div><span class="text-slate-400">Ajuan:</span> <span class="font-semibold text-amber-700">${formatRupiah(t.budgetPlan)}</span></div>
-                        <div><span class="text-slate-400">Real:</span> <span class="font-semibold text-emerald-700">${formatRupiah(t.budgetActual)}</span></div>
+                        <div><span class="text-gray-400">Ajuan:</span> <span class="font-semibold text-gray-800">${formatRupiah(t.budgetPlan)}</span></div>
+                        <div><span class="text-gray-400">Real:</span> <span class="font-semibold text-orange-700">${formatRupiah(t.budgetActual)}</span></div>
                     </td>
                     ${showRab ? `
                     <td class="py-3 px-4 text-[11px]">
-                        ${t.rabFileName ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'rab')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-semibold hover:bg-amber-100"><i data-lucide="download" class="w-3 h-3"></i>${t.rabFileName}</button>` : '<span class="text-slate-400">-</span>'}
+                        ${t.rabFileName ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'rab')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 font-semibold hover:bg-orange-100"><i data-lucide="download" class="w-3 h-3"></i>${t.rabFileName}</button>` : '<span class="text-gray-400">-</span>'}
                     </td>` : ''}
                     <td class="py-3 px-4 text-right whitespace-nowrap">
-                        ${editable ? `<button onclick="openTaskModal('${t.id}')" title="Edit Tugas" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>` : '<span class="text-[11px] text-slate-400">Lihat</span>'}
+                        ${editable ? `<button onclick="openTaskModal('${t.id}')" title="Edit Tugas & Subtugas" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>` : '<span class="text-[11px] text-gray-400">Lihat</span>'}
                         ${deletable ? `<button onclick="deleteTask('${t.id}')" title="Hapus Tugas" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
                     </td>
                 </tr>
@@ -964,18 +1068,18 @@
                 const tasks = state.tasks.filter(t => t.picId === p.id);
                 const avg = tasks.length ? Math.round(tasks.reduce((a, t) => a + (Number(t.progress) || 0), 0) / tasks.length) : 0;
                 return `
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm space-y-3">
                         <div class="flex items-center justify-between">
                             <div>
-                                <h3 class="text-sm font-bold text-slate-900">${p.name}</h3>
-                                <p class="text-[11px] text-slate-500">${p.role}</p>
+                                <h3 class="text-sm font-bold text-gray-900">${p.name}</h3>
+                                <p class="text-[11px] text-gray-500">${p.role}</p>
                             </div>
-                            <span class="text-xs font-extrabold text-blue-600">${avg}%</span>
+                            <span class="text-xs font-extrabold text-orange-600">${avg}%</span>
                         </div>
-                        <div class="w-full bg-slate-100 rounded-full h-2">
-                            <div class="bg-blue-600 h-2 rounded-full" style="width:${avg}%"></div>
+                        <div class="w-full bg-gray-100 rounded-full h-2">
+                            <div class="bg-orange-600 h-2 rounded-full" style="width:${avg}%"></div>
                         </div>
-                        <p class="text-[11px] text-slate-500">${tasks.length} tugas ditugaskan</p>
+                        <p class="text-[11px] text-gray-500">${tasks.length} tugas ditugaskan</p>
                     </div>
                 `;
             }).join('');
@@ -1037,16 +1141,20 @@
                 return;
             }
             const select = document.getElementById('taskPic');
-            select.innerHTML = state.pics.map(p => `<option value="${p.id}">${p.name} (${p.role})${p.active === false ? ' [Nonaktif]' : ''}</option>`).join('');
+            select.innerHTML = getAssignablePics().map(p => `<option value="${p.id}">${p.name} (${p.role})${p.active === false ? ' [Nonaktif]' : ''}</option>`).join('');
             document.getElementById('rabUploadContainer').classList.toggle('hidden', !canManageSystem());
             document.getElementById('taskRabFile').value = '';
             document.getElementById('taskResultFile').value = '';
             currentRabDraft = { name: '', data: '' };
             currentResultDraft = { name: '', data: '' };
+            currentSubtasksDraft = [];
 
             const officerMode = isOfficer() && !canManageSystem();
             const restrictedIds = ['taskName', 'taskDesc', 'taskPic', 'taskStart', 'taskEnd', 'taskBudgetPlan', 'taskBudgetActual'];
+            const btnAddSubtask = document.getElementById('btnAddSubtask');
+            if (btnAddSubtask) btnAddSubtask.classList.toggle('hidden', officerMode);
 
+            let isMainPicForModal = true;
             if (id) {
                 const t = state.tasks.find(x => x.id === id);
                 if (!t) return;
@@ -1054,7 +1162,8 @@
                     showToast('Anda hanya dapat mengedit tugas yang Anda sebagai PIC-nya.');
                     return;
                 }
-                document.getElementById('taskModalTitle').textContent = officerMode ? 'Update Laporan & Status Tugas' : 'Edit Tugas';
+                isMainPicForModal = !officerMode || (currentUser && t.picId === currentUser.id);
+                document.getElementById('taskModalTitle').textContent = officerMode ? 'Update Laporan, Subtugas & Status' : 'Edit Tugas & Subtugas';
                 document.getElementById('taskId').value = t.id;
                 document.getElementById('taskName').value = t.name;
                 document.getElementById('taskDesc').value = t.desc || '';
@@ -1069,6 +1178,22 @@
                 document.getElementById('taskReport').value = t.report || '';
                 currentRabDraft = { name: t.rabFileName || '', data: t.rabFileData || '' };
                 currentResultDraft = { name: t.resultFileName || '', data: t.resultFileData || '' };
+                const isMainPic = currentUser && t.picId === currentUser.id;
+                const mappedSubs = Array.isArray(t.subtasks) ? t.subtasks.map(s => ({
+                    id: s.id || ('S' + Date.now() + Math.floor(Math.random() * 100)),
+                    name: s.name || '',
+                    desc: s.desc || '',
+                    picId: s.picId || (t.picId || ''),
+                    status: s.status || (s.done ? 'Selesai' : 'Belum Mulai'),
+                    report: s.report || '',
+                    fileName: s.fileName || '',
+                    fileData: s.fileData || '',
+                    done: s.status === 'Selesai' || Boolean(s.done)
+                })) : [];
+                // Simpan hanya subtugas milik officer jika bukan PIC Utama
+                currentSubtasksDraft = (officerMode && !isMainPic)
+                    ? mappedSubs.filter(s => s.picId === currentUser.id)
+                    : mappedSubs;
             } else {
                 document.getElementById('taskModalTitle').textContent = 'Tambah Tugas Baru';
                 document.getElementById('taskForm').reset();
@@ -1077,20 +1202,164 @@
                 document.getElementById('taskEnd').value = new Date().toISOString().split('T')[0];
                 document.getElementById('taskProgress').value = 0;
                 updateProgressBarUI(0);
+                currentSubtasksDraft = [];
             }
 
             restrictedIds.forEach(fid => {
                 const el = document.getElementById(fid);
                 if (!el) return;
                 el.disabled = officerMode;
-                el.classList.toggle('bg-slate-100', officerMode);
+                el.classList.toggle('bg-gray-100', officerMode);
                 el.classList.toggle('cursor-not-allowed', officerMode);
             });
 
+            // Kunci field status, progres, laporan, dan upload file induk jika officer hanya PIC subtugas
+            const lockMainTaskUpdates = officerMode && !isMainPicForModal;
+            ['taskStatus', 'taskProgress', 'taskReport', 'taskResultFile'].forEach(fid => {
+                const el = document.getElementById(fid);
+                if (!el) return;
+                el.disabled = lockMainTaskUpdates;
+                el.classList.toggle('bg-gray-100', lockMainTaskUpdates);
+                el.classList.toggle('cursor-not-allowed', lockMainTaskUpdates);
+            });
+            const btnRemoveResult = document.getElementById('btnRemoveResult');
+            if (btnRemoveResult && lockMainTaskUpdates) btnRemoveResult.classList.add('hidden');
+
             updateRabUI();
             updateResultUI();
+            renderSubtasksDraft();
             document.getElementById('taskModal').classList.remove('hidden');
             lucide.createIcons();
+        }
+
+        // ======================== MANAJEMEN SUBTUGAS ========================
+        function renderSubtasksDraft() {
+            const container = document.getElementById('subtaskListContainer');
+            if (!container) return;
+            if (!currentSubtasksDraft.length) {
+                container.innerHTML = '<div class="text-xs text-gray-400 text-center py-4 border border-dashed border-gray-300 rounded-xl bg-white">Belum ada subtugas.</div>';
+                return;
+            }
+            const officerMode = isOfficer() && !canManageSystem();
+            const picOptions = (selectedId) => getAssignablePics().map(p =>
+                `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${p.name}</option>`
+            ).join('');
+
+            container.innerHTML = currentSubtasksDraft.map((st, idx) => {
+                const canEditSubUpdates = !officerMode || (currentUser && st.picId === currentUser.id);
+                const lockMetaAttr = officerMode ? 'disabled' : '';
+                const lockMetaCls = officerMode ? 'bg-gray-100 cursor-not-allowed text-gray-600' : '';
+                const lockUpdateAttr = canEditSubUpdates ? '' : 'disabled';
+                const lockUpdateCls = canEditSubUpdates ? '' : 'bg-gray-100 cursor-not-allowed text-gray-600';
+                return `
+                <div class="p-3.5 rounded-xl bg-white border border-gray-200 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+                        <span class="text-[11px] font-extrabold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">Subtugas #${idx + 1}</span>
+                        ${!officerMode ? `
+                        <button type="button" onclick="removeSubtaskRow(${idx})" class="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-800">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+                        </button>` : `<span class="text-[10px] font-semibold ${canEditSubUpdates ? 'text-emerald-700' : 'text-gray-400'}">${canEditSubUpdates ? 'Mode Laporan' : 'Hanya Lihat'}</span>`}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-semibold text-gray-700 mb-1">Nama Subtugas *</label>
+                            <input type="text" ${lockMetaAttr} value="${(st.name || '').replace(/"/g, '&quot;')}" oninput="updateSubtaskField(${idx}, 'name', this.value)" placeholder="Contoh: Penyusunan KAK" class="w-full px-3 py-1.5 text-xs rounded-lg border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none ${lockMetaCls}">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-gray-700 mb-1">Status Progres</label>
+                            <select ${lockUpdateAttr} onchange="updateSubtaskField(${idx}, 'status', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none ${lockUpdateCls}">
+                                <option value="Belum Mulai" ${st.status === 'Belum Mulai' ? 'selected' : ''}>Belum Mulai</option>
+                                <option value="Berjalan" ${st.status === 'Berjalan' ? 'selected' : ''}>Berjalan</option>
+                                <option value="Selesai" ${st.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
+                                <option value="Tertunda" ${st.status === 'Tertunda' ? 'selected' : ''}>Tertunda</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-gray-700 mb-1">PIC Subtugas</label>
+                            <select ${lockMetaAttr} onchange="updateSubtaskField(${idx}, 'picId', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none ${lockMetaCls}">
+                                ${picOptions(st.picId)}
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-semibold text-gray-700 mb-1">Deskripsi Subtugas</label>
+                            <input type="text" ${lockMetaAttr} value="${(st.desc || '').replace(/"/g, '&quot;')}" oninput="updateSubtaskField(${idx}, 'desc', this.value)" placeholder="Rincian pekerjaan subtugas..." class="w-full px-3 py-1.5 text-xs rounded-lg border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none ${lockMetaCls}">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[11px] font-semibold text-gray-700 mb-1">Laporan Hasil Subtugas</label>
+                            <textarea rows="2" ${lockUpdateAttr} oninput="updateSubtaskField(${idx}, 'report', this.value)" placeholder="Tuliskan hasil atau catatan progres subtugas..." class="w-full px-3 py-1.5 text-xs rounded-lg border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none ${lockUpdateCls}">${st.report || ''}</textarea>
+                        </div>
+                        <div class="sm:col-span-3 p-2.5 rounded-lg bg-gray-50 border border-gray-200 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex-1 min-w-[200px]">
+                                <label class="block text-[11px] font-semibold text-gray-700 mb-1">Upload File Kelengkapan Laporan</label>
+                                <input type="file" ${lockUpdateAttr} onchange="handleSubtaskFileChange(event, ${idx})" class="w-full text-[11px] text-gray-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-gray-700 file:text-white hover:file:bg-gray-800 ${lockUpdateCls}">
+                                <p class="text-[10px] text-gray-500 mt-1">${st.fileName ? 'File: ' + st.fileName : 'Belum ada file diunggah.'}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${st.fileName && st.fileData ? `<button type="button" onclick="downloadDataUrl(currentSubtasksDraft[${idx}].fileData, currentSubtasksDraft[${idx}].fileName)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-200 hover:bg-orange-200"><i data-lucide="download" class="w-3 h-3"></i> Download</button>` : ''}
+                                ${st.fileName && canEditSubUpdates ? `<button type="button" onclick="clearSubtaskFile(${idx})" class="text-[11px] font-semibold text-rose-600 hover:underline">Hapus File</button>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function addSubtaskRow() {
+            const assignable = getAssignablePics();
+            const defaultPic = document.getElementById('taskPic').value || (assignable[0] ? assignable[0].id : '');
+            currentSubtasksDraft.push({
+                id: 'S' + Date.now() + Math.floor(Math.random() * 100),
+                name: '',
+                desc: '',
+                picId: defaultPic,
+                status: 'Belum Mulai',
+                report: '',
+                fileName: '',
+                fileData: '',
+                done: false
+            });
+            renderSubtasksDraft();
+        }
+
+        function removeSubtaskRow(idx) {
+            currentSubtasksDraft.splice(idx, 1);
+            renderSubtasksDraft();
+        }
+
+        function updateSubtaskField(idx, field, value) {
+            if (!currentSubtasksDraft[idx]) return;
+            currentSubtasksDraft[idx][field] = value;
+            if (field === 'status') {
+                currentSubtasksDraft[idx].done = (value === 'Selesai');
+            }
+        }
+
+        function handleSubtaskFileChange(e, idx) {
+            const file = e.target.files[0];
+            if (!file || !currentSubtasksDraft[idx]) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                currentSubtasksDraft[idx].fileName = file.name;
+                currentSubtasksDraft[idx].fileData = evt.target.result;
+                renderSubtasksDraft();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearSubtaskFile(idx) {
+            if (!currentSubtasksDraft[idx]) return;
+            currentSubtasksDraft[idx].fileName = '';
+            currentSubtasksDraft[idx].fileData = '';
+            renderSubtasksDraft();
+        }
+
+        function downloadSubtaskFile(taskId, sIdx) {
+            const t = state.tasks.find(x => x.id === taskId);
+            if (!t || !Array.isArray(t.subtasks) || !t.subtasks[sIdx]) return;
+            const st = t.subtasks[sIdx];
+            downloadDataUrl(st.fileData, st.fileName);
         }
 
         function closeTaskModal() {
@@ -1175,18 +1444,56 @@
             }
 
             if (existingId && idx >= 0 && isOfficer() && !canManageSystem()) {
-                if (state.tasks[idx].picId !== currentUser.id) {
+                const isMainPic = state.tasks[idx].picId === currentUser.id;
+                const isSubPic = isOfficerSubtaskPic(state.tasks[idx]);
+                if (!isMainPic && !isSubPic) {
                     showToast('Anda tidak berwenang mengedit tugas ini.');
                     return false;
                 }
-                state.tasks[idx] = {
-                    ...state.tasks[idx],
-                    status: document.getElementById('taskStatus').value,
-                    progress: Number(document.getElementById('taskProgress').value) || 0,
-                    report: document.getElementById('taskReport').value.trim(),
-                    resultFileName: currentResultDraft.name,
-                    resultFileData: currentResultDraft.data
-                };
+                if (isMainPic) {
+                    const origSubs = Array.isArray(state.tasks[idx].subtasks) ? state.tasks[idx].subtasks : [];
+                    const safeSubs = origSubs.map(orig => {
+                        const draft = currentSubtasksDraft.find(d => d.id === orig.id);
+                        if (!draft || orig.picId !== currentUser.id) return orig;
+                        return {
+                            ...orig,
+                            status: draft.status,
+                            done: draft.status === 'Selesai',
+                            report: draft.report,
+                            fileName: draft.fileName,
+                            fileData: draft.fileData
+                        };
+                    });
+                    state.tasks[idx] = {
+                        ...state.tasks[idx],
+                        status: document.getElementById('taskStatus').value,
+                        progress: Number(document.getElementById('taskProgress').value) || 0,
+                        report: document.getElementById('taskReport').value.trim(),
+                        resultFileName: currentResultDraft.name,
+                        resultFileData: currentResultDraft.data,
+                        subtasks: safeSubs
+                    };
+                } else {
+                    // Gabungkan kembali subtugas yang bukan milik officer dan kunci field meta milik officer
+                    const existingSubs = Array.isArray(state.tasks[idx].subtasks) ? state.tasks[idx].subtasks : [];
+                    const safeSubs = existingSubs.map(orig => {
+                        if (orig.picId !== currentUser.id) return orig;
+                        const draft = currentSubtasksDraft.find(d => d.id === orig.id);
+                        if (!draft) return orig;
+                        return {
+                            ...orig,
+                            status: draft.status,
+                            done: draft.status === 'Selesai',
+                            report: draft.report,
+                            fileName: draft.fileName,
+                            fileData: draft.fileData
+                        };
+                    });
+                    state.tasks[idx] = {
+                        ...state.tasks[idx],
+                        subtasks: safeSubs
+                    };
+                }
             } else {
                 const payload = {
                     id,
@@ -1203,7 +1510,8 @@
                     rabFileName: canManageSystem() ? currentRabDraft.name : '',
                     rabFileData: canManageSystem() ? currentRabDraft.data : '',
                     resultFileName: currentResultDraft.name,
-                    resultFileData: currentResultDraft.data
+                    resultFileData: currentResultDraft.data,
+                    subtasks: currentSubtasksDraft
                 };
                 if (idx >= 0) state.tasks[idx] = { ...state.tasks[idx], ...payload };
                 else state.tasks.push(payload);
@@ -1302,6 +1610,60 @@
                 return;
             }
             document.getElementById('backupModal').classList.remove('hidden');
+        }
+
+        function openChangePasswordModal() {
+            if (!currentUser) return;
+            document.getElementById('changePasswordForm').reset();
+            const errEl = document.getElementById('cpError');
+            if (errEl) {
+                errEl.textContent = '';
+                errEl.classList.add('hidden');
+            }
+            document.getElementById('changePasswordModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeChangePasswordModal() {
+            document.getElementById('changePasswordModal').classList.add('hidden');
+        }
+
+        async function handleChangePassword(e) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            if (!currentUser) return false;
+            const oldPwd = (document.getElementById('cpOldPassword').value || '').trim();
+            const newPwd = (document.getElementById('cpNewPassword').value || '').trim();
+            const confirmPwd = (document.getElementById('cpConfirmPassword').value || '').trim();
+            const errEl = document.getElementById('cpError');
+
+            const isOldValid = await verifyPassword(oldPwd, currentUser.password);
+            if (!isOldValid) {
+                errEl.textContent = 'Password lama tidak sesuai.';
+                errEl.classList.remove('hidden');
+                return false;
+            }
+            if (newPwd.length < 4) {
+                errEl.textContent = 'Password baru minimal 4 karakter.';
+                errEl.classList.remove('hidden');
+                return false;
+            }
+            if (newPwd !== confirmPwd) {
+                errEl.textContent = 'Konfirmasi password baru tidak cocok.';
+                errEl.classList.remove('hidden');
+                return false;
+            }
+
+            const hashed = await hashPassword(newPwd);
+            const idx = state.pics.findIndex(p => p.id === currentUser.id);
+            if (idx >= 0) {
+                state.pics[idx].password = hashed;
+                currentUser.password = hashed;
+            }
+            errEl.classList.add('hidden');
+            saveData();
+            closeChangePasswordModal();
+            showToast('Password akun Anda berhasil diperbarui.');
+            return false;
         }
 
         function downloadBackupJson() {
