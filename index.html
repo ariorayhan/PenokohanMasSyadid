@@ -1065,8 +1065,35 @@
         function renderPicBoard() {
             const el = document.getElementById('view-picBoard');
             el.innerHTML = state.pics.filter(p => p.level !== 'viewer' && p.active !== false).map(p => {
-                const tasks = state.tasks.filter(t => t.picId === p.id);
-                const avg = tasks.length ? Math.round(tasks.reduce((a, t) => a + (Number(t.progress) || 0), 0) / tasks.length) : 0;
+                // Tugas utama di mana PIC ini adalah PIC Utama
+                const mainTasks = state.tasks.filter(t => t.picId === p.id);
+                // Subtugas di mana PIC ini adalah PIC Subtugas (di seluruh tugas)
+                const subTasks = [];
+                state.tasks.forEach(t => {
+                    if (Array.isArray(t.subtasks)) {
+                        t.subtasks.forEach(st => {
+                            if (st.picId === p.id) subTasks.push(st);
+                        });
+                    }
+                });
+
+                const avg = mainTasks.length
+                    ? Math.round(mainTasks.reduce((a, t) => a + (Number(t.progress) || 0), 0) / mainTasks.length)
+                    : 0;
+
+                // Hitung jumlah kumulatif (Tugas + Subtugas) berdasarkan status
+                const statusCounts = { 'Belum Mulai': 0, 'Berjalan': 0, 'Selesai': 0, 'Tertunda': 0 };
+                mainTasks.forEach(t => {
+                    const s = statusCounts.hasOwnProperty(t.status) ? t.status : 'Belum Mulai';
+                    statusCounts[s]++;
+                });
+                subTasks.forEach(st => {
+                    const stStatus = st.status || (st.done ? 'Selesai' : 'Belum Mulai');
+                    const s = statusCounts.hasOwnProperty(stStatus) ? stStatus : 'Belum Mulai';
+                    statusCounts[s]++;
+                });
+                const totalCumulative = mainTasks.length + subTasks.length;
+
                 return `
                     <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm space-y-3">
                         <div class="flex items-center justify-between">
@@ -1079,7 +1106,45 @@
                         <div class="w-full bg-gray-100 rounded-full h-2">
                             <div class="bg-orange-600 h-2 rounded-full" style="width:${avg}%"></div>
                         </div>
-                        <p class="text-[11px] text-gray-500">${tasks.length} tugas ditugaskan</p>
+
+                        <!-- Rincian Terpisah Tugas, Subtugas & Kumulatif -->
+                        <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+                            <div class="bg-gray-50 border border-gray-200 rounded-xl p-2">
+                                <div class="text-[10px] font-semibold text-gray-500">Tugas</div>
+                                <div class="text-sm font-extrabold text-gray-900">${mainTasks.length}</div>
+                            </div>
+                            <div class="bg-gray-50 border border-gray-200 rounded-xl p-2">
+                                <div class="text-[10px] font-semibold text-gray-500">Subtugas</div>
+                                <div class="text-sm font-extrabold text-gray-900">${subTasks.length}</div>
+                            </div>
+                            <div class="bg-orange-50 border border-orange-200 rounded-xl p-2">
+                                <div class="text-[10px] font-semibold text-orange-700">Total</div>
+                                <div class="text-sm font-extrabold text-orange-700">${totalCumulative}</div>
+                            </div>
+                        </div>
+
+                        <!-- Jumlah Kumulatif Berdasarkan Status Progres -->
+                        <div class="pt-2 border-t border-gray-100 space-y-1.5">
+                            <div class="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Kumulatif per Status</div>
+                            <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                                <div class="flex items-center justify-between px-2 py-1 rounded-lg bg-gray-100 text-gray-700">
+                                    <span>Belum Mulai</span>
+                                    <span class="font-extrabold">${statusCounts['Belum Mulai']}</span>
+                                </div>
+                                <div class="flex items-center justify-between px-2 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-100">
+                                    <span>Berjalan</span>
+                                    <span class="font-extrabold">${statusCounts['Berjalan']}</span>
+                                </div>
+                                <div class="flex items-center justify-between px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-100">
+                                    <span>Selesai</span>
+                                    <span class="font-extrabold">${statusCounts['Selesai']}</span>
+                                </div>
+                                <div class="flex items-center justify-between px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-100">
+                                    <span>Tertunda</span>
+                                    <span class="font-extrabold">${statusCounts['Tertunda']}</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 `;
             }).join('');
