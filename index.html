@@ -129,8 +129,9 @@
 
             <!-- Tabs & Toolbar -->
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="inline-flex bg-gray-200/80 p-1 rounded-xl gap-1">
+                <div class="inline-flex bg-gray-200/80 p-1 rounded-xl gap-1 flex-wrap">
                     <button onclick="switchTab('table')" id="tabBtn-table" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white shadow-sm transition-all">Tabel Data</button>
+                    <button onclick="switchTab('myTasks')" id="tabBtn-myTasks" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all">Tugas Saya</button>
                     <button onclick="switchTab('gantt')" id="tabBtn-gantt" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all">Gantt Chart</button>
                     <button onclick="switchTab('picBoard')" id="tabBtn-picBoard" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all">Progres PIC</button>
                     <button onclick="switchTab('picDb')" id="tabBtn-picDb" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all">Database PIC</button>
@@ -164,6 +165,9 @@
                     </table>
                 </div>
             </div>
+
+            <!-- View: Tugas Saya (Sesuai User PIC Login) -->
+            <div id="view-myTasks" class="hidden space-y-5"></div>
 
             <!-- View: Gantt Chart -->
             <div id="view-gantt" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 overflow-x-auto custom-scrollbar">
@@ -419,6 +423,28 @@
 
     <!-- Toast Notification -->
     <div id="toast" class="hidden fixed bottom-5 right-5 z-[60] bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl"></div>
+
+    <!-- ======================== MODAL DETAIL LAPORAN (READ-ONLY VIEWER) ======================== -->
+    <div id="taskDetailModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gradient-to-r from-gray-800 to-gray-900 text-white">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-orange-600 flex items-center justify-center">
+                        <i data-lucide="file-text" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-extrabold leading-tight">Laporan Detail Tugas</h2>
+                        <p class="text-[11px] text-gray-300">Tampilan hanya baca (Read-Only)</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeTaskDetailModal()" class="p-1.5 rounded-lg hover:bg-white/10 text-gray-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="taskDetailBody" class="p-6 overflow-y-auto custom-scrollbar space-y-5 text-xs sm:text-sm bg-gray-50/50"></div>
+            <div class="px-6 py-3.5 border-t border-gray-200 bg-white flex justify-end">
+                <button type="button" onclick="closeTaskDetailModal()" class="px-5 py-2 rounded-xl text-xs font-bold bg-gray-800 hover:bg-gray-900 text-white">Tutup Laporan</button>
+            </div>
+        </div>
+    </div>
 
     <!-- ======================== MODAL GANTI PASSWORD (SEMUA USER) ======================== -->
     <div id="changePasswordModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -910,10 +936,13 @@
 
         function applyRolePermissions() {
             const allowed = canManageSystem();
+            const isViewer = currentUser && currentUser.level === 'viewer';
             ['btnCloudSync', 'btnBackup', 'btnExportExcel', 'btnExportWord', 'tabBtn-picDb'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', !allowed);
             });
+            const tabMyTasks = document.getElementById('tabBtn-myTasks');
+            if (tabMyTasks) tabMyTasks.classList.toggle('hidden', isViewer);
             const thRab = document.getElementById('thRab');
             if (thRab) thRab.classList.toggle('hidden', !allowed);
             const btnAddTask = document.getElementById('btnAddTask');
@@ -944,9 +973,15 @@
                 showToast('Hanya Super Admin dan Admin yang dapat melihat Database PIC.');
                 return;
             }
-            ['table', 'gantt', 'picBoard', 'picDb'].forEach(t => {
-                document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+            if (tab === 'myTasks' && currentUser && currentUser.level === 'viewer') {
+                showToast('Tab Tugas Saya tidak tersedia untuk akun Viewer.');
+                return;
+            }
+            ['table', 'myTasks', 'gantt', 'picBoard', 'picDb'].forEach(t => {
+                const viewEl = document.getElementById('view-' + t);
+                if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById('tabBtn-' + t);
+                if (!btn) return;
                 if (t === tab) {
                     btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white shadow-sm transition-all';
                 } else {
@@ -964,6 +999,7 @@
         function renderAll() {
             renderKPIs();
             renderTaskTable();
+            renderMyTasks();
             renderGantt();
             renderPicBoard();
             renderPicTable();
@@ -1054,12 +1090,242 @@
                         ${t.rabFileName ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'rab')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 font-semibold hover:bg-orange-100"><i data-lucide="download" class="w-3 h-3"></i>${t.rabFileName}</button>` : '<span class="text-gray-400">-</span>'}
                     </td>` : ''}
                     <td class="py-3 px-4 text-right whitespace-nowrap">
-                        ${editable ? `<button onclick="openTaskModal('${t.id}')" title="Edit Tugas & Subtugas" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>` : '<span class="text-[11px] text-gray-400">Lihat</span>'}
+                        ${editable
+                            ? `<button onclick="openTaskModal('${t.id}')" title="Edit Tugas & Subtugas" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>`
+                            : `<button onclick="openTaskDetailModal('${t.id}')" title="Lihat Detail Laporan" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-gray-100 text-gray-700 border border-gray-300 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 transition-colors"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Detail</button>`}
                         ${deletable ? `<button onclick="deleteTask('${t.id}')" title="Hapus Tugas" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
                     </td>
                 </tr>
             `;
             }).join('');
+        }
+
+        // ======================== TAB TUGAS SAYA (SESUAI PIC LOGIN) ========================
+        function renderMyTasks() {
+            const container = document.getElementById('view-myTasks');
+            if (!container || !currentUser || currentUser.level === 'viewer') return;
+
+            const statusCardTheme = (status) => {
+                const themes = {
+                    'Selesai': {
+                        card: 'bg-emerald-50/40 border-emerald-200 border-l-4 border-l-emerald-500',
+                        bar: 'bg-emerald-500',
+                        pct: 'text-emerald-700',
+                        divider: 'border-emerald-100'
+                    },
+                    'Berjalan': {
+                        card: 'bg-orange-50/40 border-orange-200 border-l-4 border-l-orange-500',
+                        bar: 'bg-orange-600',
+                        pct: 'text-orange-700',
+                        divider: 'border-orange-100'
+                    },
+                    'Tertunda': {
+                        card: 'bg-amber-50/50 border-amber-200 border-l-4 border-l-amber-500',
+                        bar: 'bg-amber-500',
+                        pct: 'text-amber-700',
+                        divider: 'border-amber-100'
+                    },
+                    'Belum Mulai': {
+                        card: 'bg-gray-50/70 border-gray-200 border-l-4 border-l-gray-400',
+                        bar: 'bg-gray-400',
+                        pct: 'text-gray-600',
+                        divider: 'border-gray-200'
+                    }
+                };
+                return themes[status] || themes['Belum Mulai'];
+            };
+
+            const myMainTasks = state.tasks.filter(t => t.picId === currentUser.id);
+            const mySubtasks = [];
+            state.tasks.forEach(t => {
+                if (Array.isArray(t.subtasks)) {
+                    t.subtasks.forEach((st, idx) => {
+                        if (st.picId === currentUser.id) {
+                            mySubtasks.push({ task: t, subtask: st, idx });
+                        }
+                    });
+                }
+            });
+
+            const mainHtml = myMainTasks.length ? myMainTasks.map(t => {
+                const theme = statusCardTheme(t.status);
+                return `
+                <div class="${theme.card} p-4 rounded-2xl border shadow-sm space-y-3 transition-colors">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 mb-1">Tugas Utama</span>
+                            <h4 class="text-sm font-extrabold text-gray-900">${t.name}</h4>
+                            <p class="text-[11px] text-gray-500 mt-0.5">${t.desc || '-'}</p>
+                        </div>
+                        ${statusBadge(t.status)}
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-600">
+                        <span><i data-lucide="calendar" class="w-3.5 h-3.5 inline mr-1 text-orange-600"></i>${t.start} s/d ${t.end}</span>
+                        <span class="font-extrabold ${theme.pct}">${t.progress || 0}%</span>
+                    </div>
+                    <div class="w-full h-2 bg-white/80 rounded-full overflow-hidden border border-gray-200/60">
+                        <div class="h-full ${theme.bar} rounded-full transition-all" style="width:${t.progress || 0}%"></div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t ${theme.divider}">
+                        <div class="flex items-center gap-2">
+                            ${t.resultFileName ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'result')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-gray-700 border border-gray-300 text-[11px] font-semibold hover:bg-gray-100"><i data-lucide="download" class="w-3 h-3 text-orange-600"></i>File Hasil</button>` : '<span class="text-[11px] text-gray-400">Belum ada file</span>'}
+                        </div>
+                        <button type="button" onclick="openTaskModal('${t.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white">
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Update / Laporan
+                        </button>
+                    </div>
+                </div>
+            `;
+            }).join('') : '<div class="bg-white p-6 rounded-2xl border border-dashed border-gray-300 text-center text-xs text-gray-400">Anda belum memiliki tugas utama.</div>';
+
+            const subHtml = mySubtasks.length ? mySubtasks.map(({ task, subtask, idx }) => {
+                const stStatus = subtask.status || (subtask.done ? 'Selesai' : 'Belum Mulai');
+                const theme = statusCardTheme(stStatus);
+                return `
+                <div class="${theme.card} p-4 rounded-2xl border shadow-sm space-y-2.5 transition-colors">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-white text-gray-700 border border-gray-200 mb-1">Induk: ${task.name}</span>
+                            <h4 class="text-sm font-extrabold text-gray-900">${subtask.name || 'Subtugas'}</h4>
+                            <p class="text-[11px] text-gray-500 mt-0.5">${subtask.desc || '-'}</p>
+                        </div>
+                        ${statusBadge(stStatus)}
+                    </div>
+                    ${subtask.report ? `<div class="text-[11px] bg-white/80 border border-gray-200 rounded-xl p-2.5 text-gray-700"><span class="font-bold text-gray-800">Laporan:</span> ${subtask.report}</div>` : ''}
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t ${theme.divider}">
+                        <div>
+                            ${subtask.fileName && subtask.fileData ? `<button type="button" onclick="downloadSubtaskFile('${task.id}', ${idx})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-orange-700 border border-orange-200 text-[11px] font-semibold hover:bg-orange-50"><i data-lucide="download" class="w-3 h-3"></i>${subtask.fileName}</button>` : '<span class="text-[11px] text-gray-400">Belum ada file</span>'}
+                        </div>
+                        <button type="button" onclick="openTaskModal('${task.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 hover:bg-gray-900 text-white">
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Update Subtugas
+                        </button>
+                    </div>
+                </div>
+            `;
+            }).join('') : '<div class="bg-white p-6 rounded-2xl border border-dashed border-gray-300 text-center text-xs text-gray-400">Anda belum memiliki subtugas.</div>';
+
+            container.innerHTML = `
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-extrabold text-gray-900">Tugas Saya — ${currentUser.name}</h2>
+                        <p class="text-[11px] text-gray-500">Daftar tugas utama dan subtugas yang menjadi tanggung jawab akun Anda.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                        <span class="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200">Tugas: ${myMainTasks.length}</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-800 border border-gray-200">Subtugas: ${mySubtasks.length}</span>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-gray-600 px-1">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>Belum Mulai</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>Berjalan</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Tertunda</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Selesai</span>
+                </div>
+                <div class="space-y-3">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-600">Tugas Utama (${myMainTasks.length})</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${mainHtml}</div>
+                </div>
+                <div class="space-y-3">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-600">Subtugas (${mySubtasks.length})</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${subHtml}</div>
+                </div>
+            `;
+        }
+
+        // ======================== MODAL DETAIL LAPORAN (READ-ONLY) ========================
+        function openTaskDetailModal(taskId) {
+            const t = state.tasks.find(x => x.id === taskId);
+            if (!t) return;
+            const body = document.getElementById('taskDetailBody');
+            if (!body) return;
+            const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
+            const subsHtml = subs.length ? subs.map((st, idx) => {
+                const stStatus = st.status || (st.done ? 'Selesai' : 'Belum Mulai');
+                return `
+                    <div class="p-3.5 rounded-xl bg-white border border-gray-200 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-extrabold text-orange-700 bg-orange-50 px-2 py-0.5 rounded border border-orange-200">#${idx + 1}</span>
+                                <span class="font-bold text-gray-900">${st.name || 'Subtugas'}</span>
+                            </div>
+                            ${statusBadge(stStatus)}
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                            <div><span class="text-gray-500">PIC Subtugas:</span> <span class="font-semibold text-gray-800">${getPicName(st.picId)}</span></div>
+                            <div><span class="text-gray-500">File Lampiran:</span>
+                                ${st.fileName && st.fileData
+                                    ? `<button type="button" onclick="downloadSubtaskFile('${t.id}', ${idx})" class="inline-flex items-center gap-1 ml-1 px-2 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 font-semibold hover:bg-orange-100"><i data-lucide="download" class="w-3 h-3"></i>${st.fileName}</button>`
+                                    : '<span class="text-gray-400 ml-1">-</span>'}
+                            </div>
+                        </div>
+                        <div class="text-[11px] text-gray-600"><span class="font-semibold text-gray-700">Deskripsi:</span> ${st.desc || '-'}</div>
+                        <div class="text-[11px] bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-gray-700"><span class="font-bold text-gray-800">Laporan Hasil:</span> ${st.report || '-'}</div>
+                    </div>
+                `;
+            }).join('') : '<div class="text-xs text-gray-400 text-center py-4 bg-white rounded-xl border border-dashed border-gray-300">Tidak ada subtugas pada kegiatan ini.</div>';
+
+            body.innerHTML = `
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-3">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <div class="text-[10px] font-mono text-gray-400">ID: ${t.id}</div>
+                            <h3 class="text-base font-extrabold text-gray-900">${t.name}</h3>
+                        </div>
+                        ${statusBadge(t.status)}
+                    </div>
+                    <p class="text-xs text-gray-600 leading-relaxed">${t.desc || '-'}</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-gray-100 text-[11px]">
+                        <div>
+                            <div class="text-gray-400">PIC Utama</div>
+                            <div class="font-bold text-gray-800 mt-0.5">${getPicName(t.picId)}</div>
+                        </div>
+                        <div>
+                            <div class="text-gray-400">Jadwal</div>
+                            <div class="font-bold text-gray-800 mt-0.5">${t.start} s/d ${t.end}</div>
+                        </div>
+                        <div>
+                            <div class="text-gray-400">Biaya Pengajuan</div>
+                            <div class="font-bold text-gray-800 mt-0.5">${formatRupiah(t.budgetPlan)}</div>
+                        </div>
+                        <div>
+                            <div class="text-gray-400">Biaya Realisasi</div>
+                            <div class="font-bold text-orange-700 mt-0.5">${formatRupiah(t.budgetActual)}</div>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-gray-100">
+                        <div class="flex items-center justify-between text-xs mb-1">
+                            <span class="font-semibold text-gray-700">Progres Keseluruhan</span>
+                            <span class="font-extrabold text-orange-700">${t.progress || 0}%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-orange-500 to-orange-700 rounded-full" style="width:${t.progress || 0}%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-2">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-gray-700">Laporan Hasil Tugas Utama</h4>
+                    <p class="text-xs text-gray-700 whitespace-pre-line bg-gray-50 border border-gray-200 rounded-xl p-3">${t.report || 'Belum ada laporan tugas.'}</p>
+                    <div class="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
+                        <span class="text-gray-500 font-semibold">File Hasil Tugas:</span>
+                        ${t.resultFileName && t.resultFileData
+                            ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'result')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 font-semibold hover:bg-gray-200"><i data-lucide="download" class="w-3 h-3 text-orange-600"></i>${t.resultFileName}</button>`
+                            : '<span class="text-gray-400">Belum ada file diunggah.</span>'}
+                    </div>
+                </div>
+
+                <div class="space-y-2.5">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-gray-700">Rincian Subtugas (${subs.length})</h4>
+                    <div class="space-y-2.5">${subsHtml}</div>
+                </div>
+            `;
+            document.getElementById('taskDetailModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeTaskDetailModal() {
+            const modal = document.getElementById('taskDetailModal');
+            if (modal) modal.classList.add('hidden');
         }
 
         function renderPicBoard() {
