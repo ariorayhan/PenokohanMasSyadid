@@ -1,19 +1,26 @@
-```javascript
+
 /**
  * BACKEND GOOGLE APPS SCRIPT UNTUK KOMDIGI JATIMers WORKPLAN
+ * Mendukung:
+ * - Sinkronisasi Database (PIC, Tugas, Subtugas, Biaya, File RAB, & Lampiran)
+ * - Auto-Upload File Attachment / File RAB ke Google Drive (opsional via action 'upload')
+ *
  * Cara Pasang:
- * 1. Buat Google Sheets baru.
+ * 1. Buka Google Sheets Anda (melalui browser desktop/laptop).
  * 2. Klik menu Ekstensi (Extensions) > Apps Script.
  * 3. Hapus kode lama, tempel (paste) seluruh kode ini, lalu klik Simpan.
- * 4. Klik Terapkan (Deploy) > Deployment baru (New deployment).
- * 5. Pilih jenis: Aplikasi Web (Web app).
+ * 4. Klik Terapkan (Deploy) > Deployment baru (New deployment) > Jenis: Aplikasi Web (Web app).
  *    - Jalankan sebagai (Execute as): Saya (Me)
  *    - Siapa yang memiliki akses (Who has access): Siapa saja (Anyone)
- * 6. Klik Terapkan, izinkan akses, lalu SALIN URL Aplikasi Web yang muncul.
+ * 5. Klik Terapkan, izinkan akses, lalu salin URL Web App terbaru.
  */
 
 const SHEET_NAME = 'Database';
+const UPLOAD_FOLDER_NAME = 'KOMDIGI_WORKPLAN_FILES';
 
+/**
+ * Mengambil sheet 'Database', atau membuatnya secara otomatis jika belum ada.
+ */
 function getOrCreateSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName(SHEET_NAME);
@@ -24,7 +31,36 @@ function getOrCreateSheet() {
   return sheet;
 }
 
-// Mengambil data dari Google Sheets (GET)
+/**
+ * Mengambil atau membuat folder Google Drive khusus penyimpanan file attachment & RAB.
+ */
+function getOrCreateUploadFolder() {
+  const folders = DriveApp.getFoldersByName(UPLOAD_FOLDER_NAME);
+  if (folders.hasNext()) {
+    return folders.next();
+  }
+  return DriveApp.createFolder(UPLOAD_FOLDER_NAME);
+}
+
+/**
+ * Menyimpan file base64 ke Google Drive dan mengembalikan URL file.
+ */
+function uploadFileToDrive(fileName, mimeType, base64Data) {
+  const folder = getOrCreateUploadFolder();
+  const decoded = Utilities.base64Decode(base64Data);
+  const blob = Utilities.newBlob(decoded, mimeType || 'application/octet-stream', fileName || 'lampiran');
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return {
+    id: file.getId(),
+    name: file.getName(),
+    url: file.getUrl()
+  };
+}
+
+/**
+ * Mengambil data dari Google Sheets (HTTP GET)
+ */
 function doGet(e) {
   const sheet = getOrCreateSheet();
   const data = sheet.getDataRange().getValues();
@@ -37,7 +73,7 @@ function doGet(e) {
       try {
         payload = JSON.parse(val);
       } catch (err) {
-        // Biarkan default jika gagal parse
+        // Gunakan nilai default jika gagal parsing JSON
       }
       break;
     }
@@ -48,10 +84,22 @@ function doGet(e) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// Menyimpan data ke Google Sheets (POST)
+/**
+ * Menyimpan data ke Google Sheets atau upload file ke Google Drive (HTTP POST)
+ */
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
+
+    // Jika request adalah upload file ke Google Drive
+    if (body && body.action === 'upload' && body.base64Data) {
+      const uploaded = uploadFileToDrive(body.fileName, body.mimeType, body.base64Data);
+      return ContentService
+        .createTextOutput(JSON.stringify({ status: 'ok', file: uploaded }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // Default: Simpan seluruh data workplan ke Google Sheets
     const sheet = getOrCreateSheet();
     const now = new Date().toISOString();
     const jsonString = JSON.stringify(body);
@@ -80,4 +128,3 @@ function doPost(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 }
-```
