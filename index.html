@@ -148,6 +148,21 @@
 
             <!-- View: Tabel Data -->
             <div id="view-table" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-3 sm:p-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        <div class="relative w-full sm:w-80">
+                            <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input id="searchTableInput" type="text" oninput="renderTaskTable()" placeholder="Cari tugas, subtugas, atau PIC..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        </div>
+                        <select id="filterTableStatus" onchange="renderTaskTable()" class="px-3 py-2 text-xs font-semibold rounded-xl border border-gray-300 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                            <option value="ALL">Semua Status</option>
+                            <option value="Belum Mulai">Belum Mulai</option>
+                            <option value="Berjalan">Berjalan</option>
+                            <option value="Tertunda">Tertunda</option>
+                            <option value="Selesai">Selesai</option>
+                        </select>
+                    </div>
+                </div>
                 <div class="overflow-x-auto custom-scrollbar">
                     <table class="w-full text-left border-collapse text-xs sm:text-sm">
                         <thead>
@@ -565,6 +580,7 @@
         let currentRabDraft = { name: '', data: '' };
         let currentResultDraft = { name: '', data: '' };
         let currentSubtasksDraft = [];
+        let currentModalStrictPicOnly = false;
         // ======================== ENKRIPSI PASSWORD (SHA-256) ========================
         async function hashPassword(plain) {
             const text = String(plain || '');
@@ -730,10 +746,11 @@
             if (!isOfficer() || !task || !Array.isArray(task.subtasks)) return false;
             return task.subtasks.some(st => st.picId === currentUser.id);
         }
-
-        function canEditTask(task) {
-            if (canManageSystem()) return true;
-            if (isOfficer() && task && (task.picId === currentUser.id || isOfficerSubtaskPic(task))) return true;
+        function canEditTask(task, strictPicOnly = false) {
+            if (!currentUser || !task) return false;
+            if (!strictPicOnly && canManageSystem()) return true;
+            if (task.picId === currentUser.id) return true;
+            if (Array.isArray(task.subtasks) && task.subtasks.some(st => st.picId === currentUser.id)) return true;
             return false;
         }
 
@@ -1031,13 +1048,30 @@
         function renderTaskTable() {
             const tbody = document.getElementById('taskTableBody');
             const showRab = canManageSystem();
-            const visibleTasks = getVisibleTasks();
+            const searchQuery = ((document.getElementById('searchTableInput') || {}).value || '').trim().toLowerCase();
+            const statusFilter = (document.getElementById('filterTableStatus') || {}).value || 'ALL';
+            const visibleTasks = getVisibleTasks().filter(t => {
+                const matchStatus = statusFilter === 'ALL'
+                    || (t.status || 'Belum Mulai') === statusFilter
+                    || (Array.isArray(t.subtasks) && t.subtasks.some(st => (st.status || (st.done ? 'Selesai' : 'Belum Mulai')) === statusFilter));
+                if (!matchStatus) return false;
+                if (!searchQuery) return true;
+                const matchMain = (t.name || '').toLowerCase().includes(searchQuery)
+                    || (t.desc || '').toLowerCase().includes(searchQuery)
+                    || getPicName(t.picId).toLowerCase().includes(searchQuery);
+                const matchSub = Array.isArray(t.subtasks) && t.subtasks.some(st =>
+                    (st.name || '').toLowerCase().includes(searchQuery)
+                    || (st.desc || '').toLowerCase().includes(searchQuery)
+                    || getPicName(st.picId).toLowerCase().includes(searchQuery)
+                );
+                return matchMain || matchSub;
+            });
             if (!visibleTasks.length) {
-                tbody.innerHTML = `<tr><td colspan="${showRab ? 7 : 6}" class="py-8 px-4 text-center text-xs text-gray-400">Belum ada tugas yang ditugaskan kepada Anda.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="${showRab ? 7 : 6}" class="py-8 px-4 text-center text-xs text-gray-400">Tidak ada tugas atau subtugas yang cocok.</td></tr>`;
                 return;
             }
             tbody.innerHTML = visibleTasks.map(t => {
-                const editable = canEditTask(t);
+                const editable = canEditTask(t, false);
                 const deletable = canManageSystem();
                 const isMainPic = currentUser && t.picId === currentUser.id;
                 const allSubs = Array.isArray(t.subtasks) ? t.subtasks : [];
@@ -1091,7 +1125,7 @@
                     </td>` : ''}
                     <td class="py-3 px-4 text-right whitespace-nowrap">
                         ${editable
-                            ? `<button onclick="openTaskModal('${t.id}')" title="Edit Tugas & Subtugas" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>`
+                            ? `<button onclick="openTaskModal('${t.id}', false)" title="Edit Tugas & Subtugas" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>`
                             : `<button onclick="openTaskDetailModal('${t.id}')" title="Lihat Detail Laporan" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-gray-100 text-gray-700 border border-gray-300 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 transition-colors"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Detail</button>`}
                         ${deletable ? `<button onclick="deleteTask('${t.id}')" title="Hapus Tugas" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
                     </td>
@@ -1104,6 +1138,12 @@
         function renderMyTasks() {
             const container = document.getElementById('view-myTasks');
             if (!container || !currentUser || currentUser.level === 'viewer') return;
+
+            const searchInputEl = document.getElementById('searchMyTasksInput');
+            const rawSearch = searchInputEl ? searchInputEl.value : '';
+            const searchQuery = rawSearch.trim().toLowerCase();
+            const statusFilterEl = document.getElementById('filterMyTasksStatus');
+            const statusFilter = statusFilterEl ? statusFilterEl.value : 'ALL';
 
             const statusCardTheme = (status) => {
                 const themes = {
@@ -1136,25 +1176,107 @@
             };
 
             const myMainTasks = state.tasks.filter(t => t.picId === currentUser.id);
-            const mySubtasks = [];
-            state.tasks.forEach(t => {
-                if (Array.isArray(t.subtasks)) {
-                    t.subtasks.forEach((st, idx) => {
-                        if (st.picId === currentUser.id) {
-                            mySubtasks.push({ task: t, subtask: st, idx });
-                        }
-                    });
-                }
+            const mySubtasksCount = state.tasks.reduce((acc, t) => {
+                if (!Array.isArray(t.subtasks)) return acc;
+                return acc + t.subtasks.filter(st => st.picId === currentUser.id).length;
+            }, 0);
+
+            // Kelompokkan tugas utama + subtugas milik user yang login
+            const myTaskGroups = state.tasks
+                .filter(t => {
+                    const isMainPic = t.picId === currentUser.id;
+                    const hasMySub = Array.isArray(t.subtasks) && t.subtasks.some(st => st.picId === currentUser.id);
+                    if (!isMainPic && !hasMySub) return false;
+
+                    const matchStatus = statusFilter === 'ALL'
+                        || (isMainPic && (t.status || 'Belum Mulai') === statusFilter)
+                        || (Array.isArray(t.subtasks) && t.subtasks.some(st =>
+                            st.picId === currentUser.id && (st.status || (st.done ? 'Selesai' : 'Belum Mulai')) === statusFilter
+                        ));
+                    if (!matchStatus) return false;
+
+                    if (!searchQuery) return true;
+                    const matchMain = (t.name || '').toLowerCase().includes(searchQuery)
+                        || (t.desc || '').toLowerCase().includes(searchQuery);
+                    const matchSub = Array.isArray(t.subtasks) && t.subtasks.some(st =>
+                        st.picId === currentUser.id && (
+                            (st.name || '').toLowerCase().includes(searchQuery)
+                            || (st.desc || '').toLowerCase().includes(searchQuery)
+                        )
+                    );
+                    return matchMain || matchSub;
+                })
+                .map(t => {
+                    const isMainPic = t.picId === currentUser.id;
+                    const mySubs = Array.isArray(t.subtasks)
+                        ? t.subtasks.map((st, idx) => ({ st, idx })).filter(x => {
+                            if (x.st.picId !== currentUser.id) return false;
+                            if (statusFilter === 'ALL') return true;
+                            const stStatus = x.st.status || (x.st.done ? 'Selesai' : 'Belum Mulai');
+                            return stStatus === statusFilter;
+                        })
+                        : [];
+                    return { task: t, isMainPic, mySubs };
+                });
+
+            // Urutkan agar tugas/subtugas yang belum selesai tampil lebih dulu
+            const statusOrder = { 'Berjalan': 1, 'Tertunda': 2, 'Belum Mulai': 3, 'Selesai': 4 };
+            myTaskGroups.sort((a, b) => (statusOrder[a.task.status] || 9) - (statusOrder[b.task.status] || 9));
+            myTaskGroups.forEach(g => {
+                g.mySubs.sort((a, b) => {
+                    const sa = a.st.status || (a.st.done ? 'Selesai' : 'Belum Mulai');
+                    const sb = b.st.status || (b.st.done ? 'Selesai' : 'Belum Mulai');
+                    return (statusOrder[sa] || 9) - (statusOrder[sb] || 9);
+                });
             });
 
-            const mainHtml = myMainTasks.length ? myMainTasks.map(t => {
+            const groupsHtml = myTaskGroups.length ? myTaskGroups.map(({ task: t, isMainPic, mySubs }) => {
                 const theme = statusCardTheme(t.status);
+                const subsHtml = mySubs.length ? `
+                    <div class="pt-3 border-t ${theme.divider} space-y-2">
+                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 flex items-center gap-1.5">
+                            <i data-lucide="list-checks" class="w-3.5 h-3.5 text-orange-600"></i>
+                            Subtugas Anda (${mySubs.length})
+                        </div>
+                        <div class="space-y-2 pl-2 sm:pl-3 border-l-2 border-gray-200">
+                            ${mySubs.map(({ st, idx }) => {
+                                const stStatus = st.status || (st.done ? 'Selesai' : 'Belum Mulai');
+                                const stTheme = statusCardTheme(stStatus);
+                                return `
+                                    <div class="${stTheme.card} p-3 rounded-xl border space-y-1.5">
+                                        <div class="flex flex-wrap items-start justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-bold text-gray-900">${st.name || 'Subtugas'}</div>
+                                                <p class="text-[11px] text-gray-500 mt-0.5">${st.desc || '-'}</p>
+                                            </div>
+                                            ${statusBadge(stStatus)}
+                                        </div>
+                                        ${st.report ? `<div class="text-[11px] bg-white/80 border border-gray-200 rounded-lg px-2.5 py-1.5 text-gray-700"><span class="font-bold text-gray-800">Laporan:</span> ${st.report}</div>` : ''}
+                                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                            <div>
+                                                ${st.fileName && st.fileData
+                                                    ? `<button type="button" onclick="downloadSubtaskFile('${t.id}', ${idx})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white text-orange-700 border border-orange-200 text-[10px] font-semibold hover:bg-orange-50"><i data-lucide="download" class="w-3 h-3"></i>${st.fileName}</button>`
+                                                    : '<span class="text-[10px] text-gray-400">Belum ada file</span>'}
+                                            </div>
+                                            <button type="button" onclick="openTaskModal('${t.id}', true)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold bg-orange-600 hover:bg-orange-700 text-white">
+                                                <i data-lucide="edit-3" class="w-3 h-3"></i> Edit / Laporan
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                ` : '';
+
                 return `
-                <div class="${theme.card} p-4 rounded-2xl border shadow-sm space-y-3 transition-colors">
+                <div class="${theme.card} p-4 sm:p-5 rounded-2xl border shadow-sm space-y-3 transition-colors">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div class="min-w-0">
-                            <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 mb-1">Tugas Utama</span>
-                            <h4 class="text-sm font-extrabold text-gray-900">${t.name}</h4>
+                            <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded ${isMainPic ? 'bg-orange-50 text-orange-700 border border-orange-200' : 'bg-white text-gray-600 border border-gray-300'} mb-1">
+                                ${isMainPic ? 'PIC Tugas Utama' : 'PIC Subtugas'}
+                            </span>
+                            <h4 class="text-sm sm:text-base font-extrabold text-gray-900">${t.name}</h4>
                             <p class="text-[11px] text-gray-500 mt-0.5">${t.desc || '-'}</p>
                         </div>
                         ${statusBadge(t.status)}
@@ -1166,69 +1288,65 @@
                     <div class="w-full h-2 bg-white/80 rounded-full overflow-hidden border border-gray-200/60">
                         <div class="h-full ${theme.bar} rounded-full transition-all" style="width:${t.progress || 0}%"></div>
                     </div>
+                    ${subsHtml}
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t ${theme.divider}">
                         <div class="flex items-center gap-2">
-                            ${t.resultFileName ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'result')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-gray-700 border border-gray-300 text-[11px] font-semibold hover:bg-gray-100"><i data-lucide="download" class="w-3 h-3 text-orange-600"></i>File Hasil</button>` : '<span class="text-[11px] text-gray-400">Belum ada file</span>'}
+                            ${t.resultFileName ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'result')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-gray-700 border border-gray-300 text-[11px] font-semibold hover:bg-gray-100"><i data-lucide="download" class="w-3 h-3 text-orange-600"></i>File Hasil</button>` : '<span class="text-[11px] text-gray-400">Belum ada file induk</span>'}
                         </div>
-                        <button type="button" onclick="openTaskModal('${t.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white">
-                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Update / Laporan
-                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="openTaskDetailModal('${t.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-gray-700 border border-gray-300 hover:bg-gray-100">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i> Detail
+                            </button>
+                            ${isMainPic ? `
+                            <button type="button" onclick="openTaskModal('${t.id}', true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Update / Laporan
+                            </button>` : ''}
+                        </div>
                     </div>
                 </div>
             `;
-            }).join('') : '<div class="bg-white p-6 rounded-2xl border border-dashed border-gray-300 text-center text-xs text-gray-400">Anda belum memiliki tugas utama.</div>';
+            }).join('') : '<div class="bg-white p-6 rounded-2xl border border-dashed border-gray-300 text-center text-xs text-gray-400">Tidak ada tugas atau subtugas yang cocok dengan pencarian Anda.</div>';
 
-            const subHtml = mySubtasks.length ? mySubtasks.map(({ task, subtask, idx }) => {
-                const stStatus = subtask.status || (subtask.done ? 'Selesai' : 'Belum Mulai');
-                const theme = statusCardTheme(stStatus);
-                return `
-                <div class="${theme.card} p-4 rounded-2xl border shadow-sm space-y-2.5 transition-colors">
-                    <div class="flex flex-wrap items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-white text-gray-700 border border-gray-200 mb-1">Induk: ${task.name}</span>
-                            <h4 class="text-sm font-extrabold text-gray-900">${subtask.name || 'Subtugas'}</h4>
-                            <p class="text-[11px] text-gray-500 mt-0.5">${subtask.desc || '-'}</p>
-                        </div>
-                        ${statusBadge(stStatus)}
-                    </div>
-                    ${subtask.report ? `<div class="text-[11px] bg-white/80 border border-gray-200 rounded-xl p-2.5 text-gray-700"><span class="font-bold text-gray-800">Laporan:</span> ${subtask.report}</div>` : ''}
-                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t ${theme.divider}">
-                        <div>
-                            ${subtask.fileName && subtask.fileData ? `<button type="button" onclick="downloadSubtaskFile('${task.id}', ${idx})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-orange-700 border border-orange-200 text-[11px] font-semibold hover:bg-orange-50"><i data-lucide="download" class="w-3 h-3"></i>${subtask.fileName}</button>` : '<span class="text-[11px] text-gray-400">Belum ada file</span>'}
-                        </div>
-                        <button type="button" onclick="openTaskModal('${task.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 hover:bg-gray-900 text-white">
-                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Update Subtugas
-                        </button>
-                    </div>
-                </div>
-            `;
-            }).join('') : '<div class="bg-white p-6 rounded-2xl border border-dashed border-gray-300 text-center text-xs text-gray-400">Anda belum memiliki subtugas.</div>';
+            const existingList = document.getElementById('myTasksGroupsList');
+            if (existingList) {
+                existingList.innerHTML = groupsHtml;
+                lucide.createIcons();
+                return;
+            }
 
             container.innerHTML = `
                 <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 class="text-sm sm:text-base font-extrabold text-gray-900">Tugas Saya — ${currentUser.name}</h2>
-                        <p class="text-[11px] text-gray-500">Daftar tugas utama dan subtugas yang menjadi tanggung jawab akun Anda.</p>
+                        <p class="text-[11px] text-gray-500">Daftar tugas utama beserta subtugas yang dikelompokkan di bawahnya.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
                         <span class="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200">Tugas: ${myMainTasks.length}</span>
-                        <span class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-800 border border-gray-200">Subtugas: ${mySubtasks.length}</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-800 border border-gray-200">Subtugas: ${mySubtasksCount}</span>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-gray-600 px-1">
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>Belum Mulai</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>Berjalan</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Tertunda</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Selesai</span>
+                <div class="flex flex-wrap items-center justify-between gap-3 px-1">
+                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        <div class="relative w-full sm:w-80">
+                            <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input id="searchMyTasksInput" type="text" value="${rawSearch.replace(/"/g, '&quot;')}" oninput="renderMyTasks()" placeholder="Cari tugas atau subtugas saya..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        </div>
+                        <select id="filterMyTasksStatus" onchange="renderMyTasks()" class="px-3 py-2 text-xs font-semibold rounded-xl border border-gray-300 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                            <option value="ALL" ${statusFilter === 'ALL' ? 'selected' : ''}>Semua Status</option>
+                            <option value="Belum Mulai" ${statusFilter === 'Belum Mulai' ? 'selected' : ''}>Belum Mulai</option>
+                            <option value="Berjalan" ${statusFilter === 'Berjalan' ? 'selected' : ''}>Berjalan</option>
+                            <option value="Tertunda" ${statusFilter === 'Tertunda' ? 'selected' : ''}>Tertunda</option>
+                            <option value="Selesai" ${statusFilter === 'Selesai' ? 'selected' : ''}>Selesai</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-gray-600">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>Belum Mulai</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>Berjalan</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Tertunda</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Selesai</span>
+                    </div>
                 </div>
-                <div class="space-y-3">
-                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-600">Tugas Utama (${myMainTasks.length})</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${mainHtml}</div>
-                </div>
-                <div class="space-y-3">
-                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-600">Subtugas (${mySubtasks.length})</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${subHtml}</div>
-                </div>
+                <div id="myTasksGroupsList" class="space-y-4">${groupsHtml}</div>
             `;
         }
 
@@ -1306,11 +1424,19 @@
                 <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-2">
                     <h4 class="text-xs font-extrabold uppercase tracking-wider text-gray-700">Laporan Hasil Tugas Utama</h4>
                     <p class="text-xs text-gray-700 whitespace-pre-line bg-gray-50 border border-gray-200 rounded-xl p-3">${t.report || 'Belum ada laporan tugas.'}</p>
-                    <div class="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
-                        <span class="text-gray-500 font-semibold">File Hasil Tugas:</span>
-                        ${t.resultFileName && t.resultFileData
-                            ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'result')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 font-semibold hover:bg-gray-200"><i data-lucide="download" class="w-3 h-3 text-orange-600"></i>${t.resultFileName}</button>`
-                            : '<span class="text-gray-400">Belum ada file diunggah.</span>'}
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-[11px]">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-gray-500 font-semibold">File Hasil Tugas:</span>
+                            ${t.resultFileName && t.resultFileData
+                                ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'result')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 font-semibold hover:bg-gray-200"><i data-lucide="download" class="w-3 h-3 text-orange-600"></i>${t.resultFileName}</button>`
+                                : '<span class="text-gray-400">Belum ada file diunggah.</span>'}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-gray-500 font-semibold">File RAB:</span>
+                            ${t.rabFileName && t.rabFileData
+                                ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'rab')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 font-semibold hover:bg-orange-100"><i data-lucide="download" class="w-3 h-3"></i>${t.rabFileName}</button>`
+                                : '<span class="text-gray-400">Belum ada file RAB diunggah.</span>'}
+                        </div>
                     </div>
                 </div>
 
@@ -1466,11 +1592,12 @@
             showToast(`PIC ${p.name} berhasil ${p.active ? 'diaktifkan' : 'dinonaktifkan'}.`);
         }
 
-        function openTaskModal(id = null) {
+        function openTaskModal(id = null, strictPicOnly = false) {
             if (!id && !canManageSystem()) {
                 showToast('Hanya Super Admin dan Admin yang dapat menambahkan tugas baru.');
                 return;
             }
+            currentModalStrictPicOnly = Boolean(strictPicOnly);
             const select = document.getElementById('taskPic');
             select.innerHTML = getAssignablePics().map(p => `<option value="${p.id}">${p.name} (${p.role})${p.active === false ? ' [Nonaktif]' : ''}</option>`).join('');
             document.getElementById('rabUploadContainer').classList.toggle('hidden', !canManageSystem());
@@ -1480,21 +1607,31 @@
             currentResultDraft = { name: '', data: '' };
             currentSubtasksDraft = [];
 
-            const officerMode = isOfficer() && !canManageSystem();
+            const isAddingNew = !id;
             const restrictedIds = ['taskName', 'taskDesc', 'taskPic', 'taskStart', 'taskEnd', 'taskBudgetPlan', 'taskBudgetActual'];
             const btnAddSubtask = document.getElementById('btnAddSubtask');
-            if (btnAddSubtask) btnAddSubtask.classList.toggle('hidden', officerMode);
 
             let isMainPicForModal = true;
+            let lockMetaFields = false;
+            let lockMainTaskUpdates = false;
+
             if (id) {
                 const t = state.tasks.find(x => x.id === id);
                 if (!t) return;
-                if (!canEditTask(t)) {
-                    showToast('Anda hanya dapat mengedit tugas yang Anda sebagai PIC-nya.');
+                if (!canEditTask(t, currentModalStrictPicOnly)) {
+                    showToast('Anda hanya dapat mengedit tugas dan subtugas di mana Anda sebagai PIC.');
                     return;
                 }
-                isMainPicForModal = !officerMode || (currentUser && t.picId === currentUser.id);
-                document.getElementById('taskModalTitle').textContent = officerMode ? 'Update Laporan, Subtugas & Status' : 'Edit Tugas & Subtugas';
+                isMainPicForModal = (currentUser && t.picId === currentUser.id);
+                const fullAdminOverride = canManageSystem() && !currentModalStrictPicOnly;
+                lockMetaFields = !fullAdminOverride;
+                lockMainTaskUpdates = !fullAdminOverride && !isMainPicForModal;
+
+                if (btnAddSubtask) btnAddSubtask.classList.toggle('hidden', !fullAdminOverride);
+
+                document.getElementById('taskModalTitle').textContent = lockMainTaskUpdates
+                    ? 'Update Subtugas Anda'
+                    : (lockMetaFields ? 'Update Laporan, Subtugas & Status' : 'Edit Tugas & Subtugas');
                 document.getElementById('taskId').value = t.id;
                 document.getElementById('taskName').value = t.name;
                 document.getElementById('taskDesc').value = t.desc || '';
@@ -1509,7 +1646,7 @@
                 document.getElementById('taskReport').value = t.report || '';
                 currentRabDraft = { name: t.rabFileName || '', data: t.rabFileData || '' };
                 currentResultDraft = { name: t.resultFileName || '', data: t.resultFileData || '' };
-                const isMainPic = currentUser && t.picId === currentUser.id;
+
                 const mappedSubs = Array.isArray(t.subtasks) ? t.subtasks.map(s => ({
                     id: s.id || ('S' + Date.now() + Math.floor(Math.random() * 100)),
                     name: s.name || '',
@@ -1521,11 +1658,11 @@
                     fileData: s.fileData || '',
                     done: s.status === 'Selesai' || Boolean(s.done)
                 })) : [];
-                // Simpan hanya subtugas milik officer jika bukan PIC Utama
-                currentSubtasksDraft = (officerMode && !isMainPic)
+                currentSubtasksDraft = (!fullAdminOverride && !isMainPicForModal)
                     ? mappedSubs.filter(s => s.picId === currentUser.id)
                     : mappedSubs;
             } else {
+                if (btnAddSubtask) btnAddSubtask.classList.toggle('hidden', !canManageSystem());
                 document.getElementById('taskModalTitle').textContent = 'Tambah Tugas Baru';
                 document.getElementById('taskForm').reset();
                 document.getElementById('taskId').value = '';
@@ -1539,22 +1676,20 @@
             restrictedIds.forEach(fid => {
                 const el = document.getElementById(fid);
                 if (!el) return;
-                el.disabled = officerMode;
-                el.classList.toggle('bg-gray-100', officerMode);
-                el.classList.toggle('cursor-not-allowed', officerMode);
+                el.disabled = !isAddingNew && lockMetaFields;
+                el.classList.toggle('bg-gray-100', !isAddingNew && lockMetaFields);
+                el.classList.toggle('cursor-not-allowed', !isAddingNew && lockMetaFields);
             });
 
-            // Kunci field status, progres, laporan, dan upload file induk jika officer hanya PIC subtugas
-            const lockMainTaskUpdates = officerMode && !isMainPicForModal;
             ['taskStatus', 'taskProgress', 'taskReport', 'taskResultFile'].forEach(fid => {
                 const el = document.getElementById(fid);
                 if (!el) return;
-                el.disabled = lockMainTaskUpdates;
-                el.classList.toggle('bg-gray-100', lockMainTaskUpdates);
-                el.classList.toggle('cursor-not-allowed', lockMainTaskUpdates);
+                el.disabled = !isAddingNew && lockMainTaskUpdates;
+                el.classList.toggle('bg-gray-100', !isAddingNew && lockMainTaskUpdates);
+                el.classList.toggle('cursor-not-allowed', !isAddingNew && lockMainTaskUpdates);
             });
             const btnRemoveResult = document.getElementById('btnRemoveResult');
-            if (btnRemoveResult && lockMainTaskUpdates) btnRemoveResult.classList.add('hidden');
+            if (btnRemoveResult && !isAddingNew && lockMainTaskUpdates) btnRemoveResult.classList.add('hidden');
 
             updateRabUI();
             updateResultUI();
@@ -1571,25 +1706,27 @@
                 container.innerHTML = '<div class="text-xs text-gray-400 text-center py-4 border border-dashed border-gray-300 rounded-xl bg-white">Belum ada subtugas.</div>';
                 return;
             }
-            const officerMode = isOfficer() && !canManageSystem();
             const picOptions = (selectedId) => getAssignablePics().map(p =>
                 `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${p.name}</option>`
             ).join('');
 
             container.innerHTML = currentSubtasksDraft.map((st, idx) => {
-                const canEditSubUpdates = !officerMode || (currentUser && st.picId === currentUser.id);
-                const lockMetaAttr = officerMode ? 'disabled' : '';
-                const lockMetaCls = officerMode ? 'bg-gray-100 cursor-not-allowed text-gray-600' : '';
+                const isMySub = currentUser && st.picId === currentUser.id;
+                const fullAdminOverride = canManageSystem() && !currentModalStrictPicOnly;
+                const canEditSubMeta = fullAdminOverride;
+                const canEditSubUpdates = fullAdminOverride || isMySub;
+                const lockMetaAttr = canEditSubMeta ? '' : 'disabled';
+                const lockMetaCls = canEditSubMeta ? '' : 'bg-gray-100 cursor-not-allowed text-gray-600';
                 const lockUpdateAttr = canEditSubUpdates ? '' : 'disabled';
                 const lockUpdateCls = canEditSubUpdates ? '' : 'bg-gray-100 cursor-not-allowed text-gray-600';
                 return `
                 <div class="p-3.5 rounded-xl bg-white border border-gray-200 shadow-sm space-y-3">
                     <div class="flex items-center justify-between border-b border-gray-100 pb-2">
                         <span class="text-[11px] font-extrabold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">Subtugas #${idx + 1}</span>
-                        ${!officerMode ? `
+                        ${canEditSubMeta ? `
                         <button type="button" onclick="removeSubtaskRow(${idx})" class="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-800">
                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
-                        </button>` : `<span class="text-[10px] font-semibold ${canEditSubUpdates ? 'text-emerald-700' : 'text-gray-400'}">${canEditSubUpdates ? 'Mode Laporan' : 'Hanya Lihat'}</span>`}
+                        </button>` : `<span class="text-[10px] font-semibold ${canEditSubUpdates ? 'text-emerald-700' : 'text-gray-400'}">${canEditSubUpdates ? 'Mode Laporan (PIC)' : 'Hanya Lihat (PIC Lain)'}</span>`}
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="sm:col-span-2">
@@ -1774,20 +1911,27 @@
                 return false;
             }
 
-            if (existingId && idx >= 0 && isOfficer() && !canManageSystem()) {
-                const isMainPic = state.tasks[idx].picId === currentUser.id;
-                const isSubPic = isOfficerSubtaskPic(state.tasks[idx]);
-                if (!isMainPic && !isSubPic) {
-                    showToast('Anda tidak berwenang mengedit tugas ini.');
+            if (existingId && idx >= 0) {
+                const fullAdminOverride = canManageSystem() && !currentModalStrictPicOnly;
+                const isMainPic = currentUser && state.tasks[idx].picId === currentUser.id;
+                const origSubs = Array.isArray(state.tasks[idx].subtasks) ? state.tasks[idx].subtasks : [];
+                const isSubPic = origSubs.some(s => currentUser && s.picId === currentUser.id);
+                if (!fullAdminOverride && !isMainPic && !isSubPic) {
+                    showToast('Anda hanya dapat menyimpan perubahan pada tugas/subtugas milik Anda.');
                     return false;
                 }
-                if (isMainPic) {
-                    const origSubs = Array.isArray(state.tasks[idx].subtasks) ? state.tasks[idx].subtasks : [];
-                    const safeSubs = origSubs.map(orig => {
+
+                let safeSubs = currentSubtasksDraft;
+                if (!fullAdminOverride) {
+                    safeSubs = origSubs.map(orig => {
+                        if (!currentUser || orig.picId !== currentUser.id) return orig;
                         const draft = currentSubtasksDraft.find(d => d.id === orig.id);
-                        if (!draft || orig.picId !== currentUser.id) return orig;
+                        if (!draft) return orig;
                         return {
                             ...orig,
+                            name: orig.name,
+                            desc: orig.desc,
+                            picId: orig.picId,
                             status: draft.status,
                             done: draft.status === 'Selesai',
                             report: draft.report,
@@ -1795,8 +1939,20 @@
                             fileData: draft.fileData
                         };
                     });
+                }
+
+                if (fullAdminOverride || isMainPic) {
                     state.tasks[idx] = {
                         ...state.tasks[idx],
+                        name: fullAdminOverride ? document.getElementById('taskName').value.trim() : state.tasks[idx].name,
+                        desc: fullAdminOverride ? document.getElementById('taskDesc').value.trim() : state.tasks[idx].desc,
+                        picId: fullAdminOverride ? document.getElementById('taskPic').value : state.tasks[idx].picId,
+                        start: fullAdminOverride ? document.getElementById('taskStart').value : state.tasks[idx].start,
+                        end: fullAdminOverride ? document.getElementById('taskEnd').value : state.tasks[idx].end,
+                        budgetPlan: fullAdminOverride ? (Number(document.getElementById('taskBudgetPlan').value) || 0) : state.tasks[idx].budgetPlan,
+                        budgetActual: fullAdminOverride ? (Number(document.getElementById('taskBudgetActual').value) || 0) : state.tasks[idx].budgetActual,
+                        rabFileName: fullAdminOverride ? currentRabDraft.name : state.tasks[idx].rabFileName,
+                        rabFileData: fullAdminOverride ? currentRabDraft.data : state.tasks[idx].rabFileData,
                         status: document.getElementById('taskStatus').value,
                         progress: Number(document.getElementById('taskProgress').value) || 0,
                         report: document.getElementById('taskReport').value.trim(),
@@ -1805,21 +1961,6 @@
                         subtasks: safeSubs
                     };
                 } else {
-                    // Gabungkan kembali subtugas yang bukan milik officer dan kunci field meta milik officer
-                    const existingSubs = Array.isArray(state.tasks[idx].subtasks) ? state.tasks[idx].subtasks : [];
-                    const safeSubs = existingSubs.map(orig => {
-                        if (orig.picId !== currentUser.id) return orig;
-                        const draft = currentSubtasksDraft.find(d => d.id === orig.id);
-                        if (!draft) return orig;
-                        return {
-                            ...orig,
-                            status: draft.status,
-                            done: draft.status === 'Selesai',
-                            report: draft.report,
-                            fileName: draft.fileName,
-                            fileData: draft.fileData
-                        };
-                    });
                     state.tasks[idx] = {
                         ...state.tasks[idx],
                         subtasks: safeSubs
@@ -1844,8 +1985,7 @@
                     resultFileData: currentResultDraft.data,
                     subtasks: currentSubtasksDraft
                 };
-                if (idx >= 0) state.tasks[idx] = { ...state.tasks[idx], ...payload };
-                else state.tasks.push(payload);
+                state.tasks.push(payload);
             }
             saveData();
             closeTaskModal();
