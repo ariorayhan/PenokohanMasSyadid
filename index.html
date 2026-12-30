@@ -2217,6 +2217,20 @@
             loadLocalState();
             await ensureAllPasswordsHashed();
             lucide.createIcons();
+
+            // Muat data terbaru dari Google Sheets sejak awal agar login memakai data database terbaru
+            const loginErrEl = document.getElementById('loginError');
+            if (loginErrEl) {
+                loginErrEl.textContent = 'Menghubungkan ke database...';
+                loginErrEl.className = 'text-xs text-orange-700 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2 font-medium';
+                loginErrEl.classList.remove('hidden');
+            }
+            await loadFromCloud(true);
+            if (loginErrEl) {
+                loginErrEl.classList.add('hidden');
+                loginErrEl.className = 'hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 font-medium';
+            }
+
             try {
                 const savedSession = localStorage.getItem(SESSION_KEY);
                 if (savedSession) {
