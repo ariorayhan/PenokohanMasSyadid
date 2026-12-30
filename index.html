@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -180,6 +180,7 @@
                                 <th class="py-3 px-4 font-bold">Jabatan</th>
                                 <th class="py-3 px-4 font-bold">Username</th>
                                 <th class="py-3 px-4 font-bold">Level Akses</th>
+                                <th class="py-3 px-4 font-bold">Status</th>
                                 <th class="py-3 px-4 font-bold text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -253,12 +254,17 @@
 
                 <!-- FITUR UNGGAH FILE RAB (KHUSUS SUPERADMIN & ADMIN) -->
                 <div id="rabUploadContainer" class="hidden p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 space-y-2">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
                         <label class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
                             <i data-lucide="file-badge" class="w-4 h-4 text-amber-600"></i>
                             Unggah File RAB (Khusus Admin & Super Admin)
                         </label>
-                        <button type="button" id="btnRemoveRab" onclick="clearRabFile()" class="hidden text-[11px] font-semibold text-rose-600 hover:underline">Hapus File RAB</button>
+                        <div class="flex items-center gap-3">
+                            <button type="button" id="btnDownloadRab" onclick="downloadCurrentRabDraft()" class="hidden inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 hover:text-amber-950 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded-md border border-amber-300">
+                                <i data-lucide="download" class="w-3 h-3"></i> Download RAB
+                            </button>
+                            <button type="button" id="btnRemoveRab" onclick="clearRabFile()" class="hidden text-[11px] font-semibold text-rose-600 hover:underline">Hapus File RAB</button>
+                        </div>
                     </div>
                     <input id="taskRabFile" type="file" onchange="handleRabFileChange(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-700">
                     <p id="taskRabFileName" class="text-[11px] text-amber-800 font-medium">Belum ada file RAB diunggah.</p>
@@ -271,12 +277,17 @@
 
                 <!-- UNGGAH FILE HASIL TUGAS (DAPAT DIAKSES ADMIN, SUPERADMIN, & PIC TUGAS) -->
                 <div id="resultUploadContainer" class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
                         <label class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
                             <i data-lucide="paperclip" class="w-4 h-4 text-blue-600"></i>
                             Unggah File Hasil Tugas
                         </label>
-                        <button type="button" id="btnRemoveResult" onclick="clearResultFile()" class="hidden text-[11px] font-semibold text-rose-600 hover:underline">Hapus File</button>
+                        <div class="flex items-center gap-3">
+                            <button type="button" id="btnDownloadResult" onclick="downloadCurrentResultDraft()" class="hidden inline-flex items-center gap-1 text-[11px] font-bold text-blue-800 hover:text-blue-950 bg-blue-100 hover:bg-blue-200 px-2 py-0.5 rounded-md border border-blue-300">
+                                <i data-lucide="download" class="w-3 h-3"></i> Download File
+                            </button>
+                            <button type="button" id="btnRemoveResult" onclick="clearResultFile()" class="hidden text-[11px] font-semibold text-rose-600 hover:underline">Hapus File</button>
+                        </div>
                     </div>
                     <input id="taskResultFile" type="file" onchange="handleResultFileChange(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700">
                     <p id="taskResultFileName" class="text-[11px] text-blue-800 font-medium">Belum ada file hasil tugas diunggah.</p>
@@ -313,19 +324,32 @@
                         <input id="picUsername" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
-                        <input id="picPassword" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Password <span id="picPasswordHint" class="text-[10px] font-normal text-slate-400">(*)</span></label>
+                        <input id="picPassword" type="password" placeholder="Terenkripsi SHA-256" class="w-full px-3 py-2 rounded-xl border border-slate-300">
                     </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Level Akses</label>
-                    <select id="picLevel" class="w-full px-3 py-2 rounded-xl border border-slate-300">
-                        <option value="superadmin">superadmin</option>
-                        <option value="admin">admin</option>
-                        <option value="officer" selected>officer</option>
-                        <option value="viewer">viewer</option>
-                    </select>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Level Akses</label>
+                        <select id="picLevel" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                            <option value="superadmin">superadmin</option>
+                            <option value="admin">admin</option>
+                            <option value="officer" selected>officer</option>
+                            <option value="viewer">viewer</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Status Akun</label>
+                        <select id="picStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                            <option value="true">Aktif</option>
+                            <option value="false">Nonaktif</option>
+                        </select>
+                    </div>
                 </div>
+                <p class="text-[11px] text-slate-500 flex items-center gap-1">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    Password otomatis dienkripsi (SHA-256). Kosongkan saat edit jika tidak ingin mengubah password.
+                </p>
                 <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
                     <button type="button" onclick="closePicModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Batal</button>
                     <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">Simpan PIC</button>
@@ -375,19 +399,37 @@
     <!-- Toast Notification -->
     <div id="toast" class="hidden fixed bottom-5 right-5 z-[60] bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl"></div>
 
+    <!-- Modal Konfirmasi Hapus (Pengganti confirm() agar tidak diblokir browser/iframe) -->
+    <div id="confirmDeleteModal" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-6 text-center space-y-3">
+                <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-900">Konfirmasi Hapus</h3>
+                <p id="confirmDeleteMessage" class="text-xs text-slate-600">Yakin ingin menghapus data ini?</p>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" onclick="closeConfirmDeleteModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-700">Batal</button>
+                <button type="button" id="btnConfirmDeleteOk" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzNlXL_bjKuYK96vzcG50BWCaJtM8is5oPhdPARhuOSs1ZgGPLtohgrkWirlfJViQYtvw/exec';
         const STORAGE_KEY = 'komdigi_jatimers_workplan_v2';
         const SESSION_KEY = 'komdigi_jatimers_session';
         const CLOUD_URL_KEY = 'komdigi_jatimers_cloud_url';
+        const HASH_PREFIX = 'sha256:';
 
         const defaultPics = [
-            { id: 'PIC_SA', name: 'Super Admin', role: 'Super Administrator', username: 'superadmin', password: '123456', level: 'superadmin' },
-            { id: 'PIC_AD', name: 'Admin Program', role: 'Administrator', username: 'admin', password: '123456', level: 'admin' },
-            { id: 'PIC01', name: 'Budi Santoso', role: 'Koordinator Program', username: 'budi', password: '123456', level: 'officer' },
-            { id: 'PIC02', name: 'Siti Rahma', role: 'Tim Media & Konten', username: 'siti', password: '123456', level: 'officer' },
-            { id: 'PIC03', name: 'Andi Wijaya', role: 'Tim Teknis & IT', username: 'andi', password: '123456', level: 'officer' },
-            { id: 'PIC_VW', name: 'Pengunjung', role: 'Viewer Laporan', username: 'viewer', password: '123456', level: 'viewer' }
+            { id: 'PIC_SA', name: 'Super Admin', role: 'Super Administrator', username: 'superadmin', password: '123456', level: 'superadmin', active: true },
+            { id: 'PIC_AD', name: 'Admin Program', role: 'Administrator', username: 'admin', password: '123456', level: 'admin', active: true },
+            { id: 'PIC01', name: 'Budi Santoso', role: 'Koordinator Program', username: 'budi', password: '123456', level: 'officer', active: true },
+            { id: 'PIC02', name: 'Siti Rahma', role: 'Tim Media & Konten', username: 'siti', password: '123456', level: 'officer', active: true },
+            { id: 'PIC03', name: 'Andi Wijaya', role: 'Tim Teknis & IT', username: 'andi', password: '123456', level: 'officer', active: true },
+            { id: 'PIC_VW', name: 'Pengunjung', role: 'Viewer Laporan', username: 'viewer', password: '123456', level: 'viewer', active: true }
         ];
 
         const defaultTasks = [
@@ -405,6 +447,8 @@
                 report: 'Notulensi dan jadwal kegiatan telah disepakati bersama.',
                 rabFileName: '',
                 rabFileData: '',
+                resultFileName: '',
+                resultFileData: '',
                 subtasks: [
                     { id: 'S01', name: 'Penyusunan KAK', done: true },
                     { id: 'S02', name: 'Rapat Tim Internal', done: true }
@@ -424,6 +468,8 @@
                 report: 'Modul utama sudah tayang, tahap uji coba publikasi.',
                 rabFileName: '',
                 rabFileData: '',
+                resultFileName: '',
+                resultFileData: '',
                 subtasks: [
                     { id: 'S03', name: 'Desain Antarmuka', done: true },
                     { id: 'S04', name: 'Integrasi Database', done: false }
@@ -436,8 +482,151 @@
         let currentRabDraft = { name: '', data: '' };
         let currentResultDraft = { name: '', data: '' };
 
+        // ======================== ENKRIPSI PASSWORD (SHA-256) ========================
+        async function hashPassword(plain) {
+            const text = String(plain || '');
+            if (text.startsWith(HASH_PREFIX)) return text;
+            if (window.crypto && window.crypto.subtle) {
+                const enc = new TextEncoder().encode(text);
+                const buf = await window.crypto.subtle.digest('SHA-256', enc);
+                const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+                return HASH_PREFIX + hex;
+            }
+            // Fallback hash sederhana jika dibuka di konteks non-HTTPS lama
+            let h = 2166136261;
+            for (let i = 0; i < text.length; i++) {
+                h ^= text.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return HASH_PREFIX + 'fb_' + (h >>> 0).toString(16);
+        }
+
+        async function verifyPassword(inputPlain, storedPassword) {
+            if (!storedPassword) return false;
+            if (storedPassword.startsWith(HASH_PREFIX)) {
+                const hashed = await hashPassword(inputPlain);
+                return hashed === storedPassword;
+            }
+            return inputPlain === storedPassword;
+        }
+
+        async function ensureAllPasswordsHashed() {
+            let changed = false;
+            for (let i = 0; i < state.pics.length; i++) {
+                const p = state.pics[i];
+                if (typeof p.active !== 'boolean') {
+                    p.active = true;
+                    changed = true;
+                }
+                if (p.password && !String(p.password).startsWith(HASH_PREFIX)) {
+                    p.password = await hashPassword(p.password);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (ex) {}
+            }
+        }
+
+        // ======================== HELPER DOWNLOAD FILE BASE64 ========================
+        function downloadDataUrl(dataUrl, fileName) {
+            if (!dataUrl || !fileName) {
+                showToast('File tidak tersedia untuk diunduh.');
+                return;
+            }
+            try {
+                // Gunakan direct data URL anchor agar tidak terblokir oleh kebijakan Blob iframe
+                const a = document.createElement('a');
+                a.href = dataUrl;
+                a.download = fileName;
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    if (a.parentNode) document.body.removeChild(a);
+                }, 500);
+
+                // Fallback tambahan: konversi ke Blob jika diperlukan untuk ukuran besar
+                if (dataUrl.startsWith('data:')) {
+                    const parts = dataUrl.split(',');
+                    const mimeMatch = parts[0].match(/:(.*?);/);
+                    const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+                    const binary = atob(parts[1]);
+                    const bytes = new Uint8Array(binary.length);
+                    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                    const blob = new Blob([bytes], { type: mime });
+                    const blobUrl = URL.createObjectURL(blob);
+                    window.open(blobUrl, '_blank', 'noopener');
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+                }
+                showToast('File dibuka/diunduh: ' + fileName);
+            } catch (err) {
+                showToast('Gagal mengunduh file: ' + err.message);
+            }
+        }
+        let pendingDeleteAction = null;
+
+        function openConfirmDeleteModal(message, onConfirm) {
+            const modal = document.getElementById('confirmDeleteModal');
+            const msgEl = document.getElementById('confirmDeleteMessage');
+            const okBtn = document.getElementById('btnConfirmDeleteOk');
+            if (!modal || !msgEl || !okBtn) return;
+            msgEl.textContent = message;
+            pendingDeleteAction = onConfirm;
+            okBtn.onclick = function() {
+                const action = pendingDeleteAction;
+                closeConfirmDeleteModal();
+                if (typeof action === 'function') action();
+            };
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeConfirmDeleteModal() {
+            const modal = document.getElementById('confirmDeleteModal');
+            if (modal) modal.classList.add('hidden');
+            pendingDeleteAction = null;
+        }
+
+        function deletePic(id) {
+            if (!isSuperAdmin()) {
+                showToast('Hanya Super Admin yang dapat menghapus PIC.');
+                return;
+            }
+            if (currentUser && currentUser.id === id) {
+                showToast('Tidak dapat menghapus akun Anda sendiri.');
+                return;
+            }
+            const p = state.pics.find(x => x.id === id);
+            if (!p) return;
+            openConfirmDeleteModal(`Yakin ingin menghapus PIC "${p.name}"?`, () => {
+                state.pics = state.pics.filter(x => x.id !== id);
+                saveData();
+                renderAll();
+                showToast(`PIC ${p.name} berhasil dihapus.`);
+            });
+        }
+
+        function downloadTaskFile(taskId, type) {
+            const t = state.tasks.find(x => x.id === taskId);
+            if (!t) return;
+            if (type === 'rab') {
+                downloadDataUrl(t.rabFileData, t.rabFileName);
+            } else {
+                downloadDataUrl(t.resultFileData, t.resultFileName);
+            }
+        }
+
+        function downloadCurrentRabDraft() {
+            downloadDataUrl(currentRabDraft.data, currentRabDraft.name);
+        }
+
+        function downloadCurrentResultDraft() {
+            downloadDataUrl(currentResultDraft.data, currentResultDraft.name);
+        }
+
         function getCloudUrl() {
-            return localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_URL;
+            try { return localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_URL; } catch (e) { return DEFAULT_CLOUD_URL; }
         }
 
         function isSuperAdmin() {
@@ -502,14 +691,14 @@
             }
         }
 
-        function handleLogin(e) {
+        async function handleLogin(e) {
             if (e && typeof e.preventDefault === 'function') e.preventDefault();
             const username = (document.getElementById('loginUsername').value || '').trim();
             const password = (document.getElementById('loginPassword').value || '').trim();
             const errEl = document.getElementById('loginError');
 
             const user = state.pics.find(
-                p => p.username.toLowerCase() === username.toLowerCase() && p.password === password
+                p => p.username && p.username.toLowerCase() === username.toLowerCase()
             );
 
             if (!user) {
@@ -518,10 +707,23 @@
                 return false;
             }
 
+            if (user.active === false) {
+                errEl.textContent = 'Akun PIC ini telah dinonaktifkan oleh Super Admin.';
+                errEl.classList.remove('hidden');
+                return false;
+            }
+
+            const ok = await verifyPassword(password, user.password);
+            if (!ok) {
+                errEl.textContent = 'Username atau password salah. Silakan coba lagi.';
+                errEl.classList.remove('hidden');
+                return false;
+            }
+
             errEl.classList.add('hidden');
             currentUser = user;
             try {
-                localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+                localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id }));
             } catch (ex) {}
             showApp();
             return false;
@@ -547,6 +749,7 @@
                 if (json && json.status === 'ok' && json.data) {
                     if (Array.isArray(json.data.pics) && json.data.pics.length > 0) state.pics = json.data.pics;
                     if (Array.isArray(json.data.tasks)) state.tasks = json.data.tasks;
+                    await ensureAllPasswordsHashed();
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (ex) {}
                     renderAll();
                     setCloudBadge('Tersinkronisasi', true);
@@ -727,7 +930,7 @@
                     <td class="py-3 px-4">
                         <div class="font-bold text-slate-900">${t.name}</div>
                         <div class="text-[11px] text-slate-500 mt-0.5">${t.desc || ''}</div>
-                        ${t.resultFileName ? `<a href="${t.resultFileData}" download="${t.resultFileName}" class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold hover:bg-blue-100"><i data-lucide="paperclip" class="w-3 h-3"></i>${t.resultFileName}</a>` : ''}
+                        ${t.resultFileName ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'result')" class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold hover:bg-blue-100"><i data-lucide="download" class="w-3 h-3"></i>${t.resultFileName}</button>` : ''}
                     </td>
                     <td class="py-3 px-4 font-medium text-slate-700">${getPicName(t.picId)}</td>
                     <td class="py-3 px-4 text-[11px] text-slate-600 whitespace-nowrap">${t.start} s/d ${t.end}</td>
@@ -744,7 +947,7 @@
                     </td>
                     ${showRab ? `
                     <td class="py-3 px-4 text-[11px]">
-                        ${t.rabFileName ? `<a href="${t.rabFileData}" download="${t.rabFileName}" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-semibold hover:bg-amber-100"><i data-lucide="download" class="w-3 h-3"></i>${t.rabFileName}</a>` : '<span class="text-slate-400">-</span>'}
+                        ${t.rabFileName ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'rab')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-semibold hover:bg-amber-100"><i data-lucide="download" class="w-3 h-3"></i>${t.rabFileName}</button>` : '<span class="text-slate-400">-</span>'}
                     </td>` : ''}
                     <td class="py-3 px-4 text-right whitespace-nowrap">
                         ${editable ? `<button onclick="openTaskModal('${t.id}')" title="Edit Tugas" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>` : '<span class="text-[11px] text-slate-400">Lihat</span>'}
@@ -757,7 +960,7 @@
 
         function renderPicBoard() {
             const el = document.getElementById('view-picBoard');
-            el.innerHTML = state.pics.filter(p => p.level !== 'viewer').map(p => {
+            el.innerHTML = state.pics.filter(p => p.level !== 'viewer' && p.active !== false).map(p => {
                 const tasks = state.tasks.filter(t => t.picId === p.id);
                 const avg = tasks.length ? Math.round(tasks.reduce((a, t) => a + (Number(t.progress) || 0), 0) / tasks.length) : 0;
                 return `
@@ -780,18 +983,52 @@
 
         function renderPicTable() {
             const tbody = document.getElementById('picTableBody');
-            tbody.innerHTML = state.pics.map(p => `
-                <tr class="hover:bg-slate-50/80">
+            tbody.innerHTML = state.pics.map(p => {
+                const isActive = p.active !== false;
+                const isSelf = currentUser && currentUser.id === p.id;
+                return `
+                <tr class="hover:bg-slate-50/80 ${isActive ? '' : 'opacity-60 bg-slate-50'}">
                     <td class="py-3 px-4 font-mono text-[11px] text-slate-500">${p.id}</td>
                     <td class="py-3 px-4 font-bold text-slate-900">${p.name}</td>
                     <td class="py-3 px-4 text-slate-600">${p.role}</td>
                     <td class="py-3 px-4 font-mono text-xs">${p.username}</td>
                     <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">${p.level}</span></td>
-                    <td class="py-3 px-4 text-right">
-                        ${canManageSystem() ? `<button onclick="openPicModal('${p.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>` : '-'}
+                    <td class="py-3 px-4">
+                        ${isActive
+                            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Aktif</span>'
+                            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">Nonaktif</span>'}
+                    </td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                        ${canManageSystem() ? `<button onclick="openPicModal('${p.id}')" title="Edit PIC" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>` : '-'}
+                        ${isSuperAdmin() && !isSelf ? `
+                            <button onclick="togglePicStatus('${p.id}')" title="${isActive ? 'Nonaktifkan PIC' : 'Aktifkan PIC'}" class="p-1.5 rounded-lg ${isActive ? 'text-amber-600 hover:bg-amber-50' : 'text-emerald-600 hover:bg-emerald-50'}">
+                                <i data-lucide="${isActive ? 'user-x' : 'user-check'}" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deletePic('${p.id}')" title="Hapus PIC" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        ` : ''}
                     </td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
+        }
+
+        function togglePicStatus(id) {
+            if (!isSuperAdmin()) {
+                showToast('Hanya Super Admin yang dapat menonaktifkan atau mengaktifkan PIC.');
+                return;
+            }
+            if (currentUser && currentUser.id === id) {
+                showToast('Tidak dapat menonaktifkan akun Anda sendiri.');
+                return;
+            }
+            const p = state.pics.find(x => x.id === id);
+            if (!p) return;
+            p.active = (p.active === false) ? true : false;
+            saveData();
+            renderAll();
+            showToast(`PIC ${p.name} berhasil ${p.active ? 'diaktifkan' : 'dinonaktifkan'}.`);
         }
 
         function openTaskModal(id = null) {
@@ -800,7 +1037,7 @@
                 return;
             }
             const select = document.getElementById('taskPic');
-            select.innerHTML = state.pics.map(p => `<option value="${p.id}">${p.name} (${p.role})</option>`).join('');
+            select.innerHTML = state.pics.map(p => `<option value="${p.id}">${p.name} (${p.role})${p.active === false ? ' [Nonaktif]' : ''}</option>`).join('');
             document.getElementById('rabUploadContainer').classList.toggle('hidden', !canManageSystem());
             document.getElementById('taskRabFile').value = '';
             document.getElementById('taskResultFile').value = '';
@@ -879,14 +1116,18 @@
 
         function updateRabUI() {
             const nameEl = document.getElementById('taskRabFileName');
-            const btn = document.getElementById('btnRemoveRab');
+            const btnRemove = document.getElementById('btnRemoveRab');
+            const btnDownload = document.getElementById('btnDownloadRab');
             if (currentRabDraft.name) {
                 nameEl.textContent = 'File RAB: ' + currentRabDraft.name;
-                btn.classList.remove('hidden');
+                btnRemove.classList.remove('hidden');
+                btnDownload.classList.toggle('hidden', !currentRabDraft.data);
             } else {
                 nameEl.textContent = 'Belum ada file RAB diunggah.';
-                btn.classList.add('hidden');
+                btnRemove.classList.add('hidden');
+                btnDownload.classList.add('hidden');
             }
+            lucide.createIcons();
         }
 
         function handleResultFileChange(e) {
@@ -908,14 +1149,18 @@
 
         function updateResultUI() {
             const nameEl = document.getElementById('taskResultFileName');
-            const btn = document.getElementById('btnRemoveResult');
+            const btnRemove = document.getElementById('btnRemoveResult');
+            const btnDownload = document.getElementById('btnDownloadResult');
             if (currentResultDraft.name) {
                 nameEl.textContent = 'File Hasil: ' + currentResultDraft.name;
-                btn.classList.remove('hidden');
+                btnRemove.classList.remove('hidden');
+                btnDownload.classList.toggle('hidden', !currentResultDraft.data);
             } else {
                 nameEl.textContent = 'Belum ada file hasil tugas diunggah.';
-                btn.classList.add('hidden');
+                btnRemove.classList.add('hidden');
+                btnDownload.classList.add('hidden');
             }
+            lucide.createIcons();
         }
 
         function handleSaveTask(e) {
@@ -979,6 +1224,7 @@
 
         function openPicModal(id = null) {
             if (!canManageSystem()) return;
+            const hintEl = document.getElementById('picPasswordHint');
             if (id) {
                 const p = state.pics.find(x => x.id === id);
                 if (!p) return;
@@ -986,37 +1232,58 @@
                 document.getElementById('picName').value = p.name;
                 document.getElementById('picRole').value = p.role;
                 document.getElementById('picUsername').value = p.username;
-                document.getElementById('picPassword').value = p.password;
+                document.getElementById('picPassword').value = '';
+                document.getElementById('picPassword').required = false;
+                if (hintEl) hintEl.textContent = '(kosongkan jika tidak diubah)';
                 document.getElementById('picLevel').value = p.level;
+                document.getElementById('picStatus').value = (p.active === false) ? 'false' : 'true';
             } else {
                 document.getElementById('picForm').reset();
                 document.getElementById('picIdHidden').value = '';
+                document.getElementById('picPassword').required = true;
+                if (hintEl) hintEl.textContent = '(*)';
+                document.getElementById('picStatus').value = 'true';
             }
             document.getElementById('picModal').classList.remove('hidden');
+            lucide.createIcons();
         }
 
         function closePicModal() {
             document.getElementById('picModal').classList.add('hidden');
         }
 
-        function handleSavePic(e) {
+        async function handleSavePic(e) {
             e.preventDefault();
-            const id = document.getElementById('picIdHidden').value || ('PIC' + Date.now().toString().slice(-4));
+            const existingId = document.getElementById('picIdHidden').value;
+            const id = existingId || ('PIC' + Date.now().toString().slice(-4));
+            const idx = state.pics.findIndex(x => x.id === id);
+            const rawPwd = document.getElementById('picPassword').value.trim();
+
+            let finalPassword = '';
+            if (rawPwd) {
+                finalPassword = await hashPassword(rawPwd);
+            } else if (idx >= 0) {
+                finalPassword = state.pics[idx].password;
+            } else {
+                showToast('Password wajib diisi untuk PIC baru.');
+                return false;
+            }
+
             const obj = {
                 id,
                 name: document.getElementById('picName').value.trim(),
                 role: document.getElementById('picRole').value.trim(),
                 username: document.getElementById('picUsername').value.trim(),
-                password: document.getElementById('picPassword').value.trim(),
-                level: document.getElementById('picLevel').value
+                password: finalPassword,
+                level: document.getElementById('picLevel').value,
+                active: document.getElementById('picStatus').value === 'true'
             };
-            const idx = state.pics.findIndex(x => x.id === id);
             if (idx >= 0) state.pics[idx] = obj;
             else state.pics.push(obj);
             saveData();
             closePicModal();
             renderAll();
-            showToast('Data PIC disimpan.');
+            showToast('Data PIC disimpan dengan password terenkripsi.');
             return false;
         }
 
@@ -1049,11 +1316,12 @@
             const file = e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = function(evt) {
+            reader.onload = async function(evt) {
                 try {
                     const parsed = JSON.parse(evt.target.result);
                     if (Array.isArray(parsed.pics)) state.pics = parsed.pics;
                     if (Array.isArray(parsed.tasks)) state.tasks = parsed.tasks;
+                    await ensureAllPasswordsHashed();
                     saveData();
                     renderAll();
                     document.getElementById('backupModal').classList.add('hidden');
@@ -1112,18 +1380,24 @@
             a.click();
         }
 
-        window.onload = function() {
+        window.onload = async function() {
             loadLocalState();
+            await ensureAllPasswordsHashed();
             lucide.createIcons();
             try {
                 const savedSession = localStorage.getItem(SESSION_KEY);
                 if (savedSession) {
-                    currentUser = JSON.parse(savedSession);
-                    showApp();
+                    const parsed = JSON.parse(savedSession);
+                    const found = state.pics.find(p => p.id === parsed.id && p.active !== false);
+                    if (found) {
+                        currentUser = found;
+                        showApp();
+                    } else {
+                        localStorage.removeItem(SESSION_KEY);
+                    }
                 }
             } catch (e) {}
         };
     </script>
 </body>
 </html>
-```
