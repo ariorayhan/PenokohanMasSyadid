@@ -1331,10 +1331,11 @@
                         pic: getPicName(cur.picId),
                         title: cur.type === 'Subtugas' && cur.parentName ? `${cur.name} (${cur.parentName})` : cur.name,
                         action: cur.type === 'Subtugas' ? 'Subtugas Baru' : 'Tugas Baru',
+                        sig: cur.sig,
                         date: nowStr
                     };
                     activityLog.unshift(entry);
-                    if (isRelevant) {
+                    if (isRelevant && notifyPopup) {
                         relevantNewCount++;
                         popupItems.push(entry);
                     }
@@ -1348,10 +1349,11 @@
                         pic: getPicName(cur.picId),
                         title: cur.type === 'Subtugas' && cur.parentName ? `${cur.name} (${cur.parentName})` : cur.name,
                         action: `Diperbarui (${cur.status}${cur.type === 'Tugas' ? ' • ' + cur.progress + '%' : ''})`,
+                        sig: cur.sig,
                         date: nowStr
                     };
                     activityLog.unshift(entry);
-                    if (isRelevant) {
+                    if (isRelevant && notifyPopup) {
                         relevantNewCount++;
                         popupItems.push(entry);
                     }
@@ -1372,10 +1374,11 @@
                         pic: getPicName(old.picId),
                         title: old.type === 'Subtugas' && old.parentName ? `${old.name} (${old.parentName})` : old.name,
                         action: old.type === 'Subtugas' ? 'Subtugas Dihapus' : 'Tugas Dihapus',
+                        sig: 'DEL|' + old.sig,
                         date: nowStr
                     };
                     activityLog.unshift(entry);
-                    if (isRelevant) {
+                    if (isRelevant && notifyPopup) {
                         relevantNewCount++;
                         popupItems.push(entry);
                     }
@@ -1388,9 +1391,10 @@
             }
             if (notifyPopup && popupItems.length > 0 && currentUser) {
                 const shown = getShownPopupKeys();
-                const unseen = popupItems.filter(it => !shown.has('ACT|' + it.id));
+                const getPopupKey = (it) => `ACT|${it.type}|${it.taskId}|${it.action}|${it.sig || it.title}`;
+                const unseen = popupItems.filter(it => !shown.has(getPopupKey(it)));
                 if (unseen.length > 0) {
-                    unseen.forEach(it => shown.add('ACT|' + it.id));
+                    unseen.forEach(it => shown.add(getPopupKey(it)));
                     saveShownPopupKeys(shown);
                     openRealtimeAlertModal(unseen);
                 }
@@ -1957,7 +1961,10 @@
                         if (currentUser && Array.isArray(state.messages)) {
                             const shown = getShownPopupKeys();
                             const newMsgsForMe = state.messages.filter(m =>
-                                m.toId === currentUser.id && !m.read && !shown.has('MSG|' + m.id)
+                                m.toId === currentUser.id &&
+                                m.fromId !== currentUser.id &&
+                                !m.read &&
+                                !shown.has('MSG|' + m.id)
                             );
                             if (newMsgsForMe.length > 0) {
                                 newMsgsForMe.forEach(m => shown.add('MSG|' + m.id));
@@ -3149,7 +3156,7 @@
                 state.tasks.push(payload);
             }
             applyAutoStatusTransitions();
-            detectAndRecordRealtimeUpdates(prevTasksSnapshot, state.tasks, true);
+            detectAndRecordRealtimeUpdates(prevTasksSnapshot, state.tasks, false);
             saveData();
             closeTaskModal();
             renderAll();
@@ -3163,7 +3170,7 @@
             openConfirmDeleteModal(`Yakin ingin menghapus tugas "${t.name}" beserta seluruh subtugasnya?`, () => {
                 const prevTasksSnapshot = JSON.parse(JSON.stringify(state.tasks || []));
                 state.tasks = state.tasks.filter(x => x.id !== id);
-                detectAndRecordRealtimeUpdates(prevTasksSnapshot, state.tasks, true);
+                detectAndRecordRealtimeUpdates(prevTasksSnapshot, state.tasks, false);
                 saveData();
                 renderAll();
                 showToast(`Tugas "${t.name}" berhasil dihapus.`);
