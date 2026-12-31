@@ -230,7 +230,7 @@
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-amber-50">
                 <div>
                     <h2 class="text-base font-extrabold text-amber-950">Pusat Notifikasi</h2>
-                    <p class="text-[11px] text-amber-700">Update tugas, subtugas, pesan masuk, & jadwal deadline</p>
+                    <p class="text-[11px] text-amber-700">Klik notifikasi tugas untuk langsung membuka halaman edit</p>
                 </div>
                 <button onclick="closeNotificationsModal()" class="p-1.5 rounded-lg hover:bg-amber-100 text-amber-800"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
@@ -538,8 +538,8 @@
         const CLOUD_URL_KEY = 'komdigi_jatimers_cloud_url';
         const SYNC_PING_KEY = 'komdigi_jatimers_sync_ping';
         const HASH_PREFIX = 'sha256:';
-        const REALTIME_POLL_MS = 3000;
-        const SYNC_GRACE_MS = 8000;
+        const REALTIME_POLL_MS = 1800;
+        const SYNC_GRACE_MS = 3500;
         const PENDING_TTL_MS = 120000;
 
         const defaultPics = [
@@ -955,6 +955,17 @@
             if (canEditTask) openTaskModal(task.id, target.subtaskId || '');
             else openTaskDetailModal(task.id, target.subtaskId || '');
         }
+        function openTaskFromNotification(taskId) {
+            if (!taskId) return;
+            const task = (state.tasks || []).find(t => t.id === taskId);
+            if (!task) { showToast('Tugas sudah dihapus atau tidak tersedia.'); return; }
+            closeNotificationsModal();
+            closeRealtimeAlertModal();
+            switchTab('table');
+            const canEditTask = canManageSystem() || (currentUser && (task.picId === currentUser.id || (Array.isArray(task.subtasks) && task.subtasks.some(s => s && s.picId === currentUser.id))));
+            if (canEditTask) openTaskModal(task.id);
+            else openTaskDetailModal(task.id);
+        }
         function clearMessageInput(id) { const el = document.getElementById(id); if (el) el.value = ''; }
         function escapeHtmlAttr(val) { return String(val || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
         function renderMessageContextLink(contextLabel, extraClass = '') {
@@ -1244,23 +1255,30 @@
             const readSet = getNotifReadSet();
             const deadlineTasks = getVisibleTasks().map(t => ({ t, info: getDeadlineInfo(t.end, t.status) })).filter(x => x.info);
             const deadlineHtml = deadlineTasks.map(x => `
-                <div onclick="closeNotificationsModal(); openTaskDetailModal('${x.t.id}')" class="p-3 rounded-xl border cursor-pointer ${x.info.rowClass}">
+                <div role="button" tabindex="0" onclick="openTaskFromNotification('${x.t.id}')" class="p-3 rounded-xl border cursor-pointer hover:ring-2 hover:ring-orange-300 transition-all ${x.info.rowClass}">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-bold text-gray-900">${escapeHtmlAttr(x.t.name)}</span>
                         ${renderDeadlineBadge(x.t.end, x.t.status)}
                     </div>
-                    <div class="text-[11px] text-gray-600 mt-0.5">Jadwal selesai: <b>${x.t.end}</b> • PIC: ${escapeHtmlAttr(getPicName(x.t.picId))}</div>
+                    <div class="flex items-center justify-between text-[11px] text-gray-600 mt-0.5">
+                        <span>Jadwal selesai: <b>${x.t.end}</b> • PIC: ${escapeHtmlAttr(getPicName(x.t.picId))}</span>
+                        <span class="text-orange-700 font-bold">Edit →</span>
+                    </div>
                 </div>
             `).join('');
             const actHtml = items.map(it => {
                 const isNew = !readSet.has(it.id);
+                const canOpenTask = it.action !== 'delete' && it.taskId && state.tasks.some(t => t.id === it.taskId);
                 return `
-                    <div class="p-3 rounded-xl border ${isNew ? 'bg-amber-50/70 border-amber-200' : 'bg-white border-gray-200'}">
+                    <div role="${canOpenTask ? 'button' : 'div'}" ${canOpenTask ? `tabindex="0" onclick="openTaskFromNotification('${it.taskId}')"` : ''} class="p-3 rounded-xl border ${isNew ? 'bg-amber-50/70 border-amber-200' : 'bg-white border-gray-200'} ${canOpenTask ? 'cursor-pointer hover:bg-orange-50/60 hover:border-orange-300 transition-colors' : ''}">
                         <div class="flex justify-between gap-2">
                             <span class="font-bold text-gray-900">${escapeHtmlAttr(it.title || it.taskId)} ${isNew ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">BARU</span>' : ''}</span>
                             <span class="text-[10px] text-gray-500 uppercase shrink-0">${escapeHtmlAttr(it.action)}</span>
                         </div>
-                        <div class="text-[11px] text-gray-500 mt-0.5">Oleh: ${escapeHtmlAttr(it.actorName || '-')} • ${formatTimestamp(it.createdAt)}</div>
+                        <div class="flex items-center justify-between text-[11px] text-gray-500 mt-0.5">
+                            <span>Oleh: ${escapeHtmlAttr(it.actorName || '-')} • ${formatTimestamp(it.createdAt)}</span>
+                            ${canOpenTask ? '<span class="text-orange-700 font-bold">Buka Edit →</span>' : ''}
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -1317,7 +1335,7 @@
             const act = pendingRealtimeAction;
             closeRealtimeAlertModal();
             if (!act) return;
-            if (act.type === 'task' && act.taskId) openTaskDetailModal(act.taskId);
+            if (act.type === 'task' && act.taskId) openTaskFromNotification(act.taskId);
             if (act.type === 'message' && act.threadId) { openMessagesModal('inbox'); openMessageThread(act.threadId); }
         }
         function detectAndRecordRealtimeUpdates(prevTasks, nextTasks, options = {}) {
@@ -1361,8 +1379,8 @@
                 presentOrQueueRealtimeAlert(
                     first.action === 'create' ? 'Tugas Baru' : (first.action === 'delete' ? 'Tugas Dihapus' : 'Tugas Diperbarui'),
                     'Notifikasi realtime terkait tugas Anda',
-                    unseen.map(it => `<div class="p-3 rounded-xl bg-orange-50 border border-orange-200"><div class="font-bold">${escapeHtmlAttr(it.title)}</div><div class="text-[10px] text-gray-500 mt-0.5">${escapeHtmlAttr(it.actorName || '-')} • ${formatTimestamp(it.createdAt)}</div></div>`),
-                    first.action !== 'delete' ? { type: 'task', taskId: first.taskId, label: 'Lihat Tugas' } : null
+                    unseen.map(it => `<div onclick="openTaskFromNotification('${it.taskId}')" class="p-3 rounded-xl bg-orange-50 border border-orange-200 cursor-pointer hover:bg-orange-100"><div class="font-bold">${escapeHtmlAttr(it.title)}</div><div class="text-[10px] text-gray-500 mt-0.5">${escapeHtmlAttr(it.actorName || '-')} • ${formatTimestamp(it.createdAt)}</div></div>`),
+                    first.action !== 'delete' ? { type: 'task', taskId: first.taskId, label: 'Edit Tugas' } : null
                 );
             }
         }
@@ -1410,8 +1428,6 @@
             Object.keys(pendingLocalMessages).forEach(id => { if (now - pendingLocalMessages[id].at > PENDING_TTL_MS) delete pendingLocalMessages[id]; });
         }
 
-        // PERBAIKAN UTAMA: Hanya pertahankan tugas lokal yang BENAR-BENAR ada di pendingLocalTasks.
-        // Tugas yang sudah dihapus oleh admin/user lain di server TIDAK akan dihidupkan kembali dari localStorage.
         function mergeTasksWithLocalPending(remoteTasks, localTasks) {
             cleanupExpiredPending();
             const remoteArr = Array.isArray(remoteTasks) ? remoteTasks : [];
@@ -1423,7 +1439,7 @@
             remoteArr.forEach(rt => {
                 if (!rt || !rt.id) return;
                 const pend = pendingLocalTasks[rt.id];
-                if (pend && pend.deleted) return; // Abaikan karena baru dihapus di tab ini
+                if (pend && pend.deleted) return;
                 if (pend && !pend.deleted && localMap.has(rt.id)) {
                     const lt = localMap.get(rt.id);
                     merged.push((Number(lt.updatedAt) || 0) >= (Number(rt.updatedAt) || 0) ? lt : rt);
@@ -1433,7 +1449,6 @@
                 seenIds.add(rt.id);
             });
 
-            // Tambahkan tugas baru yang baru dibuat di tab ini dan belum muncul di server
             Object.keys(pendingLocalTasks).forEach(id => {
                 const pend = pendingLocalTasks[id];
                 if (!pend.deleted && !seenIds.has(id) && localMap.has(id)) {
@@ -1471,12 +1486,7 @@
             const tasks = Array.isArray(data && data.tasks) ? data.tasks : [];
             const msgs = Array.isArray(data && data.messages) ? data.messages : [];
             const msgSig = msgs.map(m => `${m.id}:${m.read ? 1 : 0}:${m.readAt || ''}`).join(',');
-            const presence = data && data.presence && typeof data.presence === 'object' ? data.presence : {};
-            const presenceSig = Object.keys(presence).sort().map(k => {
-                const norm = normalizePresenceEntry(presence[k]);
-                return `${k}:${norm ? norm.status : 'off'}:${norm && norm.lastSeen ? norm.lastSeen : ''}`;
-            }).join(',');
-            return tasks.length + '#' + msgs.length + '#' + msgSig + '#' + presenceSig + '#' + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
+            return tasks.length + '#' + msgs.length + '#' + msgSig + '#' + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
         }
 
         function saveData() {
@@ -1491,7 +1501,7 @@
             const url = getCloudUrl();
             if (!url) return;
             const now = Date.now();
-            if (isCloudFetching && (now - cloudFetchStartedAt) < 15000) return;
+            if (isCloudFetching && (now - cloudFetchStartedAt) < 12000) return;
             if (fromPoll && isCloudSyncing) return;
             if (fromPoll && lastSyncCompletedAt && (now - lastSyncCompletedAt) < SYNC_GRACE_MS && (Object.keys(pendingLocalTasks).length || Object.keys(pendingLocalMessages).length)) {
                 return;
@@ -1571,6 +1581,8 @@
             if (realtimePollTimer) clearInterval(realtimePollTimer);
             updatePresenceHeartbeat();
             flushPresenceToCloud(true, true);
+            lastPresencePollAt = 0;
+            loadFromCloud(true, true);
             realtimePollTimer = setInterval(async () => {
                 if (!currentUser) return;
                 const now = Date.now();
@@ -1788,6 +1800,7 @@
         function openTaskModal(id = null, focusSubtaskId = '') {
             if (!id && !canManageSystem()) return;
             const officerMode = isOfficer() && !canManageSystem();
+            document.getElementById('taskModalTitle').textContent = id ? (officerMode ? 'Update Laporan & Progres Tugas' : 'Edit Tugas') : 'Tambah Tugas Baru';
             document.getElementById('taskPic').innerHTML = state.pics.filter(p => p.level !== 'viewer').map(p => `<option value="${p.id}">${escapeHtmlAttr(p.name)}</option>`).join('');
             document.getElementById('rabUploadContainer').classList.toggle('hidden', !canManageSystem());
             const addSubBtn = document.querySelector('#taskModal button[onclick="addSubtaskRow()"]');
