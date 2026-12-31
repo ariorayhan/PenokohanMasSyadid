@@ -41,7 +41,12 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1.5">Password</label>
-                    <input id="loginPassword" type="password" required placeholder="Masukkan password" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    <div class="relative">
+                        <input id="loginPassword" type="password" required placeholder="Masukkan password" class="w-full px-3.5 py-2.5 pr-11 text-sm rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        <button type="button" id="toggleLoginPasswordBtn" onclick="toggleLoginPasswordVisibility()" aria-label="Lihat atau sembunyikan password" title="Lihat password" class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-400 hover:text-orange-600 transition-colors">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                 </div>
                 <div id="loginError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 font-medium"></div>
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold shadow-md transition-colors">
@@ -557,18 +562,99 @@
         let activityLog = [];
         let realtimePollTimer = null;
         let isCloudFetching = false;
+        let cloudFetchStartedAt = 0;
+        let isCloudSyncing = false;
         let hasPendingLocalSync = false;
         let lastLocalSaveAt = 0;
+        let lastSyncCompletedAt = 0;
         let lastRemoteSnapshotHash = '';
         let pendingRealtimeAction = null;
         let pendingDeleteAction = null;
         let presenceDirty = false;
         let lastPresenceFlushAt = 0;
         let lastPresencePollAt = 0;
+        let lastKnownMessageIds = new Set();
+        let hasInitializedMessageBaseline = false;
+        let pendingLocalMessages = {};
+        let pendingLocalTasks = {};
+        let queuedBgAlert = null;
+        let rtChannel = null;
+        const RT_CHANNEL_NAME = 'komdigi_jatimers_rt_v1';
+        const SYNC_GRACE_MS = 8000;
+        const PENDING_TTL_MS = 120000;
+        const REALTIME_POLL_MS = 3000;
+        const DEADLINE_WARNING_DAYS = 3;
         const TAB_SESSION_ID = 'TAB_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
         const POPUP_SEEN_KEY_PREFIX = 'komdigi_jatimers_popup_seen_';
         const NOTIF_READ_KEY_PREFIX = 'komdigi_jatimers_notif_read_';
         const ACTIVITY_LOG_KEY = 'komdigi_jatimers_activity_log_v1';
+
+        try {
+            if ('BroadcastChannel' in window) {
+                rtChannel = new BroadcastChannel(RT_CHANNEL_NAME);
+                rtChannel.onmessage = (ev) => {
+                    if (!ev || !ev.data || !currentUser) return;
+                    if (ev.data.type === 'sync_ping') {
+                        loadLocalState();
+                        updateMessageBadge();
+                        updateNotifBadge();
+                        renderOnlineBadge();
+                        loadFromCloud(true, true);
+                    }
+                };
+            }
+        } catch (e) {}
+
+        function broadcastSyncPing() {
+            try {
+                if (rtChannel) rtChannel.postMessage({ type: 'sync_ping', at: Date.now() });
+                localStorage.setItem('komdigi_rt_ping', String(Date.now()));
+            } catch (e) {}
+        }
+
+        function markTaskPendingSync(taskId, deleted = false) {
+            if (!taskId) return;
+            pendingLocalTasks[taskId] = { at: Date.now(), deleted: Boolean(deleted) };
+        }
+
+        function markMessagePendingSync(msgId) {
+            if (!msgId) return;
+            pendingLocalMessages[msgId] = { at: Date.now() };
+        }
+
+        function mergeMessagesWithLocalPending(remoteMessages, localMessages) {
+            const now = Date.now();
+            const map = new Map();
+            (Array.isArray(remoteMessages) ? remoteMessages : []).forEach(m => {
+                if (m && m.id) map.set(m.id, { ...m });
+            });
+            (Array.isArray(localMessages) ? localMessages : []).forEach(m => {
+                if (!m || !m.id) return;
+                const existing = map.get(m.id);
+                const pendingMeta = pendingLocalMessages[m.id];
+                if (!existing) {
+                    if ((pendingMeta && (now - pendingMeta.at < PENDING_TTL_MS)) || hasPendingLocalSync || isCloudSyncing) {
+                        map.set(m.id, { ...m });
+                    }
+                    return;
+                }
+                if (m.read && !existing.read) {
+                    existing.read = true;
+                    existing.readAt = m.readAt || new Date().toISOString();
+                }
+                const localTs = Date.parse(m.readAt || m.createdAt || 0) || 0;
+                const remoteTs = Date.parse(existing.readAt || existing.createdAt || 0) || 0;
+                if (localTs > remoteTs) {
+                    map.set(m.id, { ...existing, ...m });
+                } else if (pendingMeta && (now - pendingMeta.at >= PENDING_TTL_MS)) {
+                    delete pendingLocalMessages[m.id];
+                }
+            });
+            Object.keys(pendingLocalMessages).forEach(id => {
+                if (now - pendingLocalMessages[id].at >= PENDING_TTL_MS) delete pendingLocalMessages[id];
+            });
+            return Array.from(map.values());
+        }
 
         function getCloudUrl() { try { return localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_URL; } catch (e) { return DEFAULT_CLOUD_URL; } }
         function isSuperAdmin() { return currentUser && currentUser.level === 'superadmin'; }
@@ -584,6 +670,26 @@
             el.classList.remove('hidden');
             clearTimeout(window._toastTimer);
             window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+        }
+
+        function toggleLoginPasswordVisibility() {
+            const input = document.getElementById('loginPassword');
+            const btn = document.getElementById('toggleLoginPasswordBtn');
+            if (!input || !btn) return;
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+            btn.innerHTML = `<i data-lucide="${isPassword ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+            btn.title = isPassword ? 'Sembunyikan password' : 'Lihat password';
+            lucide.createIcons();
+        }
+
+        function escapeHtmlAttr(val) {
+            return String(val || '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
         }
 
         function setCloudBadge(text, isOk = true) {
@@ -716,7 +822,6 @@
             const prevSessions = (prev && typeof prev === 'object' && prev.sessions && typeof prev.sessions === 'object')
                 ? prev.sessions
                 : {};
-            // Bersihkan sesi tab lain yang sudah kedaluwarsa (> 90 detik)
             const activeSessions = {};
             const nowMs = Date.now();
             Object.keys(prevSessions).forEach(sid => {
@@ -852,6 +957,80 @@
             document.getElementById('onlineModal').classList.remove('hidden');
         }
 
+        function getTodayIsoLocal() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function parseIsoDateLocal(iso) {
+            if (!iso || typeof iso !== 'string') return null;
+            const parts = iso.split('-').map(Number);
+            if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        function getDeadlineInfo(endDateStr, status) {
+            if (!endDateStr || status === 'Selesai') return null;
+            const end = parseIsoDateLocal(endDateStr);
+            const today = parseIsoDateLocal(getTodayIsoLocal());
+            if (!end || !today) return null;
+            const diffDays = Math.round((end.getTime() - today.getTime()) / 86400000);
+            if (diffDays < 0) {
+                return { type: 'overdue', diffDays, label: `TERLAMBAT ${Math.abs(diffDays)} HARI` };
+            }
+            if (diffDays === 0) {
+                return { type: 'today', diffDays: 0, label: 'DEADLINE HARI INI!' };
+            }
+            if (diffDays <= DEADLINE_WARNING_DAYS) {
+                return { type: 'soon', diffDays, label: `DEADLINE H-${diffDays}` };
+            }
+            return null;
+        }
+
+        function renderDeadlineBadge(endDateStr, status, compact = false) {
+            const info = getDeadlineInfo(endDateStr, status);
+            if (!info) return '';
+            const pad = compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]';
+            if (info.type === 'overdue') {
+                return `<span class="inline-flex items-center gap-1 ${pad} rounded-full font-extrabold bg-rose-600 text-white shadow-sm ring-2 ring-rose-300 animate-pulse"><i data-lucide="alert-octagon" class="w-3.5 h-3.5"></i> ${info.label}</span>`;
+            }
+            if (info.type === 'today') {
+                return `<span class="inline-flex items-center gap-1 ${pad} rounded-full font-extrabold bg-orange-600 text-white shadow-sm ring-2 ring-orange-300 animate-pulse"><i data-lucide="flame" class="w-3.5 h-3.5"></i> ${info.label}</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 ${pad} rounded-full font-extrabold bg-amber-400 text-amber-950 shadow-sm ring-1 ring-amber-500"><i data-lucide="clock-alert" class="w-3.5 h-3.5"></i> ${info.label}</span>`;
+        }
+
+        function applyAutoStatusTransitions() {
+            const todayIso = getTodayIsoLocal();
+            let changed = false;
+            (state.tasks || []).forEach(t => {
+                if (!t) return;
+                if (t.status === 'Belum Mulai' && t.start && t.start <= todayIso) {
+                    t.status = 'Berjalan';
+                    t.updatedAt = Date.now();
+                    changed = true;
+                }
+                if (Array.isArray(t.subtasks)) {
+                    t.subtasks.forEach(s => {
+                        if (!s) return;
+                        const subStart = s.start || t.start;
+                        if ((!s.status || s.status === 'Belum Mulai') && subStart && subStart <= todayIso) {
+                            s.status = 'Berjalan';
+                            t.updatedAt = Date.now();
+                            changed = true;
+                        }
+                    });
+                }
+            });
+            if (changed) {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            }
+            return changed;
+        }
+
         // ======================== PESAN & THREAD ========================
         function getMessageThreadId(m) { return m.threadId || m.id; }
         function parseMessageContextTarget(contextLabel) {
@@ -920,15 +1099,6 @@
         function clearMessageInput(id) {
             const el = document.getElementById(id);
             if (el) el.value = '';
-        }
-
-        function escapeHtmlAttr(val) {
-            return String(val || '')
-                .replace(/&/g, '&amp;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
         }
 
         function renderMessageContextLink(contextLabel, extraClass = '') {
@@ -1142,8 +1312,8 @@
 
             if (changed) {
                 task.updatedAt = Date.now();
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-                syncToCloud(true);
+                markTaskPendingSync(taskId, false);
+                saveData();
             }
             return changed;
         }
@@ -1158,23 +1328,6 @@
                 return `${x.name || getPicName(x.picId)}${jam ? ' (' + jam + ')' : ''}`;
             }).join(', ');
             return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold" title="${label} oleh: ${names}"><i data-lucide="eye" class="w-3 h-3"></i> ${label} (${list.length})</span>`;
-        }
-
-        function computeStateSnapshotHash(data) {
-            const tasks = Array.isArray(data && data.tasks) ? data.tasks : [];
-            const msgs = Array.isArray(data && data.messages) ? data.messages : [];
-            const msgSig = msgs.map(m => `${m.id}:${m.read ? 1 : 0}:${m.readAt || ''}`).join(',');
-            const presence = data && data.presence && typeof data.presence === 'object' ? data.presence : {};
-            const presenceSig = Object.keys(presence).sort().map(k => {
-                const norm = normalizePresenceEntry(presence[k]);
-                return `${k}:${norm ? norm.status : 'off'}:${norm && norm.lastSeen ? norm.lastSeen : ''}`;
-            }).join(',');
-            const seenSig = tasks.map(t => {
-                const tSeen = Array.isArray(t.seenBy) ? t.seenBy.map(x => x.picId).join(',') : '';
-                const sSeen = Array.isArray(t.subtasks) ? t.subtasks.map(s => `${s.id}:${(s.seenBy || []).map(x => x.picId).join(',')}`).join(';') : '';
-                return `${t.id}[${tSeen}|${sSeen}]`;
-            }).join(',');
-            return tasks.length + '#' + msgs.length + '#' + msgSig + '#' + presenceSig + '#' + seenSig + '#' + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
         }
 
         function renderMessageDeliveryBadge(m) {
@@ -1201,8 +1354,10 @@
                 }
             });
             if (changedRead) {
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-                syncToCloud(true);
+                list.forEach(m => {
+                    if (m && m.id && m.read) markMessagePendingSync(m.id);
+                });
+                saveData();
             }
             updateMessageBadge();
             updateNotifBadge();
@@ -1242,8 +1397,9 @@
             const input = document.getElementById('replyInput');
             const body = (input && input.value || '').trim();
             if (!body || !currentUser) return;
+            const msgId = 'MSG_' + Date.now();
             state.messages.push({
-                id: 'MSG_' + Date.now(),
+                id: msgId,
                 threadId,
                 fromId: currentUser.id,
                 toId,
@@ -1252,6 +1408,7 @@
                 read: false,
                 createdAt: new Date().toISOString()
             });
+            markMessagePendingSync(msgId);
             saveData();
             openMessageThread(threadId);
             showToast('Balasan terkirim.');
@@ -1268,8 +1425,9 @@
             const body = document.getElementById('msgBodyInput').value.trim();
             if (!body) return false;
             const threadId = document.getElementById('msgThreadId').value || ('THR_' + Date.now());
+            const msgId = 'MSG_' + Date.now();
             state.messages.push({
-                id: 'MSG_' + Date.now(),
+                id: msgId,
                 threadId,
                 fromId: currentUser.id,
                 toId: toPic.id,
@@ -1278,6 +1436,7 @@
                 read: false,
                 createdAt: new Date().toISOString()
             });
+            markMessagePendingSync(msgId);
             saveData();
             document.getElementById('msgBodyInput').value = '';
             switchMessageTab('sent');
@@ -1319,7 +1478,23 @@
                 }
                 return true;
             });
-            return items.slice().reverse();
+            const deadlineAlerts = [];
+            (getVisibleTasks() || []).forEach(t => {
+                const info = getDeadlineInfo(t.end, t.status);
+                if (info) {
+                    deadlineAlerts.push({
+                        id: `DL_${t.id}_${info.type}_${getTodayIsoLocal()}`,
+                        type: 'deadline',
+                        action: info.label,
+                        taskId: t.id,
+                        title: t.name,
+                        actorName: info.type === 'overdue' ? 'Lewat batas waktu!' : 'Segera selesaikan',
+                        deadlineType: info.type,
+                        createdAt: new Date().toISOString()
+                    });
+                }
+            });
+            return [...deadlineAlerts, ...items.slice().reverse()];
         }
         function updateNotifBadge() {
             const el = document.getElementById('notifUnreadBadge');
@@ -1335,13 +1510,21 @@
             const readSet = getNotifReadSet();
             listEl.innerHTML = items.length ? items.map(it => {
                 const isNew = !readSet.has(it.id);
+                const isOverdue = it.type === 'deadline' && it.deadlineType === 'overdue';
+                const isToday = it.type === 'deadline' && it.deadlineType === 'today';
+                const isSoon = it.type === 'deadline' && it.deadlineType === 'soon';
+                const cardClass = isOverdue
+                    ? 'bg-rose-50 border-rose-400 ring-1 ring-rose-300'
+                    : (isToday ? 'bg-orange-50 border-orange-400 ring-1 ring-orange-300'
+                    : (isSoon ? 'bg-amber-50 border-amber-400'
+                    : (isNew ? 'bg-amber-50/70 border-amber-200' : 'bg-white border-gray-200')));
                 return `
-                    <div class="p-3 rounded-xl border ${isNew ? 'bg-amber-50/70 border-amber-200' : 'bg-white border-gray-200'}">
-                        <div class="flex justify-between">
-                            <span class="font-bold text-gray-900">${it.title || it.taskId} ${isNew ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">BARU</span>' : ''}</span>
-                            <span class="text-[10px] text-gray-500 uppercase">${it.action}</span>
+                    <div class="p-3 rounded-xl border ${cardClass}">
+                        <div class="flex justify-between items-center gap-2">
+                            <span class="font-bold text-gray-900">${it.title || it.taskId} ${isNew && it.type !== 'deadline' ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">BARU</span>' : ''}</span>
+                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase ${isOverdue ? 'bg-rose-600 text-white' : (isToday ? 'bg-orange-600 text-white' : (isSoon ? 'bg-amber-400 text-amber-950' : 'text-gray-500'))}">${it.action}</span>
                         </div>
-                        <div class="text-[11px] text-gray-500 mt-0.5">Oleh: ${it.actorName || '-'}</div>
+                        <div class="text-[11px] text-gray-600 mt-0.5">${it.type === 'deadline' ? it.actorName : 'Oleh: ' + (it.actorName || '-')}</div>
                     </div>
                 `;
             }).join('') : '<p class="text-center text-gray-400 py-8">Belum ada notifikasi.</p>';
@@ -1380,6 +1563,24 @@
             lucide.createIcons();
         }
         function closeRealtimeAlertModal() { document.getElementById('realtimeAlertModal').classList.add('hidden'); pendingRealtimeAction = null; }
+        function presentOrQueueRealtimeAlert(title, sub, rows, actionObj = null) {
+            if (document.visibilityState === 'visible' && document.hasFocus()) {
+                queuedBgAlert = null;
+                openRealtimeAlertModal(title, sub, rows, actionObj);
+            } else {
+                queuedBgAlert = { title, sub, rows, actionObj };
+                updateNotifBadge();
+                updateMessageBadge();
+            }
+        }
+        function flushQueuedBgAlert() {
+            if (!queuedBgAlert || !currentUser) return;
+            const modalEl = document.getElementById('realtimeAlertModal');
+            if (modalEl && !modalEl.classList.contains('hidden')) return;
+            const a = queuedBgAlert;
+            queuedBgAlert = null;
+            openRealtimeAlertModal(a.title, a.sub, a.rows, a.actionObj);
+        }
         function handleRealtimeAction() {
             const act = pendingRealtimeAction;
             closeRealtimeAlertModal();
@@ -1439,7 +1640,7 @@
             if (unseen.length) {
                 saveSeenPopupKeys(seen);
                 const first = unseen[0];
-                openRealtimeAlertModal(
+                presentOrQueueRealtimeAlert(
                     first.action === 'create' ? 'Tugas Baru' : (first.action === 'delete' ? 'Tugas Dihapus' : 'Tugas Diperbarui'),
                     'Notifikasi realtime terkait tugas Anda',
                     unseen.map(it => `<div class="p-3 rounded-xl bg-orange-50 border border-orange-200 font-bold">${it.title} <span class="text-[10px] font-normal text-gray-500">(${it.actorName || '-'})</span></div>`),
@@ -1452,16 +1653,23 @@
             if (!currentUser) return;
             const seen = loadSeenPopupKeys();
             const incoming = (state.messages || []).filter(m => m.toId === currentUser.id && m.fromId !== currentUser.id && !m.read);
+            const currentIds = new Set((state.messages || []).map(m => m.id));
+            if (!hasInitializedMessageBaseline) {
+                lastKnownMessageIds = currentIds;
+                hasInitializedMessageBaseline = true;
+            }
             const unseen = incoming.filter(m => {
+                const isBrandNew = !lastKnownMessageIds.has(m.id);
                 const key = `MSG|${m.id}`;
-                if (seen.has(key)) return false;
+                if (!isBrandNew && seen.has(key)) return false;
                 seen.add(key);
                 return true;
             });
+            lastKnownMessageIds = currentIds;
             if (unseen.length) {
                 saveSeenPopupKeys(seen);
                 const first = unseen[0];
-                openRealtimeAlertModal(
+                presentOrQueueRealtimeAlert(
                     'Pesan Baru Masuk',
                     'Pesan khusus untuk Anda',
                     unseen.map(m => `<div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><div class="font-bold text-blue-950">Dari: ${getPicName(m.fromId)}</div><div class="text-gray-700 mt-0.5">${m.body}</div></div>`),
@@ -1479,23 +1687,53 @@
                 const norm = normalizePresenceEntry(presence[k]);
                 return `${k}:${norm ? norm.status : 'off'}:${norm && norm.lastSeen ? norm.lastSeen : ''}`;
             }).join(',');
-            return tasks.length + '#' + msgs.length + '#' + msgSig + '#' + presenceSig + '#' + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
+            const seenSig = tasks.map(t => {
+                const tSeen = Array.isArray(t.seenBy) ? t.seenBy.map(x => x.picId).join(',') : '';
+                const sSeen = Array.isArray(t.subtasks) ? t.subtasks.map(s => `${s.id}:${(s.seenBy || []).map(x => x.picId).join(',')}`).join(';') : '';
+                return `${t.id}[${tSeen}|${sSeen}]`;
+            }).join(',');
+            return tasks.length + '#' + msgs.length + '#' + msgSig + '#' + presenceSig + '#' + seenSig + '#' + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
         }
 
         function mergeTasksWithLocalPending(remoteTasks, localTasks) {
+            const now = Date.now();
             const remoteArr = Array.isArray(remoteTasks) ? remoteTasks : [];
             const localArr = Array.isArray(localTasks) ? localTasks : [];
             const remoteMap = new Map(remoteArr.map(t => [t.id, t]));
-            const merged = remoteArr.map(rt => {
+            const merged = [];
+
+            remoteArr.forEach(rt => {
+                if (!rt || !rt.id) return;
+                const pendingMeta = pendingLocalTasks[rt.id];
+                if (pendingMeta && pendingMeta.deleted && (now - pendingMeta.at < PENDING_TTL_MS)) {
+                    return;
+                }
                 const lt = localArr.find(x => x.id === rt.id);
-                return (lt && (Number(lt.updatedAt) || 0) > (Number(rt.updatedAt) || 0)) ? lt : rt;
+                if (lt && (Number(lt.updatedAt) || 0) > (Number(rt.updatedAt) || 0)) {
+                    merged.push(lt);
+                } else if (pendingMeta && !pendingMeta.deleted && lt && (now - pendingMeta.at < PENDING_TTL_MS) && (Number(lt.updatedAt) || 0) >= (Number(rt.updatedAt) || 0)) {
+                    merged.push(lt);
+                } else {
+                    merged.push(rt);
+                    if (pendingMeta && !pendingMeta.deleted) delete pendingLocalTasks[rt.id];
+                }
             });
-            const now = Date.now();
+
             localArr.forEach(lt => {
-                if (!remoteMap.has(lt.id) && ((now - (Number(lt.updatedAt) || 0)) < 120000 || hasPendingLocalSync)) {
+                if (!lt || !lt.id) return;
+                if (remoteMap.has(lt.id)) return;
+                const pendingMeta = pendingLocalTasks[lt.id];
+                if (pendingMeta && !pendingMeta.deleted && (now - pendingMeta.at < PENDING_TTL_MS)) {
+                    merged.push(lt);
+                } else if (((now - (Number(lt.updatedAt) || 0)) < PENDING_TTL_MS) || hasPendingLocalSync || isCloudSyncing) {
                     merged.push(lt);
                 }
             });
+
+            Object.keys(pendingLocalTasks).forEach(id => {
+                if (now - pendingLocalTasks[id].at >= PENDING_TTL_MS) delete pendingLocalTasks[id];
+            });
+
             return merged;
         }
 
@@ -1503,23 +1741,31 @@
             lastLocalSaveAt = Date.now();
             hasPendingLocalSync = true;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            broadcastSyncPing();
             syncToCloud(true);
         }
 
         async function loadFromCloud(silent = false, fromPoll = false) {
             const url = getCloudUrl();
-            if (!url || isCloudFetching) return;
+            if (!url || isCloudSyncing) return;
+            if (isCloudFetching && Date.now() - cloudFetchStartedAt < 12000) return;
+            const withinGrace = (Date.now() - lastLocalSaveAt < SYNC_GRACE_MS) || (Date.now() - lastSyncCompletedAt < SYNC_GRACE_MS);
+            if (fromPoll && (hasPendingLocalSync || withinGrace)) return;
             isCloudFetching = true;
+            cloudFetchStartedAt = Date.now();
             try {
-                const res = await fetch(url, { cache: 'no-store' });
+                const sep = url.includes('?') ? '&' : '?';
+                const bustUrl = `${url}${sep}_t=${Date.now()}&_r=${Math.random().toString(36).slice(2, 7)}`;
+                const res = await fetch(bustUrl, { cache: 'no-store' });
                 const json = await res.json();
                 if (json && json.status === 'ok' && json.data) {
                     const remoteHash = computeStateSnapshotHash(json.data);
                     const changed = remoteHash && remoteHash !== lastRemoteSnapshotHash;
                     const prevTasks = state.tasks.map(t => ({ ...t }));
+                    const prevMessages = (state.messages || []).map(m => ({ ...m }));
                     if (Array.isArray(json.data.pics) && json.data.pics.length) state.pics = json.data.pics;
                     if (Array.isArray(json.data.tasks)) state.tasks = mergeTasksWithLocalPending(json.data.tasks, prevTasks);
-                    if (Array.isArray(json.data.messages)) state.messages = json.data.messages;
+                    if (Array.isArray(json.data.messages)) state.messages = mergeMessagesWithLocalPending(json.data.messages, prevMessages);
                     if (json.data.presence && typeof json.data.presence === 'object') {
                         state.presence = mergePresenceMap(json.data.presence, state.presence);
                         renderOnlineBadge();
@@ -1528,6 +1774,7 @@
                         }
                     }
                     lastRemoteSnapshotHash = remoteHash;
+                    applyAutoStatusTransitions();
                     await ensureAllPasswordsHashed();
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
                     if (currentUser) {
@@ -1537,7 +1784,6 @@
                             saveSessionSnapshot(currentUser);
                             document.getElementById('currentUserBadge').textContent = `${currentUser.name} (${currentUser.level})`;
                         }
-                        // Pastikan aplikasi tetap tampil jika sesi sedang aktif
                         const loginEl = document.getElementById('loginScreen');
                         const appEl = document.getElementById('appContainer');
                         if (loginEl && !loginEl.classList.contains('hidden')) {
@@ -1547,30 +1793,40 @@
                             appEl.classList.remove('hidden');
                         }
                     }
+                    updateMessageBadge();
+                    updateNotifBadge();
                     if (fromPoll && currentUser && changed) {
                         detectAndRecordRealtimeUpdates(prevTasks, state.tasks, { notifyPopup: true });
                         checkNewIncomingMessagePopups();
+                    } else if (currentUser && !hasInitializedMessageBaseline) {
+                        checkNewIncomingMessagePopups();
                     }
                     if (!fromPoll || changed) renderAll();
+                    if (document.visibilityState === 'visible' && document.hasFocus()) flushQueuedBgAlert();
                     setCloudBadge('Tersinkronisasi', true);
                 }
             } catch (e) {
                 setCloudBadge('Mode Lokal', false);
             } finally {
                 isCloudFetching = false;
+                cloudFetchStartedAt = 0;
             }
         }
 
         async function syncToCloud(silent = false) {
             const url = (document.getElementById('cloudUrlInput') && document.getElementById('cloudUrlInput').value.trim()) || getCloudUrl();
             if (!url) return;
+            isCloudSyncing = true;
             try {
                 await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(state) });
                 hasPendingLocalSync = false;
+                lastSyncCompletedAt = Date.now();
                 setCloudBadge('Tersinkronisasi', true);
                 if (!silent) showToast('Data disinkronkan ke Google Sheets.');
             } catch (e) {
                 setCloudBadge('Offline / Lokal', false);
+            } finally {
+                isCloudSyncing = false;
             }
         }
 
@@ -1581,13 +1837,15 @@
             realtimePollTimer = setInterval(async () => {
                 if (!currentUser) return;
                 const now = Date.now();
-                updatePresenceHeartbeat();
-                await flushPresenceToCloud(true, false);
-                if (now - lastPresencePollAt >= 8000 && !isCloudFetching) {
+                if (document.visibilityState === 'visible') {
+                    updatePresenceHeartbeat();
+                    await flushPresenceToCloud(true, false);
+                }
+                if (now - lastPresencePollAt >= REALTIME_POLL_MS) {
                     lastPresencePollAt = now;
                     await loadFromCloud(true, true);
                 }
-            }, 8000);
+            }, REALTIME_POLL_MS);
         }
 
         async function flushPresenceToCloud(silent = true, force = false) {
@@ -1718,11 +1976,18 @@
                 const editable = canManageSystem() || (currentUser && (t.picId === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s.picId === currentUser.id))));
                 const subCount = Array.isArray(t.subtasks) ? t.subtasks.length : 0;
                 const subSeenCount = Array.isArray(t.subtasks) ? t.subtasks.filter(s => Array.isArray(s.seenBy) && s.seenBy.length > 0).length : 0;
+                const dlInfo = getDeadlineInfo(t.end, t.status);
+                const rowHighlight = dlInfo
+                    ? (dlInfo.type === 'overdue' ? 'bg-rose-50/70 hover:bg-rose-50 border-l-4 border-l-rose-600'
+                    : (dlInfo.type === 'today' ? 'bg-orange-50/70 hover:bg-orange-50 border-l-4 border-l-orange-500'
+                    : 'bg-amber-50/60 hover:bg-amber-50 border-l-4 border-l-amber-400'))
+                    : 'hover:bg-gray-50';
                 return `
-                    <tr class="hover:bg-gray-50 align-top">
+                    <tr class="${rowHighlight} align-top">
                         <td class="py-3 px-4">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-bold text-gray-900">${t.name}</span>
+                                ${renderDeadlineBadge(t.end, t.status, true)}
                                 ${renderSeenBadge(t.seenBy, 'Tugas dilihat')}
                             </div>
                             <div class="text-[11px] text-gray-500 mt-0.5">${t.desc || ''}</div>
@@ -1730,7 +1995,7 @@
                         </td>
                         <td class="py-3 px-4">${getPicName(t.picId)}</td>
                         <td class="py-3 px-4 text-[11px] whitespace-nowrap">${t.start} s/d ${t.end}</td>
-                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700">${t.status}</span><div class="text-[10px] mt-1 font-semibold">${t.progress || 0}%</div></td>
+                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.status === 'Selesai' ? 'bg-emerald-100 text-emerald-700' : (t.status === 'Berjalan' ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700')}">${t.status}</span><div class="text-[10px] mt-1 font-semibold">${t.progress || 0}%</div></td>
                         <td class="py-3 px-4 text-[11px]"><div>Ajuan: ${formatRupiah(t.budgetPlan)}</div><div>Real: ${formatRupiah(t.budgetActual)}</div></td>
                         ${showRab ? `<td class="py-3 px-4 text-[11px]">${t.rabFileName ? `<span class="text-orange-700 font-semibold">${escapeHtmlAttr(t.rabFileName)}</span>` : '<span class="text-gray-400">-</span>'}</td>` : ''}
                         <td class="py-3 px-4 text-right whitespace-nowrap">
@@ -1752,11 +2017,19 @@
                 container.innerHTML = '<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center text-xs text-gray-400">Belum ada tugas yang ditugaskan kepada Anda.</div>';
                 return;
             }
-            container.innerHTML = mine.map(t => `
-                <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            container.innerHTML = mine.map(t => {
+                const dlInfo = getDeadlineInfo(t.end, t.status);
+                const cardBorder = dlInfo
+                    ? (dlInfo.type === 'overdue' ? 'border-rose-500 ring-1 ring-rose-300 bg-rose-50/40'
+                    : (dlInfo.type === 'today' ? 'border-orange-500 ring-1 ring-orange-300 bg-orange-50/40'
+                    : 'border-amber-400 bg-amber-50/30'))
+                    : 'border-gray-200 bg-white';
+                return `
+                <div class="rounded-2xl border ${cardBorder} p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="font-bold text-sm text-gray-900">${escapeHtmlAttr(t.name)}</span>
+                            ${renderDeadlineBadge(t.end, t.status, true)}
                             ${renderSeenBadge(t.seenBy, 'Dilihat')}
                         </div>
                         <div class="text-xs text-gray-500 mt-1">Status: <b>${escapeHtmlAttr(t.status)}</b> • Progres: <b>${t.progress || 0}%</b> • ${t.start} s/d ${t.end}</div>
@@ -1766,7 +2039,8 @@
                         <button type="button" onclick="openTaskModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white hover:bg-orange-700">Edit</button>
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         function renderSubtasksDraft(focusSubtaskId = '') {
@@ -1781,6 +2055,7 @@
             `;
             }).join('');
         }
+
         function openTaskModal(id = null, focusSubtaskId = '') {
             if (!id && !canManageSystem()) return;
             document.getElementById('taskPic').innerHTML = state.pics.filter(p => p.level !== 'viewer').map(p => `<option value="${p.id}">${p.name}</option>`).join('');
@@ -1829,12 +2104,19 @@
         function renderGantt() {
             const container = document.getElementById('ganttContainer');
             const v = getVisibleTasks();
-            container.innerHTML = v.map(t => `
+            container.innerHTML = v.map(t => {
+                const dlInfo = getDeadlineInfo(t.end, t.status);
+                const barColor = dlInfo && dlInfo.type === 'overdue' ? 'bg-rose-600' : (dlInfo && dlInfo.type === 'today' ? 'bg-orange-600' : 'bg-orange-600');
+                return `
                 <div class="space-y-1">
-                    <div class="flex justify-between text-xs"><span class="font-bold">${t.name}</span><span>${t.start} - ${t.end}</span></div>
-                    <div class="h-6 bg-gray-100 rounded-lg overflow-hidden"><div class="h-full bg-orange-600" style="width:${t.progress || 0}%"></div></div>
+                    <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
+                        <span class="font-bold flex items-center gap-2">${t.name} ${renderDeadlineBadge(t.end, t.status, true)}</span>
+                        <span>${t.start} - ${t.end}</span>
+                    </div>
+                    <div class="h-6 bg-gray-100 rounded-lg overflow-hidden"><div class="h-full ${barColor}" style="width:${t.progress || 0}%"></div></div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         function renderPicBoard() {
@@ -1889,6 +2171,7 @@
                 subtasks: currentSubtasksDraft, lastActorId: actorId, lastActorName: actorName, updatedAt: Date.now()
             };
             if (idx >= 0) state.tasks[idx] = payload; else state.tasks.push(payload);
+            markTaskPendingSync(id, false);
             detectAndRecordRealtimeUpdates(prev, state.tasks, { notifyPopup: false, actorId, actorName });
             saveData();
             closeTaskModal();
@@ -1903,6 +2186,7 @@
             openConfirmDeleteModal(`Yakin ingin menghapus tugas "${t.name}"?`, () => {
                 const prev = state.tasks.map(x => ({ ...x }));
                 state.tasks = state.tasks.filter(x => x.id !== id);
+                markTaskPendingSync(id, true);
                 detectAndRecordRealtimeUpdates(prev, state.tasks, { notifyPopup: false, actorId: currentUser.id, actorName: currentUser.name });
                 saveData();
                 renderAll();
@@ -1930,7 +2214,10 @@
             document.getElementById('taskDetailBody').innerHTML = `
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 class="text-base font-extrabold text-gray-900">${t.name}</h3>
-                    ${renderSeenBadge(t.seenBy, 'Tugas dilihat')}
+                    <div class="flex flex-wrap items-center gap-2">
+                        ${renderDeadlineBadge(t.end, t.status, false)}
+                        ${renderSeenBadge(t.seenBy, 'Tugas dilihat')}
+                    </div>
                 </div>
                 <p class="text-gray-600">${t.desc || '-'}</p>
                 <div class="text-xs">PIC: <b>${getPicName(t.picId)}</b> • Status: <b>${t.status}</b> • ${t.progress || 0}%</div>
@@ -1998,16 +2285,15 @@
         window.onload = async function() {
             loadLocalState();
             loadActivityLog();
+            applyAutoStatusTransitions();
             lucide.createIcons();
 
-            // 1. Cek sesi login secepat mungkin sebelum proses async apa pun
             const restoredUser = restoreSessionFromStorage();
             if (restoredUser) {
                 currentUser = restoredUser;
                 showApp();
             }
 
-            // 2. Hash password & sinkronkan cloud di latar belakang / sebelum login
             await ensureAllPasswordsHashed();
 
             if (!currentUser) {
@@ -2027,13 +2313,30 @@
             window.addEventListener('pagehide', () => {
                 markCurrentUserOffline();
             });
+            window.addEventListener('storage', (e) => {
+                if (!currentUser) return;
+                if (e.key === 'komdigi_rt_ping' || e.key === STORAGE_KEY) {
+                    loadLocalState();
+                    updateMessageBadge();
+                    updateNotifBadge();
+                    renderOnlineBadge();
+                    loadFromCloud(true, true);
+                }
+            });
+            window.addEventListener('focus', () => {
+                if (currentUser) {
+                    updatePresenceHeartbeat();
+                    flushPresenceToCloud(true, true);
+                    lastPresencePollAt = Date.now();
+                    loadFromCloud(true, true).then(() => flushQueuedBgAlert());
+                }
+            });
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible' && currentUser) {
                     updatePresenceHeartbeat();
                     flushPresenceToCloud(true, true);
-                    loadFromCloud(true, true);
-                } else if (document.visibilityState === 'hidden' && currentUser) {
-                    markCurrentUserOffline();
+                    lastPresencePollAt = Date.now();
+                    loadFromCloud(true, true).then(() => flushQueuedBgAlert());
                 }
             });
         };
