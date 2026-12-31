@@ -69,6 +69,8 @@ function doGet(e) {
     pics: [],
     tasks: [],
     deletedTasks: {},
+    deletedSubtasks: {},
+    notificationLogs: {},
     messages: [],
     presence: {}
   };
@@ -86,6 +88,8 @@ function doGet(e) {
             pics: Array.isArray(parsed.pics) ? parsed.pics : [],
             tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
             deletedTasks: (parsed.deletedTasks && typeof parsed.deletedTasks === 'object') ? parsed.deletedTasks : {},
+            deletedSubtasks: (parsed.deletedSubtasks && typeof parsed.deletedSubtasks === 'object') ? parsed.deletedSubtasks : {},
+            notificationLogs: (parsed.notificationLogs && typeof parsed.notificationLogs === 'object') ? parsed.notificationLogs : {},
             messages: Array.isArray(parsed.messages) ? parsed.messages : [],
             presence: (parsed.presence && typeof parsed.presence === 'object') ? parsed.presence : {}
           };
