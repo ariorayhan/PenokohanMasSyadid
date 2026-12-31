@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -221,8 +220,8 @@
             </div>
 
             <div id="view-myTasks" class="hidden space-y-3 sm:space-y-4"></div>
-            <div id="view-gantt" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 overflow-x-auto custom-scrollbar">
-                <div id="ganttTimelineGraphic" class="min-w-[600px] mb-6 pb-5 border-b border-slate-200"></div>
+            <div id="view-gantt" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 overflow-x-auto custom-scrollbar">
+                <div id="ganttTimelineGraphic" class="w-full mb-5 sm:mb-6 pb-4 sm:pb-5 border-b border-slate-200"></div>
                 <div id="ganttContainer" class="min-w-[540px] space-y-3"></div>
             </div>
             <div id="view-picBoard" class="hidden space-y-4"></div>
@@ -2411,35 +2410,56 @@
                 if (!points.length) {
                     timelineEl.innerHTML = `<div class="text-center text-xs text-slate-400 py-4">Belum ada titik timeline tugas atau subtugas.</div>`;
                 } else {
-                    const legendHtml = points.map(pt => `
-                        <button type="button" onclick="openTaskDetailModal('${escapeHtmlAttr(pt.taskId)}', '${pt.kind === 'subtask' ? escapeHtmlAttr(pt.id) : ''}')" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-semibold ${pt.color.bg} ${pt.color.border} ${pt.color.text} hover:opacity-80 transition-opacity">
-                            <span class="rounded-full ${pt.color.dot} ${pt.kind === 'task' ? 'w-2.5 h-2.5' : 'w-2 h-2'} shrink-0"></span>
-                            <span class="truncate max-w-[160px]">${pt.kind === 'subtask' ? '↳ ' : ''}${escapeHtmlAttr(pt.name)}</span>
+                    const todayMs = new Date(getTodayDateStr() + 'T00:00:00').getTime();
+                    const pastCount = points.filter(pt => pt.ms < todayMs).length;
+                    const doneColor = { dot: 'bg-slate-400', ring: 'ring-slate-200', text: 'text-slate-500', bg: 'bg-slate-100', border: 'border-slate-300' };
+                    const hasPastBoundary = pastCount > 0 && pastCount < points.length;
+                    const boundaryPercent = (pastCount / points.length) * 100;
+
+                    const legendHtml = points.map(pt => {
+                        const isDone = pt.status === 'Selesai';
+                        const c = isDone ? doneColor : pt.color;
+                        const shapeCls = pt.kind === 'subtask' ? 'rounded-sm' : 'rounded-full';
+                        return `
+                        <button type="button" onclick="openTaskDetailModal('${escapeHtmlAttr(pt.taskId)}', '${pt.kind === 'subtask' ? escapeHtmlAttr(pt.id) : ''}')" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-semibold ${c.bg} ${c.border} ${c.text} hover:opacity-80 transition-opacity max-w-full">
+                            ${isDone
+                                ? `<span class="inline-flex items-center justify-center ${shapeCls} ${c.dot} text-white ${pt.kind === 'task' ? 'w-3.5 h-3.5' : 'w-3 h-3'} shrink-0"><i data-lucide="check" class="w-2.5 h-2.5"></i></span>`
+                                : `<span class="${shapeCls} ${c.dot} ${pt.kind === 'task' ? 'w-2.5 h-2.5' : 'w-2.5 h-2.5'} shrink-0"></span>`
+                            }
+                            <span class="truncate max-w-[140px] sm:max-w-[180px] ${isDone ? 'line-through' : ''}">${pt.kind === 'subtask' ? '↳ ' : ''}${escapeHtmlAttr(pt.name)}</span>
                         </button>
-                    `).join('');
+                    `;
+                    }).join('');
 
                     const nodesHtml = points.map((pt, idx) => {
+                        const isDone = pt.status === 'Selesai';
+                        const c = isDone ? doneColor : pt.color;
                         const isTop = idx % 2 === 0;
-                        const labelText = pt.name.length > 22 ? pt.name.slice(0, 22) + '…' : pt.name;
+                        const labelText = pt.name.length > 20 ? pt.name.slice(0, 20) + '…' : pt.name;
                         const shortDate = String(pt.dateStr).slice(0, 10);
+                        const nodeShapeCls = pt.kind === 'subtask' ? 'rounded-sm' : 'rounded-full';
+                        const nodeSizeCls = isDone
+                            ? (pt.kind === 'task' ? 'w-5 h-5' : 'w-4 h-4')
+                            : (pt.kind === 'task' ? 'w-4 h-4' : 'w-3.5 h-3.5');
                         return `
-                            <div class="relative flex-1 min-w-[110px] flex flex-col items-center justify-center h-36 group">
+                            <div class="relative flex-1 min-w-[92px] sm:min-w-[116px] flex flex-col items-center justify-center h-36 sm:h-40 group">
                                 ${isTop ? `
-                                    <div class="absolute bottom-1/2 mb-4 flex flex-col items-center text-center w-28">
-                                        <span class="text-[10px] font-extrabold ${pt.color.text} leading-tight line-clamp-2">${pt.kind === 'subtask' ? 'Sub: ' : ''}${escapeHtmlAttr(labelText)}</span>
+                                    <div class="absolute bottom-1/2 mb-4 sm:mb-5 flex flex-col items-center text-center w-24 sm:w-28">
+                                        <span class="text-[9.5px] sm:text-[10px] font-extrabold ${c.text} ${isDone ? 'line-through' : ''} leading-tight line-clamp-2">${pt.kind === 'subtask' ? 'Sub: ' : ''}${escapeHtmlAttr(labelText)}</span>
                                         <span class="text-[9px] text-slate-500 font-medium mt-0.5">${escapeHtmlAttr(shortDate)}</span>
-                                        <div class="w-px h-2.5 ${pt.color.dot} opacity-60 mt-0.5"></div>
+                                        <div class="w-px h-2.5 ${c.dot} opacity-60 mt-0.5"></div>
                                     </div>
                                 ` : ''}
                                 <button type="button"
                                     onclick="openTaskDetailModal('${escapeHtmlAttr(pt.taskId)}', '${pt.kind === 'subtask' ? escapeHtmlAttr(pt.id) : ''}')"
                                     title="${escapeHtmlAttr((pt.kind === 'task' ? 'Tugas' : 'Subtugas') + ': ' + pt.name + ' • ' + shortDate + ' • ' + pt.status + ' • PIC: ' + pt.pic)}"
-                                    class="relative z-10 rounded-full ${pt.color.dot} ring-4 ${pt.color.ring} border-2 border-white shadow-sm transition-transform group-hover:scale-125 ${pt.kind === 'task' ? 'w-4 h-4' : 'w-3 h-3'}">
+                                    class="relative z-10 inline-flex items-center justify-center ${nodeShapeCls} ${c.dot} ring-4 ${c.ring} border-2 border-white shadow-sm transition-transform group-hover:scale-125 ${nodeSizeCls} ${isDone ? 'text-white' : ''}">
+                                    ${isDone ? `<i data-lucide="check" class="${pt.kind === 'task' ? 'w-3 h-3' : 'w-2.5 h-2.5'}"></i>` : ''}
                                 </button>
                                 ${!isTop ? `
-                                    <div class="absolute top-1/2 mt-4 flex flex-col items-center text-center w-28">
-                                        <div class="w-px h-2.5 ${pt.color.dot} opacity-60 mb-0.5"></div>
-                                        <span class="text-[10px] font-extrabold ${pt.color.text} leading-tight line-clamp-2">${pt.kind === 'subtask' ? 'Sub: ' : ''}${escapeHtmlAttr(labelText)}</span>
+                                    <div class="absolute top-1/2 mt-4 sm:mt-5 flex flex-col items-center text-center w-24 sm:w-28">
+                                        <div class="w-px h-2.5 ${c.dot} opacity-60 mb-0.5"></div>
+                                        <span class="text-[9.5px] sm:text-[10px] font-extrabold ${c.text} ${isDone ? 'line-through' : ''} leading-tight line-clamp-2">${pt.kind === 'subtask' ? 'Sub: ' : ''}${escapeHtmlAttr(labelText)}</span>
                                         <span class="text-[9px] text-slate-500 font-medium mt-0.5">${escapeHtmlAttr(shortDate)}</span>
                                     </div>
                                 ` : ''}
@@ -2447,22 +2467,35 @@
                         `;
                     }).join('');
 
+                    const elapsedLineStyle = hasPastBoundary
+                        ? `width: ${boundaryPercent}%;`
+                        : (pastCount === points.length ? 'width: 100%;' : 'width: 0%;');
+
+                    const boundaryMarkerHtml = hasPastBoundary ? `
+                        <div class="pointer-events-none absolute top-2 bottom-2 z-[5] border-r-2 border-dashed border-slate-500" style="left: ${boundaryPercent}%;">
+                            <span class="absolute -top-0.5 right-0 translate-x-1/2 px-1.5 py-0.5 rounded bg-slate-700 text-white text-[9px] font-bold whitespace-nowrap shadow-xs">Hari Ini</span>
+                        </div>
+                    ` : '';
+
                     timelineEl.innerHTML = `
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                            <div class="inline-flex items-center gap-2">
-                                <div class="w-7 h-7 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center">
+                            <div class="inline-flex items-center gap-2 min-w-0">
+                                <div class="w-7 h-7 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center shrink-0">
                                     <i data-lucide="git-commit-horizontal" class="w-4 h-4"></i>
                                 </div>
-                                <div>
-                                    <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Timeline Titik Tugas & Subtugas</h3>
-                                    <p class="text-[10px] text-slate-500">Titik besar: <b>Tugas Utama</b> • Titik kecil: <b>Subtugas</b> • Klik titik untuk melihat detail</p>
+                                <div class="min-w-0">
+                                    <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">Timeline Titik Tugas & Subtugas</h3>
+                                    <p class="text-[10px] text-slate-500 leading-snug">Bulat: <b>Tugas</b> • Kotak: <b>Subtugas</b> • <span class="font-semibold text-slate-600">Abu-abu ✓: Selesai</span></p>
                                 </div>
                             </div>
-                            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${points.length} Titik Timeline</span>
+                            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 shrink-0">${points.length} Titik Timeline</span>
                         </div>
-                        <div class="relative bg-slate-50/80 border border-slate-200 rounded-2xl px-4 py-2 overflow-x-auto custom-scrollbar">
-                            <div class="relative flex items-center min-w-max">
-                                <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 bg-gradient-to-r from-slate-200 via-orange-300 to-slate-200 rounded-full"></div>
+                        <div class="relative bg-slate-50/80 border border-slate-200 rounded-2xl px-2.5 sm:px-4 py-2 overflow-x-auto custom-scrollbar">
+                            <div class="relative flex items-center min-w-max py-1">
+                                <div class="pointer-events-none absolute left-0 top-0 bottom-0 bg-slate-200/45 rounded-l-xl" style="${elapsedLineStyle}"></div>
+                                <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 bg-gradient-to-r from-orange-200 via-orange-300 to-slate-200 rounded-full"></div>
+                                <div class="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-slate-400 rounded-l-full" style="${elapsedLineStyle}"></div>
+                                ${boundaryMarkerHtml}
                                 ${nodesHtml}
                             </div>
                         </div>
