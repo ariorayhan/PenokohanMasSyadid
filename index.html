@@ -562,7 +562,10 @@
         let lastRemoteSnapshotHash = '';
         let pendingRealtimeAction = null;
         let pendingDeleteAction = null;
-
+        let presenceDirty = false;
+        let lastPresenceFlushAt = 0;
+        let lastPresencePollAt = 0;
+        const TAB_SESSION_ID = 'TAB_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
         const POPUP_SEEN_KEY_PREFIX = 'komdigi_jatimers_popup_seen_';
         const NOTIF_READ_KEY_PREFIX = 'komdigi_jatimers_notif_read_';
         const ACTIVITY_LOG_KEY = 'komdigi_jatimers_activity_log_v1';
@@ -590,6 +593,56 @@
             badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isOk ? 'bg-emerald-500' : 'bg-amber-500'}"></span> ${text}`;
         }
 
+        function fallbackHash(plain) {
+            let h = 2166136261;
+            const s = String(plain || '');
+            for (let i = 0; i < s.length; i++) {
+                h ^= s.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return HASH_PREFIX + 'fnv_' + (h >>> 0).toString(16);
+        }
+
+        async function hashPassword(plain) {
+            const raw = String(plain || '');
+            if (!raw) return '';
+            if (raw.startsWith(HASH_PREFIX)) return raw;
+            try {
+                if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+                    const buf = new TextEncoder().encode(raw);
+                    const digest = await window.crypto.subtle.digest('SHA-256', buf);
+                    const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+                    return HASH_PREFIX + hex;
+                }
+            } catch (e) {}
+            return fallbackHash(raw);
+        }
+
+        async function verifyPassword(plain, stored) {
+            const raw = String(plain || '');
+            const saved = String(stored || '');
+            if (!saved) return false;
+            if (saved.startsWith(HASH_PREFIX)) {
+                const hashed = await hashPassword(raw);
+                if (hashed === saved) return true;
+                return fallbackHash(raw) === saved;
+            }
+            return raw === saved;
+        }
+
+        async function ensureAllPasswordsHashed() {
+            if (!Array.isArray(state.pics)) return;
+            for (let i = 0; i < state.pics.length; i++) {
+                const p = state.pics[i];
+                if (!p) continue;
+                if (!p.password) {
+                    p.password = await hashPassword('123456');
+                } else if (!String(p.password).startsWith(HASH_PREFIX)) {
+                    p.password = await hashPassword(p.password);
+                }
+            }
+        }
+
         function loadLocalState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -606,14 +659,113 @@
         function updatePresenceHeartbeat() {
             if (!currentUser) return;
             if (!state.presence || typeof state.presence !== 'object') state.presence = {};
-            state.presence[currentUser.id] = new Date().toISOString();
+            const nowIso = new Date().toISOString();
+            const prev = state.presence[currentUser.id];
+            const prevSessions = (prev && typeof prev === 'object' && prev.sessions && typeof prev.sessions === 'object')
+                ? prev.sessions
+                : {};
+            // Bersihkan sesi tab lain yang sudah kedaluwarsa (> 90 detik)
+            const activeSessions = {};
+            const nowMs = Date.now();
+            Object.keys(prevSessions).forEach(sid => {
+                const sVal = prevSessions[sid];
+                const sMs = new Date(sVal).getTime();
+                if (!Number.isNaN(sMs) && (nowMs - sMs) < 90000) {
+                    activeSessions[sid] = new Date(sMs).toISOString();
+                }
+            });
+            activeSessions[TAB_SESSION_ID] = nowIso;
+
+            state.presence[currentUser.id] = {
+                status: 'online',
+                lastSeen: nowIso,
+                sessions: activeSessions
+            };
+            presenceDirty = true;
             renderOnlineBadge();
         }
 
+        function normalizePresenceEntry(val) {
+            if (!val) return null;
+            if (typeof val === 'string') {
+                if (val === 'offline') return { status: 'offline', lastSeen: null, sessions: {} };
+                const ms = new Date(val).getTime();
+                if (Number.isNaN(ms)) return null;
+                const iso = new Date(ms).toISOString();
+                return { status: 'online', lastSeen: iso, sessions: { legacy: iso } };
+            }
+            if (typeof val === 'object') {
+                const sessions = {};
+                let latestMs = 0;
+                if (val.sessions && typeof val.sessions === 'object') {
+                    Object.keys(val.sessions).forEach(sid => {
+                        const sMs = new Date(val.sessions[sid]).getTime();
+                        if (!Number.isNaN(sMs)) {
+                            sessions[sid] = new Date(sMs).toISOString();
+                            if (sMs > latestMs) latestMs = sMs;
+                        }
+                    });
+                }
+                const lastSeenMs = val.lastSeen ? new Date(val.lastSeen).getTime() : 0;
+                if (!Number.isNaN(lastSeenMs) && lastSeenMs > latestMs) latestMs = lastSeenMs;
+                const hasActiveSession = Object.values(sessions).some(iso => {
+                    const age = Date.now() - new Date(iso).getTime();
+                    return age >= -15000 && age < 90000;
+                });
+                const isOnline = val.status !== 'offline' && hasActiveSession;
+                return {
+                    status: isOnline ? 'online' : 'offline',
+                    lastSeen: latestMs ? new Date(latestMs).toISOString() : null,
+                    sessions
+                };
+            }
+            return null;
+        }
+
+        function mergePresenceMap(remotePresence, localPresence) {
+            const merged = {};
+            const allIds = new Set([
+                ...Object.keys(remotePresence && typeof remotePresence === 'object' ? remotePresence : {}),
+                ...Object.keys(localPresence && typeof localPresence === 'object' ? localPresence : {})
+            ]);
+            const nowMs = Date.now();
+
+            allIds.forEach(picId => {
+                const rNorm = normalizePresenceEntry(remotePresence && remotePresence[picId]);
+                const lNorm = normalizePresenceEntry(localPresence && localPresence[picId]);
+                const sessions = {};
+
+                [rNorm, lNorm].forEach(norm => {
+                    if (!norm || !norm.sessions) return;
+                    Object.keys(norm.sessions).forEach(sid => {
+                        const sMs = new Date(norm.sessions[sid]).getTime();
+                        if (Number.isNaN(sMs) || (nowMs - sMs) >= 90000) return;
+                        const existingMs = sessions[sid] ? new Date(sessions[sid]).getTime() : 0;
+                        if (sMs > existingMs) sessions[sid] = new Date(sMs).toISOString();
+                    });
+                });
+
+                const sessionTimes = Object.values(sessions).map(iso => new Date(iso).getTime());
+                const latestMs = sessionTimes.length ? Math.max(...sessionTimes) : 0;
+                const isOnline = sessionTimes.some(ms => (nowMs - ms) >= -15000 && (nowMs - ms) < 90000);
+
+                merged[picId] = {
+                    status: isOnline ? 'online' : 'offline',
+                    lastSeen: latestMs ? new Date(latestMs).toISOString() : ((rNorm && rNorm.lastSeen) || (lNorm && lNorm.lastSeen) || null),
+                    sessions
+                };
+            });
+            return merged;
+        }
+
         function isPicOnline(picId) {
-            const ts = state.presence && state.presence[picId];
-            if (!ts) return false;
-            return (Date.now() - new Date(ts).getTime()) < 120000;
+            const norm = normalizePresenceEntry(state.presence && state.presence[picId]);
+            if (!norm) return false;
+            const nowMs = Date.now();
+            return Object.values(norm.sessions || {}).some(iso => {
+                const ageMs = nowMs - new Date(iso).getTime();
+                return ageMs >= -15000 && ageMs < 90000;
+            });
         }
 
         function renderOnlineBadge() {
@@ -627,7 +779,11 @@
             const body = document.getElementById('onlineListBody');
             body.innerHTML = state.pics.filter(p => p.active !== false).map(p => {
                 const online = isPicOnline(p.id);
-                const last = state.presence && state.presence[p.id] ? new Date(state.presence[p.id]).toLocaleTimeString('id-ID') : 'Belum aktif';
+                const norm = normalizePresenceEntry(state.presence && state.presence[p.id]);
+                const rawTs = norm && norm.lastSeen;
+                const last = online
+                    ? 'Aktif sekarang'
+                    : (rawTs ? 'Terakhir ' + new Date(rawTs).toLocaleTimeString('id-ID') : 'Belum aktif');
                 return `
                     <div class="flex items-center justify-between p-3 rounded-xl border ${online ? 'bg-emerald-50/70 border-emerald-200' : 'bg-gray-50 border-gray-200'}">
                         <div>
@@ -1033,7 +1189,12 @@
         function computeStateSnapshotHash(data) {
             const tasks = Array.isArray(data && data.tasks) ? data.tasks : [];
             const msgs = Array.isArray(data && data.messages) ? data.messages : [];
-            return tasks.length + '#' + msgs.length + '#' + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
+            const presence = data && data.presence && typeof data.presence === 'object' ? data.presence : {};
+            const presenceSig = Object.keys(presence).sort().map(k => {
+                const norm = normalizePresenceEntry(presence[k]);
+                return `${k}:${norm ? norm.status : 'off'}:${norm && norm.lastSeen ? norm.lastSeen : ''}`;
+            }).join(',');
+            return tasks.length + '#' + msgs.length + '#' + presenceSig + '#' + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
         }
 
         function mergeTasksWithLocalPending(remoteTasks, localTasks) {
@@ -1074,7 +1235,13 @@
                     if (Array.isArray(json.data.pics) && json.data.pics.length) state.pics = json.data.pics;
                     if (Array.isArray(json.data.tasks)) state.tasks = mergeTasksWithLocalPending(json.data.tasks, prevTasks);
                     if (Array.isArray(json.data.messages)) state.messages = json.data.messages;
-                    if (json.data.presence && typeof json.data.presence === 'object') state.presence = { ...json.data.presence, ...state.presence };
+                    if (json.data.presence && typeof json.data.presence === 'object') {
+                        state.presence = mergePresenceMap(json.data.presence, state.presence);
+                        renderOnlineBadge();
+                        if (!document.getElementById('onlineModal').classList.contains('hidden')) {
+                            openOnlineModal();
+                        }
+                    }
                     lastRemoteSnapshotHash = remoteHash;
                     await ensureAllPasswordsHashed();
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -1115,32 +1282,51 @@
         function startRealtimePolling() {
             if (realtimePollTimer) clearInterval(realtimePollTimer);
             updatePresenceHeartbeat();
+            flushPresenceToCloud(true, true);
             realtimePollTimer = setInterval(async () => {
                 if (!currentUser) return;
+                const now = Date.now();
                 updatePresenceHeartbeat();
-                if (isCloudFetching || (hasPendingLocalSync && Date.now() - lastLocalSaveAt < 15000)) return;
-                await loadFromCloud(true, true);
-            }, 25000);
+                await flushPresenceToCloud(true, false);
+                if (now - lastPresencePollAt >= 8000 && !isCloudFetching) {
+                    lastPresencePollAt = now;
+                    await loadFromCloud(true, true);
+                }
+            }, 8000);
         }
 
-        async function hashPassword(plain) {
-            const text = String(plain || '');
-            try {
-                if (window.crypto && window.crypto.subtle && window.TextEncoder) {
-                    const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-                    return HASH_PREFIX + Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
-                }
-            } catch (e) {}
-            return HASH_PREFIX + text;
+        async function flushPresenceToCloud(silent = true, force = false) {
+            if (!currentUser) return;
+            if (!force && !presenceDirty) return;
+            const now = Date.now();
+            if (!force && now - lastPresenceFlushAt < 10000) return;
+            lastPresenceFlushAt = now;
+            presenceDirty = false;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            await syncToCloud(silent);
         }
-        async function verifyPassword(inputPlain, stored) {
-            if (!stored) return false;
-            return stored.startsWith(HASH_PREFIX) ? (await hashPassword(inputPlain)) === stored : inputPlain === stored;
-        }
-        async function ensureAllPasswordsHashed() {
-            for (const p of state.pics) {
-                if (typeof p.active !== 'boolean') p.active = true;
-                if (p.password && !String(p.password).startsWith(HASH_PREFIX)) p.password = await hashPassword(p.password);
+
+        function markCurrentUserOffline() {
+            if (!currentUser) return;
+            if (!state.presence || typeof state.presence !== 'object') state.presence = {};
+            const norm = normalizePresenceEntry(state.presence[currentUser.id]) || { status: 'offline', lastSeen: null, sessions: {} };
+            delete norm.sessions[TAB_SESSION_ID];
+            const stillActive = Object.values(norm.sessions || {}).some(iso => {
+                const age = Date.now() - new Date(iso).getTime();
+                return age >= -15000 && age < 90000;
+            });
+            state.presence[currentUser.id] = {
+                status: stillActive ? 'online' : 'offline',
+                lastSeen: new Date().toISOString(),
+                sessions: norm.sessions
+            };
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            const url = getCloudUrl();
+            if (url && navigator.sendBeacon) {
+                try {
+                    const blob = new Blob([JSON.stringify(state)], { type: 'text/plain;charset=utf-8' });
+                    navigator.sendBeacon(url, blob);
+                } catch (e) {}
             }
         }
 
@@ -1163,6 +1349,8 @@
         }
 
         function handleLogout() {
+            markCurrentUserOffline();
+            syncToCloud(true);
             currentUser = null;
             if (realtimePollTimer) clearInterval(realtimePollTimer);
             try { localStorage.removeItem(SESSION_KEY); } catch (ex) {}
@@ -1490,6 +1678,22 @@
             } else {
                 loadFromCloud(true);
             }
+
+            window.addEventListener('beforeunload', () => {
+                markCurrentUserOffline();
+            });
+            window.addEventListener('pagehide', () => {
+                markCurrentUserOffline();
+            });
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && currentUser) {
+                    updatePresenceHeartbeat();
+                    flushPresenceToCloud(true, true);
+                    loadFromCloud(true, true);
+                } else if (document.visibilityState === 'hidden' && currentUser) {
+                    markCurrentUserOffline();
+                }
+            });
         };
     </script>
 </body>
