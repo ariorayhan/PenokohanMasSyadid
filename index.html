@@ -636,6 +636,28 @@
         </div>
     </div>
 
+    <!-- Modal Popup Notifikasi Realtime (OK / Lihat Tugas) -->
+    <div id="realtimeAlertModal" class="hidden fixed inset-0 z-[75] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-gradient-to-r from-orange-600 to-orange-500 text-white flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                    <i data-lucide="bell-ring" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h3 id="rtAlertTitle" class="text-sm sm:text-base font-extrabold leading-tight">Pembaruan Tugas</h3>
+                    <p class="text-[11px] text-orange-100">Notifikasi realtime terkait tugas Anda</p>
+                </div>
+            </div>
+            <div id="rtAlertBody" class="p-5 space-y-2 text-xs text-gray-700 max-h-[50vh] overflow-y-auto custom-scrollbar"></div>
+            <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end gap-2">
+                <button type="button" onclick="closeRealtimeAlertModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gray-200 hover:bg-gray-300 text-gray-800">OK</button>
+                <button type="button" id="btnRtAlertViewTask" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white">
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i> Lihat Tugas
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzNlXL_bjKuYK96vzcG50BWCaJtM8is5oPhdPARhuOSs1ZgGPLtohgrkWirlfJViQYtvw/exec';
         const STORAGE_KEY = 'komdigi_jatimers_workplan_v2';
@@ -1292,6 +1314,7 @@
             const nowStr = new Date().toISOString();
             const officerOnly = isOfficer() && !canManageSystem();
             let relevantNewCount = 0;
+            const popupItems = [];
 
             Object.keys(nextSnap).forEach(key => {
                 const cur = nextSnap[key];
@@ -1310,7 +1333,10 @@
                         date: nowStr
                     };
                     activityLog.unshift(entry);
-                    if (isRelevant) relevantNewCount++;
+                    if (isRelevant) {
+                        relevantNewCount++;
+                        popupItems.push(entry);
+                    }
                 } else if (old.sig !== cur.sig) {
                     const entry = {
                         id: 'ACT_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
@@ -1324,7 +1350,34 @@
                         date: nowStr
                     };
                     activityLog.unshift(entry);
-                    if (isRelevant) relevantNewCount++;
+                    if (isRelevant) {
+                        relevantNewCount++;
+                        popupItems.push(entry);
+                    }
+                }
+            });
+
+            // Deteksi tugas atau subtugas yang dihapus
+            Object.keys(prevSnap).forEach(key => {
+                if (!nextSnap[key]) {
+                    const old = prevSnap[key];
+                    const isRelevant = !officerOnly || (currentUser && old.picId === currentUser.id);
+                    const entry = {
+                        id: 'ACT_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+                        category: 'activity',
+                        type: old.type,
+                        taskId: old.type === 'Subtugas' ? old.taskId : '',
+                        picId: old.picId,
+                        pic: getPicName(old.picId),
+                        title: old.type === 'Subtugas' && old.parentName ? `${old.name} (${old.parentName})` : old.name,
+                        action: old.type === 'Subtugas' ? 'Subtugas Dihapus' : 'Tugas Dihapus',
+                        date: nowStr
+                    };
+                    activityLog.unshift(entry);
+                    if (isRelevant) {
+                        relevantNewCount++;
+                        popupItems.push(entry);
+                    }
                 }
             });
 
@@ -1332,10 +1385,53 @@
             if (relevantNewCount > 0 || Object.keys(nextSnap).length !== Object.keys(prevSnap).length) {
                 saveActivityLog();
             }
-            if (notifyPopup && relevantNewCount > 0 && currentUser) {
-                showToast(`🔔 ${relevantNewCount} notifikasi tugas/subtugas baru!`);
+            if (notifyPopup && popupItems.length > 0 && currentUser) {
+                openRealtimeAlertModal(popupItems);
             }
             return relevantNewCount;
+        }
+
+        function openRealtimeAlertModal(items) {
+            const modal = document.getElementById('realtimeAlertModal');
+            const titleEl = document.getElementById('rtAlertTitle');
+            const bodyEl = document.getElementById('rtAlertBody');
+            const viewBtn = document.getElementById('btnRtAlertViewTask');
+            if (!modal || !titleEl || !bodyEl || !viewBtn) return;
+
+            titleEl.textContent = items.length === 1
+                ? `${items[0].action}: ${items[0].type}`
+                : `${items.length} Pembaruan Tugas/Subtugas`;
+
+            bodyEl.innerHTML = items.slice(0, 5).map(it => `
+                <div class="p-3 rounded-xl bg-orange-50/60 border border-orange-200 space-y-0.5">
+                    <div class="flex items-center gap-1.5">
+                        <span class="px-1.5 py-0.5 rounded bg-orange-600 text-white text-[9px] font-extrabold uppercase">${it.type}</span>
+                        <span class="text-[11px] font-bold text-orange-800">${it.action}</span>
+                    </div>
+                    <div class="font-bold text-gray-900 text-xs">${it.title}</div>
+                    <div class="text-[10px] text-gray-500">PIC: ${it.pic}</div>
+                </div>
+            `).join('');
+
+            const targetTask = items.find(it => it.taskId && state.tasks.some(t => t.id === it.taskId));
+            if (targetTask) {
+                viewBtn.classList.remove('hidden');
+                viewBtn.onclick = function() {
+                    closeRealtimeAlertModal();
+                    openTaskDetailModal(targetTask.taskId);
+                };
+            } else {
+                viewBtn.classList.add('hidden');
+                viewBtn.onclick = null;
+            }
+
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeRealtimeAlertModal() {
+            const modal = document.getElementById('realtimeAlertModal');
+            if (modal) modal.classList.add('hidden');
         }
 
         function startRealtimePolling() {
@@ -2800,8 +2896,13 @@
         }
 
         function removeSubtaskRow(idx) {
-            currentSubtasksDraft.splice(idx, 1);
-            renderSubtasksDraft();
+            const st = currentSubtasksDraft[idx];
+            const label = st && st.name ? `"${st.name}"` : `Subtugas #${idx + 1}`;
+            openConfirmDeleteModal(`Yakin ingin menghapus subtugas ${label}?`, () => {
+                currentSubtasksDraft.splice(idx, 1);
+                renderSubtasksDraft();
+                showToast(`Subtugas ${label} dihapus dari daftar.`);
+            });
         }
 
         function updateSubtaskField(idx, field, value) {
@@ -3021,10 +3122,16 @@
         }
 
         function deleteTask(id) {
-            state.tasks = state.tasks.filter(t => t.id !== id);
-            saveData();
-            renderAll();
-            showToast('Tugas dihapus.');
+            const t = state.tasks.find(x => x.id === id);
+            if (!t) return;
+            openConfirmDeleteModal(`Yakin ingin menghapus tugas "${t.name}" beserta seluruh subtugasnya?`, () => {
+                const prevTasksSnapshot = JSON.parse(JSON.stringify(state.tasks || []));
+                state.tasks = state.tasks.filter(x => x.id !== id);
+                detectAndRecordRealtimeUpdates(prevTasksSnapshot, state.tasks, true);
+                saveData();
+                renderAll();
+                showToast(`Tugas "${t.name}" berhasil dihapus.`);
+            });
         }
 
         function openPicModal(id = null) {
