@@ -701,8 +701,8 @@
         const SESSION_KEY = 'komdigi_jatimers_session';
         const CLOUD_URL_KEY = 'komdigi_jatimers_cloud_url';
         const HASH_PREFIX = 'sha256:';
-        const REALTIME_POLL_MS = 2500;
-        const SYNC_GRACE_MS = 2500;
+        const REALTIME_POLL_MS = 1000;
+        const SYNC_GRACE_MS = 800;
         const DELETED_TASK_TTL_MS = 1000 * 60 * 60 * 24;
         const NEW_ITEM_WINDOW_MS = 1000 * 60 * 60 * 24;
         const PIC_NOTIF_LOG_LIMIT = 200;
@@ -2108,7 +2108,7 @@
                 lastSyncCompletedAt = Date.now();
                 if (!silent) showToast('Mengirim data ke Google Sheets...');
                 // Verifikasi ulang dari server agar status "Tersinkronisasi" benar-benar berdasarkan data terbaru di Sheets.
-                setTimeout(() => { loadFromCloud(true, false); }, 1200);
+                setTimeout(() => { loadFromCloud(true, false); }, 400);
             } catch (e) {
                 setCloudBadge('Offline / Lokal', false);
             } finally {
@@ -2123,7 +2123,7 @@
             realtimePollTimer = setInterval(async () => {
                 if (!currentUser) return;
                 updatePresenceHeartbeat();
-                if ((Date.now() - lastPresenceFlushAt) >= 15000) {
+                if ((Date.now() - lastPresenceFlushAt) >= 5000) {
                     await flushPresenceToCloud(true, false);
                 }
                 await loadFromCloud(true, true);
