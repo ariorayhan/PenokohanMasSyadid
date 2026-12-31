@@ -701,11 +701,11 @@
         const SESSION_KEY = 'komdigi_jatimers_session';
         const CLOUD_URL_KEY = 'komdigi_jatimers_cloud_url';
         const HASH_PREFIX = 'sha256:';
-        const REALTIME_POLL_MS = 1000;
-        const SYNC_GRACE_MS = 800;
+        const REALTIME_POLL_MS = 4000;
+        const SYNC_GRACE_MS = 2000;
         const DELETED_TASK_TTL_MS = 1000 * 60 * 60 * 24;
         const NEW_ITEM_WINDOW_MS = 1000 * 60 * 60 * 24;
-        const PIC_NOTIF_LOG_LIMIT = 200;
+        const PIC_NOTIF_LOG_LIMIT = 60;
 
         const defaultPics = [
             { id: 'PIC_SA', name: 'Super Admin', role: 'Super Administrator', username: 'superadmin', password: '123456', level: 'superadmin', active: true },
@@ -1336,8 +1336,7 @@
                 const pend = pendingLocalTasks[rt.id];
                 const rtUpdated = Number(rt.updatedAt) || 0;
                 if (pend && pend.deleted) {
-                    if ((now - pend.updatedAt) < 120000) return;
-                    delete pendingLocalTasks[rt.id];
+                    return;
                 }
                 const delEntry = deletedMap[rt.id];
                 const delMs = delEntry && delEntry.deletedAt ? new Date(delEntry.deletedAt).getTime() : 0;
@@ -1352,10 +1351,6 @@
                 if (!lt || !lt.id) return;
                 const pend = pendingLocalTasks[lt.id];
                 if (!pend) return;
-                if ((now - pend.updatedAt) >= 120000) {
-                    delete pendingLocalTasks[lt.id];
-                    return;
-                }
                 if (pend.deleted) {
                     map.delete(lt.id);
                     return;
@@ -1374,15 +1369,17 @@
         function mergeMessagesWithLocalPending(remoteMsgs, localMsgs) {
             const remoteArr = Array.isArray(remoteMsgs) ? remoteMsgs : [];
             const localArr = Array.isArray(localMsgs) ? localMsgs : [];
-            const now = Date.now();
             const map = new Map();
 
             remoteArr.forEach(rm => {
                 if (!rm || !rm.id) return;
                 const lm = localArr.find(x => x.id === rm.id);
                 const pm = pendingLocalMessages[rm.id];
-                if (pm && (now - pm.updatedAt) < 120000) {
+                if (pm) {
                     map.set(rm.id, { ...rm, read: rm.read || pm.read, readAt: rm.readAt || pm.readAt });
+                    if ((rm.read || !pm.read) && rm.id === pm.id) {
+                        delete pendingLocalMessages[rm.id];
+                    }
                 } else if (lm && (lm.read || lm.readAt) && !(rm.read || rm.readAt)) {
                     map.set(rm.id, { ...rm, read: true, readAt: lm.readAt || new Date().toISOString() });
                 } else {
@@ -1393,7 +1390,6 @@
             Object.keys(pendingLocalMessages).forEach(id => {
                 const pm = pendingLocalMessages[id];
                 if (!pm) return;
-                if ((now - pm.updatedAt) >= 120000) { delete pendingLocalMessages[id]; return; }
                 if (!map.has(id)) map.set(id, pm);
             });
 
@@ -2104,13 +2100,26 @@
             isCloudSyncing = true;
             setCloudBadge('Menyimpan...', false);
             try {
-                await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(state) });
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(state)
+                });
+                const json = await res.json().catch(() => null);
+                if (!res.ok || (json && json.status === 'error')) {
+                    const errMsg = (json && json.message) ? json.message : 'Server menolak penyimpanan.';
+                    throw new Error(errMsg);
+                }
                 lastSyncCompletedAt = Date.now();
-                if (!silent) showToast('Mengirim data ke Google Sheets...');
-                // Verifikasi ulang dari server agar status "Tersinkronisasi" benar-benar berdasarkan data terbaru di Sheets.
-                setTimeout(() => { loadFromCloud(true, false); }, 400);
+                pendingLocalTasks = {};
+                pendingLocalMessages = {};
+                hasPendingLocalSync = false;
+                setCloudBadge('Tersinkronisasi', true);
+                if (!silent) showToast('Data berhasil disimpan ke Google Sheets.');
+                setTimeout(() => { loadFromCloud(true, false); }, 1500);
             } catch (e) {
-                setCloudBadge('Offline / Lokal', false);
+                setCloudBadge('Gagal Simpan (Lokal)', false);
+                showToast('Gagal menyimpan ke server. Perubahan tetap aman di lokal: ' + (e && e.message ? e.message : 'cek koneksi.'));
             } finally {
                 isCloudSyncing = false;
             }
@@ -2123,7 +2132,7 @@
             realtimePollTimer = setInterval(async () => {
                 if (!currentUser) return;
                 updatePresenceHeartbeat();
-                if ((Date.now() - lastPresenceFlushAt) >= 5000) {
+                if ((Date.now() - lastPresenceFlushAt) >= 25000) {
                     await flushPresenceToCloud(true, false);
                 }
                 await loadFromCloud(true, true);
