@@ -702,7 +702,7 @@
         const CLOUD_URL_KEY = 'komdigi_jatimers_cloud_url';
         const HASH_PREFIX = 'sha256:';
         const REALTIME_POLL_MS = 2500;
-        const SYNC_GRACE_MS = 3500;
+        const SYNC_GRACE_MS = 2500;
         const DELETED_TASK_TTL_MS = 1000 * 60 * 60 * 24;
         const NEW_ITEM_WINDOW_MS = 1000 * 60 * 60 * 24;
         const PIC_NOTIF_LOG_LIMIT = 200;
@@ -1334,31 +1334,37 @@
             remoteArr.forEach(rt => {
                 if (!rt || !rt.id) return;
                 const pend = pendingLocalTasks[rt.id];
-                if (pend && pend.deleted) return;
+                const rtUpdated = Number(rt.updatedAt) || 0;
+                if (pend && pend.deleted) {
+                    if ((now - pend.updatedAt) < 120000) return;
+                    delete pendingLocalTasks[rt.id];
+                }
                 const delEntry = deletedMap[rt.id];
                 const delMs = delEntry && delEntry.deletedAt ? new Date(delEntry.deletedAt).getTime() : 0;
-                if (delMs && delMs >= (Number(rt.updatedAt) || 0)) return;
+                if (delMs && delMs >= rtUpdated) return;
+                if (pend && !pend.deleted && rtUpdated >= pend.updatedAt) {
+                    delete pendingLocalTasks[rt.id];
+                }
                 map.set(rt.id, filterDeletedSubtasks(rt));
             });
 
             localArr.forEach(lt => {
                 if (!lt || !lt.id) return;
                 const pend = pendingLocalTasks[lt.id];
-                if (pend && pend.deleted) { map.delete(lt.id); return; }
+                if (!pend) return;
+                if ((now - pend.updatedAt) >= 120000) {
+                    delete pendingLocalTasks[lt.id];
+                    return;
+                }
+                if (pend.deleted) {
+                    map.delete(lt.id);
+                    return;
+                }
                 const existing = map.get(lt.id);
                 const ltUpdated = Number(lt.updatedAt) || 0;
                 const exUpdated = existing ? (Number(existing.updatedAt) || 0) : 0;
-                const isRecentlyUpdated = (now - (pend ? pend.updatedAt : ltUpdated)) < 180000;
-                if (existing) {
-                    if (isRecentlyUpdated && ltUpdated >= exUpdated) {
-                        map.set(lt.id, filterDeletedSubtasks(lt));
-                    }
-                } else {
-                    const delEntry = deletedMap[lt.id];
-                    const delMs = delEntry && delEntry.deletedAt ? new Date(delEntry.deletedAt).getTime() : 0;
-                    if (isRecentlyUpdated && !(delMs && delMs >= ltUpdated)) {
-                        map.set(lt.id, filterDeletedSubtasks(lt));
-                    }
+                if (!existing || ltUpdated > exUpdated) {
+                    map.set(lt.id, filterDeletedSubtasks(lt));
                 }
             });
 
@@ -2044,7 +2050,7 @@
             const url = getCloudUrl();
             if (!url) return;
             if (isCloudFetching && (Date.now() - cloudFetchStartedAt) < 12000) return;
-            if (fromPoll && (isCloudSyncing || hasPendingLocalSync || (Date.now() - lastSyncCompletedAt) < SYNC_GRACE_MS)) return;
+            if (fromPoll && (isCloudSyncing || (Date.now() - lastSyncCompletedAt) < SYNC_GRACE_MS)) return;
             isCloudFetching = true;
             cloudFetchStartedAt = Date.now();
             try {
@@ -2066,6 +2072,7 @@
                     const remoteHash = computeStateSnapshotHash({ title: state.title, pics: state.pics, tasks: state.tasks, messages: state.messages, deletedTasks: state.deletedTasks, deletedSubtasks: state.deletedSubtasks, notificationLogs: state.notificationLogs });
                     const changed = remoteHash !== lastRemoteSnapshotHash;
                     lastRemoteSnapshotHash = remoteHash;
+                    hasPendingLocalSync = Object.keys(pendingLocalTasks).length > 0 || Object.keys(pendingLocalMessages).length > 0;
                     await ensureAllPasswordsHashed();
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
                     if (currentUser) {
@@ -2082,7 +2089,7 @@
                         checkNewIncomingMessagePopups();
                     }
                     renderAll();
-                    setCloudBadge('Tersinkronisasi', true);
+                    setCloudBadge(hasPendingLocalSync ? 'Menyimpan...' : 'Tersinkronisasi', !hasPendingLocalSync);
                 }
             } catch (e) {
                 setCloudBadge('Mode Lokal', false);
@@ -2095,14 +2102,13 @@
             const url = (document.getElementById('cloudUrlInput') && document.getElementById('cloudUrlInput').value.trim()) || getCloudUrl();
             if (!url) return;
             isCloudSyncing = true;
+            setCloudBadge('Menyimpan...', false);
             try {
                 await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(state) });
-                hasPendingLocalSync = false;
                 lastSyncCompletedAt = Date.now();
-                // Jangan perbarui lastRemoteSnapshotHash di sini karena mode 'no-cors' tidak mengembalikan konfirmasi server.
-                // Biarkan loadFromCloud() berikutnya memverifikasi state terbaru dari server.
-                setCloudBadge('Tersinkronisasi', true);
-                if (!silent) showToast('Data disinkronkan ke Google Sheets.');
+                if (!silent) showToast('Mengirim data ke Google Sheets...');
+                // Verifikasi ulang dari server agar status "Tersinkronisasi" benar-benar berdasarkan data terbaru di Sheets.
+                setTimeout(() => { loadFromCloud(true, false); }, 1200);
             } catch (e) {
                 setCloudBadge('Offline / Lokal', false);
             } finally {
@@ -2113,26 +2119,54 @@
         function startRealtimePolling() {
             if (realtimePollTimer) clearInterval(realtimePollTimer);
             updatePresenceHeartbeat();
+            flushPresenceToCloud(true, true);
             realtimePollTimer = setInterval(async () => {
                 if (!currentUser) return;
                 updatePresenceHeartbeat();
-                // Prioritaskan menarik perubahan terbaru dari server tanpa menimpa server dengan data lokal lama
+                if ((Date.now() - lastPresenceFlushAt) >= 15000) {
+                    await flushPresenceToCloud(true, false);
+                }
                 await loadFromCloud(true, true);
             }, REALTIME_POLL_MS);
         }
 
         async function flushPresenceToCloud(silent = true, force = false) {
             if (!currentUser || (!force && !presenceDirty)) return;
-            // Dinonaktifkan agar heartbeat presence tidak menimpa data tugas terbaru milik pengguna lain di Google Sheets.
+            const url = getCloudUrl();
+            if (!url) return;
+            const entry = state.presence && state.presence[currentUser.id];
+            if (!entry) return;
+            lastPresenceFlushAt = Date.now();
             presenceDirty = false;
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'presence',
+                        picId: currentUser.id,
+                        presence: entry
+                    })
+                });
+            } catch (e) {
+                presenceDirty = true;
+            }
         }
 
         function markCurrentUserOffline() {
             if (!currentUser) return;
             const norm = normalizePresenceEntry(state.presence && state.presence[currentUser.id]) || { status: 'offline', lastSeen: null, sessions: {} };
             delete norm.sessions[TAB_SESSION_ID];
-            state.presence[currentUser.id] = { status: Object.keys(norm.sessions).length ? 'online' : 'offline', lastSeen: new Date().toISOString(), sessions: norm.sessions };
-            // Tidak mengirim beacon seluruh state saat tutup tab agar tidak menimpa perubahan pengguna lain.
+            const entry = { status: Object.keys(norm.sessions).length ? 'online' : 'offline', lastSeen: new Date().toISOString(), sessions: norm.sessions };
+            state.presence[currentUser.id] = entry;
+            const url = getCloudUrl();
+            if (url && navigator.sendBeacon) {
+                try {
+                    const blob = new Blob([JSON.stringify({ action: 'presence', picId: currentUser.id, presence: entry })], { type: 'text/plain;charset=utf-8' });
+                    navigator.sendBeacon(url, blob);
+                } catch (e) {}
+            }
         }
 
         async function handleLogin(e) {
