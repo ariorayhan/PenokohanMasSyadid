@@ -664,6 +664,7 @@
         const SESSION_KEY = 'komdigi_jatimers_session';
         const CLOUD_URL_KEY = 'komdigi_jatimers_cloud_url';
         const NOTIF_READ_KEY = 'komdigi_jatimers_notif_read';
+        const SHOWN_POPUP_KEY = 'komdigi_jatimers_shown_popups';
         const HASH_PREFIX = 'sha256:';
         const DEADLINE_WARN_DAYS = 3;
         const REALTIME_POLL_MS = 20000;
@@ -1386,44 +1387,68 @@
                 saveActivityLog();
             }
             if (notifyPopup && popupItems.length > 0 && currentUser) {
-                openRealtimeAlertModal(popupItems);
+                const shown = getShownPopupKeys();
+                const unseen = popupItems.filter(it => !shown.has('ACT|' + it.id));
+                if (unseen.length > 0) {
+                    unseen.forEach(it => shown.add('ACT|' + it.id));
+                    saveShownPopupKeys(shown);
+                    openRealtimeAlertModal(unseen);
+                }
             }
             return relevantNewCount;
         }
 
-        function openRealtimeAlertModal(items) {
+        function getShownPopupKeys() {
+            if (!currentUser) return new Set();
+            try {
+                const raw = localStorage.getItem(SHOWN_POPUP_KEY + '_' + currentUser.id);
+                return new Set(raw ? JSON.parse(raw) : []);
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function saveShownPopupKeys(keySet) {
+            if (!currentUser) return;
+            try {
+                localStorage.setItem(SHOWN_POPUP_KEY + '_' + currentUser.id, JSON.stringify(Array.from(keySet)));
+            } catch (e) {}
+        }
+
+        function openMessageAlertModal(msgs) {
             const modal = document.getElementById('realtimeAlertModal');
             const titleEl = document.getElementById('rtAlertTitle');
             const bodyEl = document.getElementById('rtAlertBody');
             const viewBtn = document.getElementById('btnRtAlertViewTask');
             if (!modal || !titleEl || !bodyEl || !viewBtn) return;
 
-            titleEl.textContent = items.length === 1
-                ? `${items[0].action}: ${items[0].type}`
-                : `${items.length} Pembaruan Tugas/Subtugas`;
+            titleEl.textContent = msgs.length === 1
+                ? 'Pesan Baru Masuk'
+                : `${msgs.length} Pesan Baru Masuk`;
 
-            bodyEl.innerHTML = items.slice(0, 5).map(it => `
-                <div class="p-3 rounded-xl bg-orange-50/60 border border-orange-200 space-y-0.5">
-                    <div class="flex items-center gap-1.5">
-                        <span class="px-1.5 py-0.5 rounded bg-orange-600 text-white text-[9px] font-extrabold uppercase">${it.type}</span>
-                        <span class="text-[11px] font-bold text-orange-800">${it.action}</span>
+            bodyEl.innerHTML = msgs.slice(0, 5).map(m => `
+                <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200 space-y-0.5">
+                    <div class="flex items-center justify-between gap-1.5">
+                        <span class="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[9px] font-extrabold uppercase">Pesan</span>
+                        <span class="text-[10px] text-gray-500">Dari: <b>${getPicName(m.fromId)}</b></span>
                     </div>
-                    <div class="font-bold text-gray-900 text-xs">${it.title}</div>
-                    <div class="text-[10px] text-gray-500">PIC: ${it.pic}</div>
+                    ${m.contextLabel ? `<div class="text-[10px] font-bold text-blue-800">${m.contextLabel}</div>` : ''}
+                    <div class="text-xs text-gray-800 line-clamp-2">${m.body || ''}</div>
                 </div>
             `).join('');
 
-            const targetTask = items.find(it => it.taskId && state.tasks.some(t => t.id === it.taskId));
-            if (targetTask) {
-                viewBtn.classList.remove('hidden');
-                viewBtn.onclick = function() {
-                    closeRealtimeAlertModal();
-                    openTaskDetailModal(targetTask.taskId);
-                };
-            } else {
-                viewBtn.classList.add('hidden');
-                viewBtn.onclick = null;
-            }
+            viewBtn.innerHTML = '<i data-lucide="mail" class="w-3.5 h-3.5"></i> Buka Pesan';
+            viewBtn.classList.remove('hidden');
+            viewBtn.onclick = function() {
+                closeRealtimeAlertModal();
+                const first = msgs[0];
+                if (first) {
+                    openMessageModal('inbox');
+                    openMessageThread(getMessageThreadId(first));
+                } else {
+                    openMessageModal('inbox');
+                }
+            };
 
             modal.classList.remove('hidden');
             lucide.createIcons();
@@ -1928,6 +1953,17 @@
                         const nextUnreadMsgs = getUnreadMessagesCount();
                         if (nextUnreadMsgs > prevUnreadMsgs && currentUser) {
                             showToast(`✉️ ${nextUnreadMsgs - prevUnreadMsgs} pesan baru masuk di kotak Inbox!`);
+                        }
+                        if (currentUser && Array.isArray(state.messages)) {
+                            const shown = getShownPopupKeys();
+                            const newMsgsForMe = state.messages.filter(m =>
+                                m.toId === currentUser.id && !m.read && !shown.has('MSG|' + m.id)
+                            );
+                            if (newMsgsForMe.length > 0) {
+                                newMsgsForMe.forEach(m => shown.add('MSG|' + m.id));
+                                saveShownPopupKeys(shown);
+                                openMessageAlertModal(newMsgsForMe);
+                            }
                         }
                     }
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (ex) {}
