@@ -904,6 +904,7 @@
                     </button>
                 `;
             }).join('');
+            lucide.createIcons();
         }
 
         function renderSentMessages() {
@@ -914,18 +915,82 @@
                 el.innerHTML = '<p class="text-center text-gray-400 py-8">Belum ada pesan terkirim.</p>';
                 return;
             }
-            el.innerHTML = sent.map(m => `
+            el.innerHTML = sent.map(m => {
+                const isRead = Boolean(m.read || m.readAt);
+                return `
                 <div class="p-3.5 rounded-xl border border-gray-200 bg-white">
                     <div class="flex justify-between items-center gap-2 text-[11px] text-gray-500">
                         <span>Kepada: <b>${getPicName(m.toId)}</b></span>
                         <span class="flex items-center gap-2">
                             <span>${m.contextLabel || '-'}</span>
-                            ${renderMessageDeliveryBadge(m)}
+                            ${renderMessageDeliveryBadge({ ...m, read: isRead })}
                         </span>
                     </div>
                     <p class="text-gray-800 mt-1">${m.body}</p>
                 </div>
-            `).join('');
+            `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function renderMessageDeliveryBadge(m) {
+            if (!m) return '';
+            const isRead = Boolean(m.read || m.readAt);
+            if (isRead) {
+                const readTime = m.readAt ? ' • ' + new Date(m.readAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300 text-[10px] font-bold" title="Dibaca penerima${readTime}"><i data-lucide="check-check" class="w-3 h-3"></i> ✓✓ Dibaca${readTime}</span>`;
+            }
+            const sentTime = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-[10px] font-semibold" title="Terkirim${sentTime ? ' ' + sentTime : ''}"><i data-lucide="check" class="w-3 h-3"></i> ✓ Terkirim</span>`;
+        }
+
+        function openMessageThread(threadId) {
+            const list = (state.messages || []).filter(m => getMessageThreadId(m) === threadId).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+            if (!list.length) return;
+            let changedRead = false;
+            const nowIso = new Date().toISOString();
+            list.forEach(m => {
+                if (currentUser && m.toId === currentUser.id && (!m.read || !m.readAt)) {
+                    m.read = true;
+                    m.readAt = m.readAt || nowIso;
+                    changedRead = true;
+                }
+            });
+            if (changedRead) {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                syncToCloud(true);
+            }
+            updateMessageBadge();
+            updateNotifBadge();
+
+            const otherId = list[list.length - 1].fromId === currentUser.id ? list[list.length - 1].toId : list[list.length - 1].fromId;
+            const ctx = list[list.length - 1].contextLabel || '';
+            const el = document.getElementById('msgPane-thread');
+            el.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <button type="button" onclick="switchMessageTab('inbox')" class="text-xs font-bold text-blue-600 hover:underline">← Kembali ke Inbox</button>
+                    <span class="text-[11px] font-semibold text-gray-500">${ctx || 'Percakapan'}</span>
+                </div>
+                <div class="space-y-2 max-h-64 overflow-y-auto custom-scrollbar">
+                    ${list.map(m => {
+                        const isRead = Boolean(m.read || m.readAt);
+                        return `
+                        <div class="p-3 rounded-xl ${m.fromId === currentUser.id ? 'bg-blue-600 text-white ml-8' : 'bg-gray-100 text-gray-800 mr-8'}">
+                            <div class="flex items-center justify-between gap-2 text-[10px] opacity-90 font-bold">
+                                <span>${getPicName(m.fromId)}</span>
+                                ${m.fromId === currentUser.id ? `<span>${isRead ? '✓✓ Dibaca' + (m.readAt ? ' ' + new Date(m.readAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '') : '✓ Terkirim'}</span>` : ''}
+                            </div>
+                            <div class="mt-0.5">${m.body}</div>
+                        </div>
+                    `;
+                    }).join('')}
+                </div>
+                <div class="flex gap-2">
+                    <input id="replyInput" type="text" placeholder="Balas pesan..." class="flex-1 px-3 py-2 rounded-xl border border-gray-300">
+                    <button type="button" onclick="sendThreadReply('${threadId}', '${otherId}', '${ctx.replace(/'/g, "\\'")}')" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold">Balas</button>
+                </div>
+            `;
+            switchMessageTab('thread');
             lucide.createIcons();
         }
 
@@ -1217,12 +1282,13 @@
         function computeStateSnapshotHash(data) {
             const tasks = Array.isArray(data && data.tasks) ? data.tasks : [];
             const msgs = Array.isArray(data && data.messages) ? data.messages : [];
+            const msgSig = msgs.map(m => `${m.id}:${m.read ? 1 : 0}:${m.readAt || ''}`).join(',');
             const presence = data && data.presence && typeof data.presence === 'object' ? data.presence : {};
             const presenceSig = Object.keys(presence).sort().map(k => {
                 const norm = normalizePresenceEntry(presence[k]);
                 return `${k}:${norm ? norm.status : 'off'}:${norm && norm.lastSeen ? norm.lastSeen : ''}`;
             }).join(',');
-            return tasks.length + '#' + msgs.length + '#' + presenceSig + '#' + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
+            return tasks.length + '#' + msgs.length + '#' + msgSig + '#' + presenceSig + '#' + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
         }
 
         function mergeTasksWithLocalPending(remoteTasks, localTasks) {
