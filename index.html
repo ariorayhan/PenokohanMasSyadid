@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1388,7 +1387,7 @@
                 if (pend && pend.deleted) return;
                 const delEntry = deletedMap[rt.id];
                 const delMs = delEntry && delEntry.deletedAt ? new Date(delEntry.deletedAt).getTime() : 0;
-                if (delMs && delMs >= rtUpdated) return;
+                if (delMs && delMs >= rtUpdated && !pend) return;
                 if (pend && !pend.deleted && rtUpdated >= pend.updatedAt) delete pendingLocalTasks[rt.id];
                 map.set(rt.id, filterDeletedSubtasks(rt));
             });
@@ -1571,13 +1570,26 @@
             const applyCloudPayload = async (json) => {
                 if (!json || json.status !== 'ok' || !json.data) return false;
                 const prevTasks = state.tasks.map(t => ({ ...t, subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(s => ({ ...s })) : [] }));
+                // Simpan cadangan sebelum merge agar bisa dipulihkan bila terjadi anomali.
+                try { localStorage.setItem(STORAGE_KEY + '_pre_merge_backup', JSON.stringify(state)); } catch (e) {}
+
                 if (typeof json.data.title === 'string' && json.data.title.trim()) state.title = json.data.title.trim();
-                state.deletedTasks = mergeDeletedMap(json.data.deletedTasks, state.deletedTasks);
-                state.deletedSubtasks = mergeDeletedMap(json.data.deletedSubtasks, state.deletedSubtasks);
+
+                const remoteTasks = Array.isArray(json.data.tasks) ? json.data.tasks : null;
+                const hasPendingDeletions = Object.keys(pendingLocalTasks).some(k => pendingLocalTasks[k] && pendingLocalTasks[k].deleted);
+
+                // Guard anti-kosong: jika remote mengirim tasks kosong padahal lokal punya data dan tidak ada penghapusan pending, pertahankan data lokal.
+                if (remoteTasks !== null && (remoteTasks.length > 0 || prevTasks.length === 0 || hasPendingDeletions)) {
+                    state.deletedTasks = mergeDeletedMap(json.data.deletedTasks, state.deletedTasks);
+                    state.deletedSubtasks = mergeDeletedMap(json.data.deletedSubtasks, state.deletedSubtasks);
+                    cleanupDeletedTasks();
+                    state.tasks = mergeTasksWithLocalPending(remoteTasks, prevTasks);
+                } else if (prevTasks.length > 0) {
+                    state.tasks = prevTasks;
+                }
+
                 state.notificationLogs = mergeNotificationLogsMap(json.data.notificationLogs, state.notificationLogs);
-                cleanupDeletedTasks();
                 state.pics = mergePicsWithDefaults(json.data.pics, state.pics);
-                if (Array.isArray(json.data.tasks)) state.tasks = mergeTasksWithLocalPending(json.data.tasks, prevTasks);
                 if (Array.isArray(json.data.messages)) state.messages = mergeMessagesWithLocalPending(json.data.messages, state.messages);
                 if (json.data.presence && typeof json.data.presence === 'object') state.presence = mergePresenceMap(json.data.presence, state.presence);
                 applyAutoStatusTransitions();
