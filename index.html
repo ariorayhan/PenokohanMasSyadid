@@ -541,6 +541,7 @@
         const REALTIME_POLL_MS = 1800;
         const SYNC_GRACE_MS = 3500;
         const PENDING_TTL_MS = 120000;
+        const DELETED_TASK_TTL_MS = 86400000 * 7;
 
         const defaultPics = [
             { id: 'PIC_SA', name: 'Super Admin', role: 'Super Administrator', username: 'superadmin', password: '123456', level: 'superadmin', active: true },
@@ -554,13 +555,14 @@
         const defaultTasks = [
             {
                 id: 'T01', name: 'Perencanaan & Rapat Koordinasi Awal', desc: 'Menyelaraskan target kerja awal.', picId: 'PIC01',
+                createdById: 'PIC_SA', createdByName: 'Super Admin', createdAt: '2026-01-05T08:00:00.000Z',
                 start: '2026-01-05', end: '2026-01-12', status: 'Selesai', progress: 100, budgetPlan: 5000000, budgetActual: 4750000,
                 report: 'Selesai.', rabFileName: '', rabFileData: '', resultFileName: '', resultFileData: '',
-                subtasks: [{ id: 'S01', name: 'Penyusunan KAK', picId: 'PIC01', status: 'Selesai', done: true, report: '' }]
+                subtasks: [{ id: 'S01', name: 'Penyusunan KAK', picId: 'PIC01', createdById: 'PIC_SA', createdByName: 'Super Admin', createdAt: '2026-01-05T08:00:00.000Z', status: 'Selesai', done: true, report: '' }]
             }
         ];
 
-        let state = { title: 'KOMDIGI JATIMers WORKPLAN', pics: [...defaultPics], tasks: [...defaultTasks], messages: [], presence: {} };
+        let state = { title: 'KOMDIGI JATIMers WORKPLAN', pics: [...defaultPics], tasks: [...defaultTasks], deletedTasks: {}, messages: [], presence: {} };
         let currentUser = null;
         let currentRabDraft = { name: '', data: '' };
         let currentResultDraft = { name: '', data: '' };
@@ -737,6 +739,9 @@
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed.pics) && parsed.pics.length) state.pics = parsed.pics;
                     if (Array.isArray(parsed.tasks)) state.tasks = parsed.tasks;
+                    if (parsed.deletedTasks && typeof parsed.deletedTasks === 'object') {
+                        state.deletedTasks = mergeDeletedTasksMap(parsed.deletedTasks, state.deletedTasks);
+                    }
                     if (Array.isArray(parsed.messages)) state.messages = parsed.messages;
                     if (parsed.presence && typeof parsed.presence === 'object') state.presence = parsed.presence;
                 }
@@ -951,7 +956,7 @@
             closeMessagesModal();
             closeRealtimeAlertModal();
             switchTab('table');
-            const canEditTask = canManageSystem() || (currentUser && (task.picId === currentUser.id || (Array.isArray(task.subtasks) && task.subtasks.some(s => s && s.picId === currentUser.id))));
+            const canEditTask = canManageSystem() || (currentUser && (task.picId === currentUser.id || task.createdById === currentUser.id || (Array.isArray(task.subtasks) && task.subtasks.some(s => s && (s.picId === currentUser.id || s.createdById === currentUser.id)))));
             if (canEditTask) openTaskModal(task.id, target.subtaskId || '');
             else openTaskDetailModal(task.id, target.subtaskId || '');
         }
@@ -962,7 +967,7 @@
             closeNotificationsModal();
             closeRealtimeAlertModal();
             switchTab('table');
-            const canEditTask = canManageSystem() || (currentUser && (task.picId === currentUser.id || (Array.isArray(task.subtasks) && task.subtasks.some(s => s && s.picId === currentUser.id))));
+            const canEditTask = canManageSystem() || (currentUser && (task.picId === currentUser.id || task.createdById === currentUser.id || (Array.isArray(task.subtasks) && task.subtasks.some(s => s && (s.picId === currentUser.id || s.createdById === currentUser.id)))));
             if (canEditTask) openTaskModal(task.id);
             else openTaskDetailModal(task.id);
         }
@@ -1227,12 +1232,22 @@
         function saveActivityLog() { try { localStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify(activityLog.slice(-150))); } catch (e) {} }
         function getNotifReadSet() { try { const r = localStorage.getItem(NOTIF_READ_KEY_PREFIX + (currentUser ? currentUser.id : 'guest')); return new Set(r ? JSON.parse(r) : []); } catch (e) { return new Set(); } }
         function saveNotifReadSet(setObj) { try { localStorage.setItem(NOTIF_READ_KEY_PREFIX + (currentUser ? currentUser.id : 'guest'), JSON.stringify(Array.from(setObj).slice(-400))); } catch (e) {} }
+
+        function isUserRelatedToTask(task, picId = '') {
+            if (!currentUser) return false;
+            if (picId && picId === currentUser.id) return true;
+            if (!task) return false;
+            if (task.picId === currentUser.id || task.createdById === currentUser.id) return true;
+            if (Array.isArray(task.subtasks) && task.subtasks.some(s => s && (s.picId === currentUser.id || s.createdById === currentUser.id))) return true;
+            return false;
+        }
+
         function getVisibleNotifications() {
             if (!currentUser) return [];
             const items = activityLog.filter(it => {
                 if (isOfficer() && !canManageSystem()) {
                     const task = state.tasks.find(t => t.id === it.taskId);
-                    return it.picId === currentUser.id || (task && (task.picId === currentUser.id || (Array.isArray(task.subtasks) && task.subtasks.some(s => s.picId === currentUser.id))));
+                    return it.createdById === currentUser.id || isUserRelatedToTask(task, it.picId);
                 }
                 return true;
             });
@@ -1298,8 +1313,8 @@
         function saveSeenPopupKeys(setObj) { try { localStorage.setItem(POPUP_SEEN_KEY_PREFIX + (currentUser ? currentUser.id : 'guest'), JSON.stringify(Array.from(setObj).slice(-500))); } catch (e) {} }
         function buildTaskSignature(t) {
             if (!t) return '';
-            const subs = Array.isArray(t.subtasks) ? t.subtasks.map(s => `${s.id || ''}:${s.name || ''}:${s.picId || ''}:${s.status || ''}:${s.report || ''}`).join('|') : '';
-            return `${t.name || ''}|${t.picId || ''}|${t.status || ''}|${t.progress || 0}|${t.report || ''}|${subs}`;
+            const subs = Array.isArray(t.subtasks) ? t.subtasks.map(s => `${s.id || ''}:${s.name || ''}:${s.picId || ''}:${s.status || ''}:${s.report || ''}:${s.createdById || ''}`).join('|') : '';
+            return `${t.name || ''}|${t.picId || ''}|${t.createdById || ''}|${t.status || ''}|${t.progress || 0}|${t.report || ''}|${subs}`;
         }
         function markOwnActionAsSeen(items) {
             if (!currentUser || !items.length) return;
@@ -1349,13 +1364,23 @@
                 const prevT = prevMap.get(id);
                 const sig = buildTaskSignature(nextT);
                 if (!prevT || buildTaskSignature(prevT) !== sig) {
-                    const entry = { id: 'ACT_' + Date.now() + '_' + Math.floor(Math.random() * 10000), type: 'task', action: prevT ? 'update' : 'create', taskId: id, title: nextT.name, picId: nextT.picId, actorId: nextT.lastActorId || actorId, actorName: nextT.lastActorName || actorName, sig, createdAt: new Date().toISOString() };
+                    const entry = {
+                        id: 'ACT_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+                        type: 'task', action: prevT ? 'update' : 'create', taskId: id, title: nextT.name, picId: nextT.picId,
+                        createdById: nextT.createdById || (prevT && prevT.createdById) || '',
+                        actorId: nextT.lastActorId || actorId, actorName: nextT.lastActorName || actorName, sig, createdAt: new Date().toISOString()
+                    };
                     activityLog.push(entry); detected.push(entry);
                 }
             });
             prevMap.forEach((prevT, id) => {
                 if (!nextMap.has(id)) {
-                    const entry = { id: 'ACT_' + Date.now() + '_' + Math.floor(Math.random() * 10000), type: 'task', action: 'delete', taskId: id, title: prevT.name, picId: prevT.picId, actorId, actorName, sig: buildTaskSignature(prevT), createdAt: new Date().toISOString() };
+                    const entry = {
+                        id: 'ACT_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+                        type: 'task', action: 'delete', taskId: id, title: prevT.name, picId: prevT.picId,
+                        createdById: prevT.createdById || '',
+                        actorId, actorName, sig: buildTaskSignature(prevT), createdAt: new Date().toISOString()
+                    };
                     activityLog.push(entry); detected.push(entry);
                 }
             });
@@ -1367,7 +1392,7 @@
             const unseen = detected.filter(it => {
                 if (it.actorId === currentUser.id) return false;
                 const t = nextMap.get(it.taskId) || prevMap.get(it.taskId);
-                const related = it.picId === currentUser.id || (t && (t.picId === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s.picId === currentUser.id))));
+                const related = it.createdById === currentUser.id || isUserRelatedToTask(t, it.picId);
                 if (!related) return false;
                 const key = `ACT|${it.type}|${it.taskId}|${it.action}|${it.sig}`;
                 if (seen.has(key)) return false;
@@ -1377,8 +1402,8 @@
                 saveSeenPopupKeys(seen);
                 const first = unseen[0];
                 presentOrQueueRealtimeAlert(
-                    first.action === 'create' ? 'Tugas Baru' : (first.action === 'delete' ? 'Tugas Dihapus' : 'Tugas Diperbarui'),
-                    'Notifikasi realtime terkait tugas Anda',
+                    first.action === 'create' ? 'Tugas Baru' : (first.action === 'delete' ? 'Tugas Dihapus' : 'Update Tugas dari PIC'),
+                    'Notifikasi realtime terkait tugas & pembuat tugas',
                     unseen.map(it => `<div onclick="openTaskFromNotification('${it.taskId}')" class="p-3 rounded-xl bg-orange-50 border border-orange-200 cursor-pointer hover:bg-orange-100"><div class="font-bold">${escapeHtmlAttr(it.title)}</div><div class="text-[10px] text-gray-500 mt-0.5">${escapeHtmlAttr(it.actorName || '-')} • ${formatTimestamp(it.createdAt)}</div></div>`),
                     first.action !== 'delete' ? { type: 'task', taskId: first.taskId, label: 'Edit Tugas' } : null
                 );
@@ -1414,9 +1439,48 @@
         }
 
         // ======================== ANTI-OVERWRITE & CLOUD SYNC ========================
+        function cleanupExpiredDeletedTasks(mapObj) {
+            const now = Date.now();
+            const out = {};
+            if (!mapObj || typeof mapObj !== 'object') return out;
+            Object.keys(mapObj).forEach(id => {
+                const entry = mapObj[id];
+                const at = entry && entry.deletedAt ? new Date(entry.deletedAt).getTime() : 0;
+                if (at && (now - at) < DELETED_TASK_TTL_MS) out[id] = entry;
+            });
+            return out;
+        }
+        function mergeDeletedTasksMap(remoteDel, localDel) {
+            const merged = cleanupExpiredDeletedTasks(remoteDel);
+            const localClean = cleanupExpiredDeletedTasks(localDel);
+            Object.keys(localClean).forEach(id => {
+                const rAt = merged[id] ? new Date(merged[id].deletedAt).getTime() : 0;
+                const lAt = new Date(localClean[id].deletedAt).getTime();
+                if (lAt >= rAt) merged[id] = localClean[id];
+            });
+            return merged;
+        }
+        function isTaskDeleted(taskId) {
+            if (!taskId) return false;
+            if (pendingLocalTasks[taskId] && pendingLocalTasks[taskId].deleted) return true;
+            const entry = state.deletedTasks && state.deletedTasks[taskId];
+            if (!entry) return false;
+            const at = entry.deletedAt ? new Date(entry.deletedAt).getTime() : 0;
+            return at && (Date.now() - at) < DELETED_TASK_TTL_MS;
+        }
+
         function markTaskPendingSync(taskId, isDeleted = false) {
             if (!taskId) return;
             pendingLocalTasks[taskId] = { deleted: Boolean(isDeleted), at: Date.now() };
+            if (isDeleted) {
+                if (!state.deletedTasks || typeof state.deletedTasks !== 'object') state.deletedTasks = {};
+                state.deletedTasks[taskId] = {
+                    deletedAt: new Date().toISOString(),
+                    deletedBy: currentUser ? currentUser.id : ''
+                };
+            } else if (state.deletedTasks && state.deletedTasks[taskId]) {
+                delete state.deletedTasks[taskId];
+            }
         }
         function markMessagePendingSync(msg) {
             if (!msg || !msg.id) return;
@@ -1430,6 +1494,7 @@
 
         function mergeTasksWithLocalPending(remoteTasks, localTasks) {
             cleanupExpiredPending();
+            state.deletedTasks = cleanupExpiredDeletedTasks(state.deletedTasks);
             const remoteArr = Array.isArray(remoteTasks) ? remoteTasks : [];
             const localArr = Array.isArray(localTasks) ? localTasks : [];
             const localMap = new Map(localArr.map(t => [t.id, t]));
@@ -1438,8 +1503,8 @@
 
             remoteArr.forEach(rt => {
                 if (!rt || !rt.id) return;
+                if (isTaskDeleted(rt.id)) return;
                 const pend = pendingLocalTasks[rt.id];
-                if (pend && pend.deleted) return;
                 if (pend && !pend.deleted && localMap.has(rt.id)) {
                     const lt = localMap.get(rt.id);
                     merged.push((Number(lt.updatedAt) || 0) >= (Number(rt.updatedAt) || 0) ? lt : rt);
@@ -1451,7 +1516,7 @@
 
             Object.keys(pendingLocalTasks).forEach(id => {
                 const pend = pendingLocalTasks[id];
-                if (!pend.deleted && !seenIds.has(id) && localMap.has(id)) {
+                if (!pend.deleted && !isTaskDeleted(id) && !seenIds.has(id) && localMap.has(id)) {
                     merged.push(localMap.get(id));
                 }
             });
@@ -1485,13 +1550,15 @@
         function computeStateSnapshotHash(data) {
             const tasks = Array.isArray(data && data.tasks) ? data.tasks : [];
             const msgs = Array.isArray(data && data.messages) ? data.messages : [];
+            const delKeys = Object.keys((data && data.deletedTasks) || {}).sort().join(',');
             const msgSig = msgs.map(m => `${m.id}:${m.read ? 1 : 0}:${m.readAt || ''}`).join(',');
-            return tasks.length + '#' + msgs.length + '#' + msgSig + '#' + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
+            return tasks.length + '#' + msgs.length + '#' + delKeys + '#' + msgSig + '#' + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
         }
 
         function saveData() {
             lastLocalSaveAt = Date.now();
             hasPendingLocalSync = true;
+            state.deletedTasks = cleanupExpiredDeletedTasks(state.deletedTasks);
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             broadcastSyncPing();
             syncToCloud(true);
@@ -1517,6 +1584,9 @@
                     const changed = remoteHash !== lastRemoteSnapshotHash;
                     const prevTasks = state.tasks.map(t => ({ ...t }));
                     if (Array.isArray(json.data.pics) && json.data.pics.length) state.pics = json.data.pics;
+                    if (json.data.deletedTasks && typeof json.data.deletedTasks === 'object') {
+                        state.deletedTasks = mergeDeletedTasksMap(json.data.deletedTasks, state.deletedTasks);
+                    }
                     if (Array.isArray(json.data.tasks)) state.tasks = mergeTasksWithLocalPending(json.data.tasks, prevTasks);
                     if (Array.isArray(json.data.messages)) state.messages = mergeMessagesWithLocalPending(json.data.messages, state.messages);
                     if (json.data.presence && typeof json.data.presence === 'object') {
@@ -1676,10 +1746,11 @@
         }
 
         function getVisibleTasks() {
+            const activeTasks = (state.tasks || []).filter(t => t && t.id && !isTaskDeleted(t.id));
             if (isOfficer() && !canManageSystem()) {
-                return state.tasks.filter(t => t.picId === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s.picId === currentUser.id)));
+                return activeTasks.filter(t => t.picId === currentUser.id || t.createdById === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s && (s.picId === currentUser.id || s.createdById === currentUser.id))));
             }
-            return state.tasks;
+            return activeTasks;
         }
 
         function renderAll() {
@@ -1711,13 +1782,14 @@
             const rows = getVisibleTasks().filter(t => {
                 if (stFilter !== 'ALL' && t.status !== stFilter) return false;
                 if (!q) return true;
-                return (t.name || '').toLowerCase().includes(q) || getPicName(t.picId).toLowerCase().includes(q);
+                return (t.name || '').toLowerCase().includes(q) || getPicName(t.picId).toLowerCase().includes(q) || (t.createdByName || '').toLowerCase().includes(q);
             });
             tbody.innerHTML = rows.map(t => {
-                const editable = canManageSystem() || (currentUser && (t.picId === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s.picId === currentUser.id))));
+                const editable = canManageSystem() || (currentUser && (t.picId === currentUser.id || t.createdById === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s && (s.picId === currentUser.id || s.createdById === currentUser.id)))));
                 const subCount = Array.isArray(t.subtasks) ? t.subtasks.length : 0;
                 const subSeenCount = Array.isArray(t.subtasks) ? t.subtasks.filter(s => Array.isArray(s.seenBy) && s.seenBy.length > 0).length : 0;
                 const dlInfo = getDeadlineInfo(t.end, t.status);
+                const creatorLabel = t.createdByName || getPicName(t.createdById) || '-';
                 return `
                     <tr class="hover:bg-gray-50 align-top ${dlInfo ? dlInfo.rowClass : ''}">
                         <td class="py-3 px-4">
@@ -1727,7 +1799,7 @@
                                 ${renderDeadlineBadge(t.end, t.status)}
                             </div>
                             <div class="text-[11px] text-gray-500 mt-0.5">${escapeHtmlAttr(t.desc || '')}</div>
-                            ${subCount ? `<div class="text-[10px] text-gray-500 mt-1">Subtugas: <b>${subSeenCount}/${subCount}</b> sudah dilihat PIC</div>` : ''}
+                            <div class="text-[10px] text-gray-500 mt-1">Dibuat oleh: <b>${escapeHtmlAttr(creatorLabel)}</b>${subCount ? ` • Subtugas: <b>${subSeenCount}/${subCount}</b> dilihat` : ''}</div>
                         </td>
                         <td class="py-3 px-4">${escapeHtmlAttr(getPicName(t.picId))}</td>
                         <td class="py-3 px-4 text-[11px] whitespace-nowrap">${t.start} s/d ${t.end}</td>
@@ -1748,13 +1820,14 @@
         function renderMyTasks() {
             const container = document.getElementById('view-myTasks');
             if (!container || !currentUser) return;
-            const mine = state.tasks.filter(t => t.picId === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s && s.picId === currentUser.id)));
+            const mine = getVisibleTasks().filter(t => t.picId === currentUser.id || t.createdById === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s && (s.picId === currentUser.id || s.createdById === currentUser.id))));
             if (!mine.length) {
                 container.innerHTML = '<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center text-xs text-gray-400">Belum ada tugas yang ditugaskan kepada Anda.</div>';
                 return;
             }
             container.innerHTML = mine.map(t => {
                 const dlInfo = getDeadlineInfo(t.end, t.status);
+                const creatorLabel = t.createdByName || getPicName(t.createdById) || '-';
                 return `
                 <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 ${dlInfo ? dlInfo.rowClass : ''}">
                     <div>
@@ -1763,7 +1836,7 @@
                             ${renderSeenBadge(t.seenBy, 'Dilihat')}
                             ${renderDeadlineBadge(t.end, t.status)}
                         </div>
-                        <div class="text-xs text-gray-500 mt-1">Status: <b>${escapeHtmlAttr(t.status)}</b> • Progres: <b>${t.progress || 0}%</b> • ${t.start} s/d ${t.end}</div>
+                        <div class="text-xs text-gray-500 mt-1">Status: <b>${escapeHtmlAttr(t.status)}</b> • Progres: <b>${t.progress || 0}%</b> • Dibuat oleh: <b>${escapeHtmlAttr(creatorLabel)}</b> • ${t.start} s/d ${t.end}</div>
                     </div>
                     <div class="flex items-center gap-2">
                         <button type="button" onclick="openTaskDetailModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800 hover:bg-gray-200">Detail</button>
@@ -1778,6 +1851,7 @@
             const readOnlyOfficer = isOfficer() && !canManageSystem();
             document.getElementById('subtaskListContainer').innerHTML = currentSubtasksDraft.map((s, i) => {
                 const isFocused = focusSubtaskId && s && s.id === focusSubtaskId;
+                const subCreator = s.createdByName || getPicName(s.createdById) || '-';
                 return `
                 <div id="subtask-draft-${s.id || i}" class="flex flex-col gap-2 p-3 rounded-xl border ${isFocused ? 'bg-orange-50 border-orange-400 ring-2 ring-orange-300' : 'bg-white border-gray-200'}">
                     <div class="flex flex-wrap items-center gap-2">
@@ -1792,6 +1866,7 @@
                         ${readOnlyOfficer ? '' : `<button type="button" onclick="openConfirmDeleteModal('Hapus subtugas ini?', ()=>{currentSubtasksDraft.splice(${i},1);renderSubtasksDraft();})" class="text-rose-600 text-xs font-bold shrink-0">Hapus</button>`}
                     </div>
                     <input value="${escapeHtmlAttr(s.report || '')}" oninput="currentSubtasksDraft[${i}].report=this.value" placeholder="Laporan / catatan progres subtugas..." class="w-full px-3 py-1.5 rounded-lg border text-xs bg-white">
+                    <div class="text-[10px] text-gray-400">Dibuat oleh: <b>${escapeHtmlAttr(subCreator)}</b>${s.createdAt ? ` • ${formatTimestamp(s.createdAt)}` : ''}</div>
                 </div>
             `;
             }).join('');
@@ -1872,7 +1947,7 @@
         function renderPicBoard() {
             document.getElementById('view-picBoard').innerHTML = state.pics.filter(p => p.level !== 'viewer' && p.active !== false).map(p => {
                 const online = isPicOnline(p.id);
-                const count = state.tasks.filter(t => t.picId === p.id).length;
+                const count = getVisibleTasks().filter(t => t.picId === p.id).length;
                 return `<div class="bg-white p-4 rounded-2xl border border-gray-200"><div class="flex justify-between"><span class="font-bold">${escapeHtmlAttr(p.name)}</span><span class="text-xs ${online ? 'text-emerald-600 font-bold' : 'text-gray-400'}">${online ? 'Online' : 'Offline'}</span></div><div class="text-xs text-gray-500 mt-1">Tugas: ${count}</div></div>`;
             }).join('');
         }
@@ -1893,7 +1968,20 @@
 
         function closeTaskModal() { document.getElementById('taskModal').classList.add('hidden'); }
         function updateProgressBarUI(v) { document.getElementById('taskProgressLabel').textContent = v + '%'; document.getElementById('taskProgressBarFill').style.width = v + '%'; }
-        function addSubtaskRow() { currentSubtasksDraft.push({ id: 'S' + Date.now(), name: '', picId: currentUser ? currentUser.id : '', status: 'Belum Mulai', done: false, report: '' }); renderSubtasksDraft(); }
+        function addSubtaskRow() {
+            currentSubtasksDraft.push({
+                id: 'S' + Date.now(),
+                name: '',
+                picId: currentUser ? currentUser.id : '',
+                createdById: currentUser ? currentUser.id : '',
+                createdByName: currentUser ? currentUser.name : '',
+                createdAt: new Date().toISOString(),
+                status: 'Belum Mulai',
+                done: false,
+                report: ''
+            });
+            renderSubtasksDraft();
+        }
         function handleRabFileChange(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { currentRabDraft = { name: f.name, data: ev.target.result }; document.getElementById('taskRabFileName').textContent = 'File RAB: ' + f.name; }; r.readAsDataURL(f); }
         function clearRabFile() { currentRabDraft = { name: '', data: '' }; document.getElementById('taskRabFileName').textContent = 'Belum ada file RAB diunggah.'; }
         function handleResultFileChange(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { currentResultDraft = { name: f.name, data: ev.target.result }; document.getElementById('taskResultFileName').textContent = 'File Hasil: ' + f.name; }; r.readAsDataURL(f); }
@@ -1908,9 +1996,20 @@
             const officerMode = isOfficer() && !canManageSystem();
             const actorId = currentUser ? currentUser.id : '';
             const actorName = currentUser ? currentUser.name : '';
+            const nowIso = new Date().toISOString();
+
+            const normalizedSubtasks = currentSubtasksDraft.map(s => ({
+                ...s,
+                createdById: s.createdById || actorId,
+                createdByName: s.createdByName || actorName,
+                createdAt: s.createdAt || nowIso
+            }));
 
             const payload = officerMode && existing ? {
                 ...existing,
+                createdById: existing.createdById || actorId,
+                createdByName: existing.createdByName || getPicName(existing.createdById) || actorName,
+                createdAt: existing.createdAt || nowIso,
                 status: document.getElementById('taskStatus').value,
                 progress: Number(document.getElementById('taskProgress').value) || 0,
                 report: document.getElementById('taskReport').value.trim(),
@@ -1918,14 +2017,26 @@
                 resultFileData: currentResultDraft.data,
                 subtasks: (existing.subtasks || []).map((orig, i) => {
                     const draft = currentSubtasksDraft[i] || orig;
-                    return { ...orig, status: draft.status || orig.status, done: (draft.status || orig.status) === 'Selesai', report: draft.report || '' };
+                    return {
+                        ...orig,
+                        createdById: orig.createdById || actorId,
+                        createdByName: orig.createdByName || getPicName(orig.createdById) || actorName,
+                        createdAt: orig.createdAt || nowIso,
+                        status: draft.status || orig.status,
+                        done: (draft.status || orig.status) === 'Selesai',
+                        report: draft.report || ''
+                    };
                 }),
                 lastActorId: actorId,
                 lastActorName: actorName,
                 updatedAt: Date.now()
             } : {
                 id, name: document.getElementById('taskName').value.trim(), desc: document.getElementById('taskDesc').value.trim(),
-                picId: document.getElementById('taskPic').value, status: document.getElementById('taskStatus').value,
+                picId: document.getElementById('taskPic').value,
+                createdById: (existing && existing.createdById) || actorId,
+                createdByName: (existing && existing.createdByName) || actorName,
+                createdAt: (existing && existing.createdAt) || nowIso,
+                status: document.getElementById('taskStatus').value,
                 start: document.getElementById('taskStart').value, end: document.getElementById('taskEnd').value,
                 progress: Number(document.getElementById('taskProgress').value) || 0,
                 budgetPlan: Number(document.getElementById('taskBudgetPlan').value) || 0,
@@ -1934,7 +2045,7 @@
                 rabFileName: currentRabDraft.name, rabFileData: currentRabDraft.data,
                 resultFileName: currentResultDraft.name, resultFileData: currentResultDraft.data,
                 seenBy: existing && Array.isArray(existing.seenBy) ? existing.seenBy : [],
-                subtasks: currentSubtasksDraft, lastActorId: actorId, lastActorName: actorName, updatedAt: Date.now()
+                subtasks: normalizedSubtasks, lastActorId: actorId, lastActorName: actorName, updatedAt: Date.now()
             };
             if (idx >= 0) state.tasks[idx] = payload; else state.tasks.push(payload);
             markTaskPendingSync(id, false);
@@ -1964,14 +2075,16 @@
             const t = state.tasks.find(x => x.id === taskId);
             if (!t) return;
             markTaskAndSubtasksAsSeen(taskId);
+            const creatorLabel = t.createdByName || getPicName(t.createdById) || '-';
             const subHtml = Array.isArray(t.subtasks) && t.subtasks.length
                 ? `<div class="space-y-2"><div class="text-xs font-bold text-gray-700">Subtugas & Status Dilihat PIC:</div>${t.subtasks.map(s => {
                     const isFocused = focusSubtaskId && s && s.id === focusSubtaskId;
+                    const subCreator = s.createdByName || getPicName(s.createdById) || '-';
                     return `
                     <div id="subtask-card-${s.id || ''}" class="p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${isFocused ? 'bg-orange-50 border-orange-400 ring-2 ring-orange-300' : 'bg-white border-gray-200'}">
                         <div>
                             <div class="font-bold text-gray-900">${escapeHtmlAttr(s.name || '-')} ${isFocused ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-orange-600 text-white text-[10px]">TARGET</span>' : ''}</div>
-                            <div class="text-[11px] text-gray-500">PIC: ${escapeHtmlAttr(getPicName(s.picId))} • Status: ${escapeHtmlAttr(s.status || 'Belum Mulai')}</div>
+                            <div class="text-[11px] text-gray-500">PIC: ${escapeHtmlAttr(getPicName(s.picId))} • Dibuat oleh: <b>${escapeHtmlAttr(subCreator)}</b> • Status: ${escapeHtmlAttr(s.status || 'Belum Mulai')}</div>
                             ${s.report ? `<div class="text-[11px] text-gray-700 mt-1 italic">"${escapeHtmlAttr(s.report)}"</div>` : ''}
                         </div>
                         ${renderSeenBadge(s.seenBy, 'Subtugas dilihat')}
@@ -1985,7 +2098,7 @@
                     <div class="flex flex-wrap gap-1.5">${renderDeadlineBadge(t.end, t.status)} ${renderSeenBadge(t.seenBy, 'Tugas dilihat')}</div>
                 </div>
                 <p class="text-gray-600">${escapeHtmlAttr(t.desc || '-')}</p>
-                <div class="text-xs">PIC: <b>${escapeHtmlAttr(getPicName(t.picId))}</b> • Status: <b>${t.status}</b> • ${t.progress || 0}%</div>
+                <div class="text-xs">PIC: <b>${escapeHtmlAttr(getPicName(t.picId))}</b> • Dibuat oleh: <b>${escapeHtmlAttr(creatorLabel)}</b> • Status: <b>${t.status}</b> • ${t.progress || 0}%</div>
                 <div class="p-3 bg-white rounded-xl border">${escapeHtmlAttr(t.report || '-')}</div>
                 ${subHtml}
             `;
@@ -2037,9 +2150,9 @@
             saveData(); closeChangePasswordModal(); showToast('Password diperbarui.'); return false;
         }
         function downloadBackupJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = 'workplan_backup.json'; a.click(); }
-        function importBackupJson(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = async ev => { const d = JSON.parse(ev.target.result); if (d.pics) state.pics = d.pics; if (d.tasks) state.tasks = d.tasks; if (d.messages) state.messages = d.messages; await ensureAllPasswordsHashed(); saveData(); renderAll(); document.getElementById('backupModal').classList.add('hidden'); }; r.readAsText(f); }
-        function exportToExcel() { const ws = XLSX.utils.json_to_sheet(state.tasks.map(t => ({ ID: t.id, Tugas: t.name, PIC: getPicName(t.picId), Status: t.status, Progres: t.progress }))); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Workplan'); XLSX.writeFile(wb, 'KOMDIGI_WORKPLAN.xlsx'); }
-        function exportToWord() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<html><body><table border="1">${state.tasks.map(t => `<tr><td>${t.name}</td><td>${getPicName(t.picId)}</td><td>${t.status}</td></tr>`).join('')}</table></body></html>`], { type: 'application/msword' })); a.download = 'KOMDIGI_WORKPLAN.doc'; a.click(); }
+        function importBackupJson(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = async ev => { const d = JSON.parse(ev.target.result); if (d.pics) state.pics = d.pics; if (d.tasks) state.tasks = d.tasks; if (d.deletedTasks) state.deletedTasks = d.deletedTasks; if (d.messages) state.messages = d.messages; await ensureAllPasswordsHashed(); saveData(); renderAll(); document.getElementById('backupModal').classList.add('hidden'); }; r.readAsText(f); }
+        function exportToExcel() { const ws = XLSX.utils.json_to_sheet(getVisibleTasks().map(t => ({ ID: t.id, Tugas: t.name, Pembuat: t.createdByName || getPicName(t.createdById), PIC: getPicName(t.picId), Status: t.status, Progres: t.progress }))); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Workplan'); XLSX.writeFile(wb, 'KOMDIGI_WORKPLAN.xlsx'); }
+        function exportToWord() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<html><body><table border="1">${getVisibleTasks().map(t => `<tr><td>${t.name}</td><td>${t.createdByName || getPicName(t.createdById)}</td><td>${getPicName(t.picId)}</td><td>${t.status}</td></tr>`).join('')}</table></body></html>`], { type: 'application/msword' })); a.download = 'KOMDIGI_WORKPLAN.doc'; a.click(); }
 
         window.onload = async function() {
             loadLocalState();
