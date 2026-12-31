@@ -2014,11 +2014,14 @@
         function computeStateSnapshotHash(data) {
             const tasks = Array.isArray(data && data.tasks) ? data.tasks : [];
             const msgs = Array.isArray(data && data.messages) ? data.messages : [];
+            const pics = Array.isArray(data && data.pics) ? data.pics : [];
+            const title = (data && typeof data.title === 'string') ? data.title : '';
             const delKeys = Object.keys((data && data.deletedTasks) || {}).sort().join(',');
             const delSubKeys = Object.keys((data && data.deletedSubtasks) || {}).sort().join(',');
             const logSig = Object.keys((data && data.notificationLogs) || {}).sort().map(k => `${k}:${((data.notificationLogs[k] || []).length)}`).join(',');
             const msgSig = msgs.map(m => `${m.id}:${m.read ? 1 : 0}:${m.readAt || ''}`).join(',');
-            return `${tasks.length}#${msgs.length}#${delKeys}#${delSubKeys}#${logSig}#${msgSig}#` + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
+            const picSig = pics.map(p => `${p.id}:${p.active !== false ? 1 : 0}:${p.level || ''}`).join(',');
+            return `${title}#${tasks.length}#${msgs.length}#${pics.length}#${delKeys}#${delSubKeys}#${logSig}#${msgSig}#${picSig}#` + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
         }
 
         function saveData() {
@@ -2053,7 +2056,7 @@
                     if (Array.isArray(json.data.messages)) state.messages = mergeMessagesWithLocalPending(json.data.messages, state.messages);
                     if (json.data.presence && typeof json.data.presence === 'object') state.presence = mergePresenceMap(json.data.presence, state.presence);
                     applyAutoStatusTransitions();
-                    const remoteHash = computeStateSnapshotHash({ tasks: state.tasks, messages: state.messages, deletedTasks: state.deletedTasks, deletedSubtasks: state.deletedSubtasks, notificationLogs: state.notificationLogs });
+                    const remoteHash = computeStateSnapshotHash({ title: state.title, pics: state.pics, tasks: state.tasks, messages: state.messages, deletedTasks: state.deletedTasks, deletedSubtasks: state.deletedSubtasks, notificationLogs: state.notificationLogs });
                     const changed = remoteHash !== lastRemoteSnapshotHash;
                     lastRemoteSnapshotHash = remoteHash;
                     await ensureAllPasswordsHashed();
@@ -2067,8 +2070,8 @@
                         }
                     }
                     if (currentUser && (changed || !hasInitializedMessageBaseline)) {
-                        detectAndRecordRealtimeUpdates(prevTasks, state.tasks, { notifyPopup: fromPoll });
-                        if (fromPoll) checkDeletedSubtaskPopups();
+                        detectAndRecordRealtimeUpdates(prevTasks, state.tasks, { notifyPopup: Boolean(fromPoll || changed) });
+                        if (fromPoll || changed) checkDeletedSubtaskPopups();
                         checkNewIncomingMessagePopups();
                     }
                     renderAll();
@@ -2088,7 +2091,10 @@
             try {
                 await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(state) });
                 hasPendingLocalSync = false;
+                pendingLocalTasks = {};
+                pendingLocalMessages = {};
                 lastSyncCompletedAt = Date.now();
+                lastRemoteSnapshotHash = computeStateSnapshotHash({ title: state.title, pics: state.pics, tasks: state.tasks, messages: state.messages, deletedTasks: state.deletedTasks, deletedSubtasks: state.deletedSubtasks, notificationLogs: state.notificationLogs });
                 setCloudBadge('Tersinkronisasi', true);
                 if (!silent) showToast('Data disinkronkan ke Google Sheets.');
             } catch (e) {
