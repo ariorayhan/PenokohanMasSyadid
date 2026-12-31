@@ -1346,12 +1346,19 @@
                 const pend = pendingLocalTasks[lt.id];
                 if (pend && pend.deleted) { map.delete(lt.id); return; }
                 const existing = map.get(lt.id);
+                const ltUpdated = Number(lt.updatedAt) || 0;
+                const exUpdated = existing ? (Number(existing.updatedAt) || 0) : 0;
+                const isRecentlyUpdated = (now - (pend ? pend.updatedAt : ltUpdated)) < 180000;
                 if (existing) {
-                    if (pend && (now - pend.updatedAt) < 120000 && (Number(lt.updatedAt) || 0) >= (Number(existing.updatedAt) || 0)) {
+                    if (isRecentlyUpdated && ltUpdated >= exUpdated) {
                         map.set(lt.id, filterDeletedSubtasks(lt));
                     }
-                } else if (pend && (now - pend.updatedAt) < 120000) {
-                    map.set(lt.id, filterDeletedSubtasks(lt));
+                } else {
+                    const delEntry = deletedMap[lt.id];
+                    const delMs = delEntry && delEntry.deletedAt ? new Date(delEntry.deletedAt).getTime() : 0;
+                    if (isRecentlyUpdated && !(delMs && delMs >= ltUpdated)) {
+                        map.set(lt.id, filterDeletedSubtasks(lt));
+                    }
                 }
             });
 
@@ -2091,8 +2098,8 @@
             try {
                 await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(state) });
                 hasPendingLocalSync = false;
-                pendingLocalTasks = {};
-                pendingLocalMessages = {};
+                // Jangan langsung mengosongkan pendingLocalTasks/pendingLocalMessages karena mode 'no-cors'
+                // tidak mengembalikan konfirmasi server; biarkan TTL di fungsi merge yang membersihkannya.
                 lastSyncCompletedAt = Date.now();
                 lastRemoteSnapshotHash = computeStateSnapshotHash({ title: state.title, pics: state.pics, tasks: state.tasks, messages: state.messages, deletedTasks: state.deletedTasks, deletedSubtasks: state.deletedSubtasks, notificationLogs: state.notificationLogs });
                 setCloudBadge('Tersinkronisasi', true);
