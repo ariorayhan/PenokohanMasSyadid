@@ -75,22 +75,8 @@
                     </div>
                 </div>
 
-                <!-- Action Buttons -->
+                <!-- Action Buttons (Dibatasi Role untuk Admin & Super Admin) -->
                 <div class="flex flex-wrap items-center gap-2">
-                    <button id="btnOnlinePics" onclick="openOnlineModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span id="onlineCountText">1 Online</span>
-                    </button>
-                    <button id="btnMessages" onclick="openMessageModal('inbox')" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-gray-700 border border-gray-300 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition-colors">
-                        <i data-lucide="mail" class="w-3.5 h-3.5"></i>
-                        <span>Pesan</span>
-                        <span id="msgUnreadBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm">0</span>
-                    </button>
-                    <button id="btnNotifications" onclick="openNotificationModal()" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-gray-700 border border-gray-300 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 transition-colors">
-                        <i data-lucide="bell" class="w-3.5 h-3.5"></i>
-                        <span>Notifikasi</span>
-                        <span id="notifBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm">0</span>
-                    </button>
                     <button id="btnCloudSync" onclick="openCloudModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 transition-colors">
                         <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
                         <span>Cloud Sheets</span>
@@ -217,8 +203,7 @@
                                 <th class="py-3 px-4 font-bold">Jabatan</th>
                                 <th class="py-3 px-4 font-bold">Username</th>
                                 <th class="py-3 px-4 font-bold">Level Akses</th>
-                                <th class="py-3 px-4 font-bold">Status Akun</th>
-                                <th class="py-3 px-4 font-bold">Kehadiran</th>
+                                <th class="py-3 px-4 font-bold">Status</th>
                                 <th class="py-3 px-4 font-bold text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -227,113 +212,6 @@
                 </div>
             </div>
         </main>
-    </div>
-
-    <!-- ======================== MODAL PESAN & INBOX ANTAR PIC ======================== -->
-    <div id="messageModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
-            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
-                        <i data-lucide="mail" class="w-4 h-4 text-white"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-sm sm:text-base font-extrabold leading-tight">Pesan & Kotak Inbox PIC</h2>
-                        <p class="text-[11px] text-blue-100">Kirim pesan langsung terkait tugas atau subtugas ke PIC lain</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeMessageModal()" class="p-1.5 rounded-lg hover:bg-white/20 text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <!-- Sub-tab Pesan -->
-            <div class="px-5 pt-3 pb-2 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center gap-2">
-                <button type="button" id="msgTab-inbox" onclick="switchMessageTab('inbox')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm transition-all">Kotak Masuk</button>
-                <button type="button" id="msgTab-sent" onclick="switchMessageTab('sent')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:bg-gray-200 transition-all">Terkirim</button>
-                <button type="button" id="msgTab-compose" onclick="switchMessageTab('compose')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:bg-gray-200 transition-all"><i data-lucide="pen-square" class="w-3.5 h-3.5"></i> Tulis Pesan</button>
-            </div>
-            <!-- Konten Tab Pesan -->
-            <div class="p-5 overflow-y-auto custom-scrollbar flex-1 bg-gray-50/60 text-xs">
-                <div id="msgView-inbox" class="space-y-2.5"></div>
-                <div id="msgView-thread" class="hidden space-y-3"></div>
-                <div id="msgView-sent" class="hidden space-y-2.5"></div>
-                <form id="msgView-compose" onsubmit="return handleSendMessage(event)" class="hidden space-y-3.5 bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Kirim Kepada (Cari Nama PIC) *</label>
-                        <div class="relative">
-                            <input id="msgToPicSearch" list="msgPicDatalist" required placeholder="Ketik nama atau jabatan PIC..." class="w-full pl-3 pr-9 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                            <button type="button" onclick="clearMessageInput('msgToPicSearch')" title="Hapus pilihan PIC" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-gray-400 hover:text-rose-600 hover:bg-gray-100">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
-                        <datalist id="msgPicDatalist"></datalist>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Konteks Pekerjaan / Subtugas Terkait (Cari & Autofill, Opsional)</label>
-                        <div class="relative">
-                            <input id="msgTaskContextSearch" list="msgTaskDatalist" placeholder="Ketik nama tugas atau subtugas..." class="w-full pl-3 pr-9 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                            <button type="button" onclick="clearMessageInput('msgTaskContextSearch')" title="Hapus pilihan konteks pekerjaan" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-gray-400 hover:text-rose-600 hover:bg-gray-100">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
-                        <datalist id="msgTaskDatalist"></datalist>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Isi Pesan *</label>
-                        <textarea id="msgBody" rows="4" required placeholder="Tuliskan pesan, arahan, atau pertanyaan terkait pekerjaan tersebut..." class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
-                    </div>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" onclick="switchMessageTab('inbox')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700">Batal</button>
-                        <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
-                            <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim Pesan
-                        </button>
-                    </div>
-                </form>
-            </div>
-            <div class="px-6 py-3 border-t border-gray-200 bg-white flex justify-end">
-                <button type="button" onclick="closeMessageModal()" class="px-5 py-2 rounded-xl text-xs font-bold bg-gray-800 hover:bg-gray-900 text-white">Tutup</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ======================== MODAL PIC ONLINE ======================== -->
-    <div id="onlineModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
-            <div class="px-6 py-4 border-b border-emerald-100 flex items-center justify-between bg-emerald-50">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <div>
-                        <h2 class="text-sm sm:text-base font-extrabold text-emerald-900">PIC Sedang Online</h2>
-                        <p class="text-[11px] text-emerald-700">Status diperbarui otomatis setiap 20 detik</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeOnlineModal()" class="p-1.5 rounded-lg hover:bg-emerald-100 text-emerald-700"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <div id="onlineListBody" class="p-5 overflow-y-auto custom-scrollbar space-y-2.5 bg-gray-50/50 text-xs"></div>
-            <div class="px-6 py-3 border-t border-gray-200 bg-white flex justify-end">
-                <button type="button" onclick="closeOnlineModal()" class="px-5 py-2 rounded-xl text-xs font-bold bg-gray-800 hover:bg-gray-900 text-white">Tutup</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ======================== MODAL NOTIFIKASI ======================== -->
-    <div id="notificationModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
-            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gradient-to-r from-orange-600 to-orange-500 text-white">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
-                        <i data-lucide="bell-ring" class="w-4 h-4 text-white"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-sm sm:text-base font-extrabold leading-tight">Pusat Notifikasi Jadwal & Progres</h2>
-                        <p id="notifSubtitle" class="text-[11px] text-orange-100">Tugas & subtugas mulai, mendekati deadline (H-3), dan selesai.</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeNotificationModal()" class="p-1.5 rounded-lg hover:bg-white/20 text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <div id="notificationBody" class="p-5 overflow-y-auto custom-scrollbar space-y-4 bg-gray-50/60 text-xs"></div>
-            <div class="px-6 py-3 border-t border-gray-200 bg-white flex justify-end">
-                <button type="button" onclick="closeNotificationModal()" class="px-5 py-2 rounded-xl text-xs font-bold bg-gray-800 hover:bg-gray-900 text-white">Tutup</button>
-            </div>
-        </div>
     </div>
 
     <!-- ======================== MODAL TAMBAH / EDIT TUGAS ======================== -->
@@ -446,7 +324,7 @@
                                 <i data-lucide="list-checks" class="w-4 h-4 text-orange-600"></i>
                                 Daftar Subtugas
                             </h3>
-                            <p class="text-[11px] text-gray-500">Jika tanggal mulai/selesai subtugas dikosongkan, otomatis mengikuti tanggal tugas induknya.</p>
+                            <p class="text-[11px] text-gray-500">Tambahkan rincian subtugas lengkap dengan deskripsi, PIC, status progres, laporan hasil, dan file kelengkapan.</p>
                         </div>
                         <button type="button" id="btnAddSubtask" onclick="addSubtaskRow()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-sm transition-colors">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Subtugas
@@ -561,6 +439,26 @@
     <!-- Toast Notification -->
     <div id="toast" class="hidden fixed bottom-5 right-5 z-[60] bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl"></div>
 
+    <!-- ======================== MODAL POPUP NOTIFIKASI REALTIME ======================== -->
+    <div id="realtimeAlertModal" class="hidden fixed inset-0 z-[75] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-gradient-to-r from-orange-600 to-orange-500 text-white flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                    <i data-lucide="bell-ring" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h3 id="realtimeAlertTitle" class="text-sm font-extrabold leading-tight">Pembaruan Tugas</h3>
+                    <p class="text-[11px] text-orange-100">Notifikasi realtime terkait tugas Anda</p>
+                </div>
+            </div>
+            <div id="realtimeAlertList" class="p-4 max-h-72 overflow-y-auto custom-scrollbar space-y-2 text-xs"></div>
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" onclick="closeRealtimeAlertModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-700">OK</button>
+                <button type="button" id="btnRealtimeViewTask" onclick="handleRealtimeViewTask()" class="hidden px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white">Lihat Tugas</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ======================== MODAL DETAIL LAPORAN (READ-ONLY VIEWER) ======================== -->
     <div id="taskDetailModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
@@ -619,7 +517,7 @@
         </div>
     </div>
 
-    <!-- Modal Konfirmasi Hapus -->
+    <!-- Modal Konfirmasi Hapus (Pengganti confirm() agar tidak diblokir browser/iframe) -->
     <div id="confirmDeleteModal" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
             <div class="p-6 text-center space-y-3">
@@ -636,43 +534,12 @@
         </div>
     </div>
 
-    <!-- Modal Popup Notifikasi Realtime (OK / Lihat Tugas) -->
-    <div id="realtimeAlertModal" class="hidden fixed inset-0 z-[75] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
-            <div class="px-6 py-4 bg-gradient-to-r from-orange-600 to-orange-500 text-white flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                    <i data-lucide="bell-ring" class="w-5 h-5 text-white"></i>
-                </div>
-                <div>
-                    <h3 id="rtAlertTitle" class="text-sm sm:text-base font-extrabold leading-tight">Pembaruan Tugas</h3>
-                    <p class="text-[11px] text-orange-100">Notifikasi realtime terkait tugas Anda</p>
-                </div>
-            </div>
-            <div id="rtAlertBody" class="p-5 space-y-2 text-xs text-gray-700 max-h-[50vh] overflow-y-auto custom-scrollbar"></div>
-            <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end gap-2">
-                <button type="button" onclick="closeRealtimeAlertModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gray-200 hover:bg-gray-300 text-gray-800">OK</button>
-                <button type="button" id="btnRtAlertViewTask" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white">
-                    <i data-lucide="eye" class="w-3.5 h-3.5"></i> Lihat Tugas
-                </button>
-            </div>
-        </div>
-    </div>
-
     <script>
         const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzNlXL_bjKuYK96vzcG50BWCaJtM8is5oPhdPARhuOSs1ZgGPLtohgrkWirlfJViQYtvw/exec';
         const STORAGE_KEY = 'komdigi_jatimers_workplan_v2';
         const SESSION_KEY = 'komdigi_jatimers_session';
         const CLOUD_URL_KEY = 'komdigi_jatimers_cloud_url';
-        const NOTIF_READ_KEY = 'komdigi_jatimers_notif_read';
-        const SHOWN_POPUP_KEY = 'komdigi_jatimers_shown_popups';
         const HASH_PREFIX = 'sha256:';
-        const DEADLINE_WARN_DAYS = 3;
-        const REALTIME_POLL_MS = 20000;
-        const ONLINE_THRESHOLD_MS = 2 * 60 * 1000; // dianggap online jika aktif < 2 menit
-        const ACTIVITY_LOG_KEY = 'komdigi_jatimers_activity_log';
-        let activityLog = [];
-        let realtimePollTimer = null;
-        let lastLocalSaveAt = 0;
 
         const defaultPics = [
             { id: 'PIC_SA', name: 'Super Admin', role: 'Super Administrator', username: 'superadmin', password: '123456', level: 'superadmin', active: true },
@@ -728,539 +595,46 @@
             }
         ];
 
-        let state = { title: 'KOMDIGI JATIMers WORKPLAN', pics: [...defaultPics], tasks: [...defaultTasks], messages: [] };
+        let state = { title: 'KOMDIGI JATIMers WORKPLAN', pics: [...defaultPics], tasks: [...defaultTasks] };
         let currentUser = null;
         let currentRabDraft = { name: '', data: '' };
         let currentResultDraft = { name: '', data: '' };
         let currentSubtasksDraft = [];
         let currentModalStrictPicOnly = false;
+        let activityLog = [];
+        let realtimePollTimer = null;
+        let lastLocalSaveAt = 0;
+        let pendingRealtimeTaskId = null;
+        const POPUP_SEEN_KEY_PREFIX = 'komdigi_jatimers_popup_seen_';
+        const ACTIVITY_LOG_KEY = 'komdigi_jatimers_activity_log_v1';
 
-        // ======================== PESAN & KOTAK INBOX ANTAR PIC ========================
-        let currentOpenThreadId = null;
-
-        function getUnreadMessagesCount() {
-            if (!currentUser || !Array.isArray(state.messages)) return 0;
-            return state.messages.filter(m => m.toId === currentUser.id && !m.read).length;
+        function getPopupSeenStorageKey() {
+            const uid = (currentUser && currentUser.id) ? currentUser.id : 'guest';
+            return POPUP_SEEN_KEY_PREFIX + uid;
         }
 
-        function getMessageThreadId(m) {
-            if (!m) return '';
-            if (m.threadId) return m.threadId;
-            return 'THR_' + (m.id || Date.now());
-        }
-
-        function updateMessageBadge() {
-            const badge = document.getElementById('msgUnreadBadge');
-            if (!badge || !currentUser) return;
-            const unread = getUnreadMessagesCount();
-            if (unread > 0) {
-                badge.textContent = unread > 99 ? '99+' : String(unread);
-                badge.title = `${unread} pesan baru belum terbaca`;
-                badge.classList.remove('hidden');
-            } else {
-                badge.classList.add('hidden');
-            }
-        }
-
-        function clearMessageInput(inputId) {
-            const el = document.getElementById(inputId);
-            if (!el) return;
-            el.value = '';
-            el.focus();
-        }
-
-        function populateMessageFormOptions(preselectToId = '', preselectContext = '') {
-            const picList = document.getElementById('msgPicDatalist');
-            const picInput = document.getElementById('msgToPicSearch');
-            const taskList = document.getElementById('msgTaskDatalist');
-            const taskInput = document.getElementById('msgTaskContextSearch');
-
-            const others = state.pics.filter(p => p.active !== false && (!currentUser || p.id !== currentUser.id));
-            if (picList) {
-                picList.innerHTML = others.map(p => `<option value="${p.name} (${p.role}) [${p.id}]"></option>`).join('');
-            }
-            if (picInput) {
-                if (preselectToId) {
-                    const found = others.find(p => p.id === preselectToId);
-                    picInput.value = found ? `${found.name} (${found.role}) [${found.id}]` : '';
-                } else {
-                    picInput.value = '';
-                }
-            }
-
-            const officerOnly = isOfficer() && !canManageSystem();
-            const ctxItems = [];
-            state.tasks.forEach(t => {
-                const isMainOwner = currentUser && t.picId === currentUser.id;
-                if (!officerOnly || isMainOwner) {
-                    ctxItems.push({ key: `T:${t.id}`, label: `[Tugas] ${t.name} [T:${t.id}]` });
-                }
-                if (Array.isArray(t.subtasks)) {
-                    t.subtasks.forEach(st => {
-                        const subPicId = st.picId || t.picId;
-                        const isSubOwner = currentUser && subPicId === currentUser.id;
-                        if (!officerOnly || isSubOwner) {
-                            const sk = `S:${t.id}:${st.id || ''}`;
-                            ctxItems.push({ key: sk, label: `[Subtugas] ${st.name || 'Subtugas'} (${t.name}) [${sk}]` });
-                        }
-                    });
-                }
-            });
-            if (taskList) {
-                taskList.innerHTML = ctxItems.map(it => `<option value="${it.label.replace(/"/g, '&quot;')}"></option>`).join('');
-            }
-            if (taskInput) {
-                if (preselectContext) {
-                    const foundCtx = ctxItems.find(it => it.key === preselectContext);
-                    taskInput.value = foundCtx ? foundCtx.label : '';
-                } else {
-                    taskInput.value = '';
-                }
-            }
-        }
-
-        function resolvePicIdFromSearch(val) {
-            const text = String(val || '').trim();
-            if (!text) return '';
-            const m = text.match(/\[([^\]]+)\]$/);
-            if (m && state.pics.some(p => p.id === m[1])) return m[1];
-            const lower = text.toLowerCase();
-            const exact = state.pics.find(p => p.name.toLowerCase() === lower || `${p.name} (${p.role})`.toLowerCase() === lower);
-            return exact ? exact.id : '';
-        }
-
-        function resolveContextFromSearch(val) {
-            const text = String(val || '').trim();
-            if (!text) return { key: '', taskId: '', label: '' };
-            const m = text.match(/\[(T:[^\]]+|S:[^\]]+)\]$/);
-            if (m) {
-                const ctxKey = m[1];
-                if (ctxKey.startsWith('T:')) {
-                    const taskId = ctxKey.slice(2);
-                    const t = state.tasks.find(x => x.id === taskId);
-                    return { key: ctxKey, taskId, label: t ? `Tugas: ${t.name}` : text };
-                }
-                const parts = ctxKey.split(':');
-                const taskId = parts[1] || '';
-                const subId = parts[2] || '';
-                const t = state.tasks.find(x => x.id === taskId);
-                const st = t && Array.isArray(t.subtasks) ? t.subtasks.find(s => s.id === subId) : null;
-                return { key: ctxKey, taskId, label: st ? `Subtugas: ${st.name} (${t.name})` : (t ? `Tugas: ${t.name}` : text) };
-            }
-            const lower = text.toLowerCase();
-            const tMatch = state.tasks.find(t => (t.name || '').toLowerCase() === lower || (t.name || '').toLowerCase().includes(lower));
-            if (tMatch) return { key: `T:${tMatch.id}`, taskId: tMatch.id, label: `Tugas: ${tMatch.name}` };
-            return { key: '', taskId: '', label: text };
-        }
-
-        function openMessageModal(tab = 'inbox', preselectToId = '', preselectContext = '') {
-            if (!currentUser) return;
-            currentOpenThreadId = null;
-            populateMessageFormOptions(preselectToId, preselectContext);
-            switchMessageTab(tab);
-            document.getElementById('messageModal').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function closeMessageModal() {
-            const m = document.getElementById('messageModal');
-            if (m) m.classList.add('hidden');
-            currentOpenThreadId = null;
-        }
-
-        function switchMessageTab(tab) {
-            ['inbox', 'thread', 'sent', 'compose'].forEach(t => {
-                const view = document.getElementById('msgView-' + t);
-                if (view) view.classList.toggle('hidden', t !== tab);
-            });
-            ['inbox', 'sent', 'compose'].forEach(t => {
-                const btn = document.getElementById('msgTab-' + t);
-                if (btn) {
-                    const active = (t === tab) || (tab === 'thread' && t === 'inbox');
-                    btn.className = active
-                        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm transition-all inline-flex items-center gap-1'
-                        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:bg-gray-200 transition-all inline-flex items-center gap-1';
-                }
-            });
-            if (tab === 'inbox') renderMessageInbox();
-            if (tab === 'sent') renderMessageSent();
-            if (tab === 'thread' && currentOpenThreadId) renderMessageThread(currentOpenThreadId);
-            lucide.createIcons();
-        }
-
-        function formatMsgTime(iso) {
-            if (!iso) return '-';
+        function loadSeenPopupKeys() {
             try {
-                return new Date(iso).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-            } catch (e) { return iso; }
-        }
-
-        function renderMessageInbox() {
-            const el = document.getElementById('msgView-inbox');
-            if (!el || !currentUser) return;
-            const allMsgs = (Array.isArray(state.messages) ? state.messages : [])
-                .filter(m => m.toId === currentUser.id || m.fromId === currentUser.id);
-
-            // Kelompokkan berdasarkan threadId seperti Gmail (1 judul di Inbox)
-            const threadMap = {};
-            allMsgs.forEach(m => {
-                const tid = getMessageThreadId(m);
-                if (!threadMap[tid]) threadMap[tid] = [];
-                threadMap[tid].push(m);
-            });
-
-            const threads = Object.keys(threadMap)
-                .map(tid => {
-                    const items = threadMap[tid].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-                    const latest = items[items.length - 1];
-                    const first = items[0];
-                    const unreadCount = items.filter(x => x.toId === currentUser.id && !x.read).length;
-                    const partnerId = latest.fromId === currentUser.id ? latest.toId : latest.fromId;
-                    const hasIncoming = items.some(x => x.toId === currentUser.id);
-                    return { tid, items, latest, first, unreadCount, partnerId, hasIncoming };
-                })
-                .filter(th => th.hasIncoming || th.items.length > 1)
-                .sort((a, b) => new Date(b.latest.createdAt) - new Date(a.latest.createdAt));
-
-            el.innerHTML = threads.length ? threads.map(th => {
-                const title = th.first.contextLabel || `Percakapan dengan ${getPicName(th.partnerId)}`;
-                return `
-                    <button type="button" onclick="openMessageThread('${th.tid}')" class="w-full text-left bg-white p-3.5 rounded-xl border ${th.unreadCount > 0 ? 'border-blue-300 bg-blue-50/40' : 'border-gray-200 hover:bg-gray-50'} shadow-sm space-y-1 transition-colors">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-1.5 min-w-0">
-                                ${th.unreadCount > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold uppercase">${th.unreadCount} BARU</span>` : ''}
-                                <span class="font-extrabold text-gray-900 truncate">${title}</span>
-                                <span class="text-[10px] font-bold text-gray-400">(${th.items.length})</span>
-                            </div>
-                            <span class="text-[10px] text-gray-400 whitespace-nowrap">${formatMsgTime(th.latest.createdAt)}</span>
-                        </div>
-                        <div class="text-[11px] font-semibold text-gray-600">${getPicName(th.partnerId)}</div>
-                        <p class="text-xs text-gray-500 truncate">${th.latest.fromId === currentUser.id ? 'Anda: ' : ''}${th.latest.body}</p>
-                    </button>
-                `;
-            }).join('') : '<div class="bg-white p-8 rounded-xl border border-dashed border-gray-300 text-center text-gray-400">Kotak masuk Anda masih kosong.</div>';
-            lucide.createIcons();
-        }
-
-        function openMessageThread(threadId) {
-            currentOpenThreadId = threadId;
-            switchMessageTab('thread');
-        }
-
-        function renderMessageThread(threadId) {
-            const el = document.getElementById('msgView-thread');
-            if (!el || !currentUser) return;
-            const items = (Array.isArray(state.messages) ? state.messages : [])
-                .filter(m => getMessageThreadId(m) === threadId)
-                .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-
-            if (!items.length) {
-                switchMessageTab('inbox');
-                return;
-            }
-
-            let markedRead = false;
-            items.forEach(m => {
-                if (m.toId === currentUser.id && !m.read) {
-                    m.read = true;
-                    markedRead = true;
-                }
-            });
-            if (markedRead) {
-                saveData();
-                updateMessageBadge();
-            }
-
-            const first = items[0];
-            const latest = items[items.length - 1];
-            const partnerId = latest.fromId === currentUser.id ? latest.toId : latest.fromId;
-            const title = first.contextLabel || `Percakapan dengan ${getPicName(partnerId)}`;
-
-            el.innerHTML = `
-                <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-200">
-                    <button type="button" onclick="switchMessageTab('inbox')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-gray-300 text-gray-700 text-[11px] font-bold hover:bg-gray-100">
-                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Kembali ke Inbox
-                    </button>
-                    ${first.taskId ? `
-                    <button type="button" onclick="closeMessageModal(); openTaskDetailModal('${first.taskId}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-bold hover:bg-orange-100">
-                        <i data-lucide="link" class="w-3 h-3"></i> Buka Detail Tugas
-                    </button>` : ''}
-                </div>
-                <div class="text-sm font-extrabold text-gray-900">${title}</div>
-                <div class="space-y-2">
-                    ${items.map(m => {
-                        const isMine = m.fromId === currentUser.id;
-                        return `
-                            <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
-                                <div class="max-w-[85%] p-3 rounded-2xl border shadow-sm ${isMine ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'}">
-                                    <div class="flex items-center justify-between gap-3 text-[10px] mb-1 ${isMine ? 'text-blue-100' : 'text-gray-400'}">
-                                        <span class="font-bold">${isMine ? 'Anda' : getPicName(m.fromId)}</span>
-                                        <span>${formatMsgTime(m.createdAt)}</span>
-                                    </div>
-                                    <p class="text-xs whitespace-pre-line">${m.body}</p>
-                                </div>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-                <form onsubmit="return handleSendThreadReply(event, '${threadId}', '${partnerId}', '${first.taskId || ''}', '${(first.contextKey || '').replace(/'/g, '')}', '${(first.contextLabel || '').replace(/'/g, '')}')" class="bg-white p-3 rounded-2xl border border-gray-200 shadow-sm space-y-2 mt-2">
-                    <textarea id="threadReplyBody" rows="2" required placeholder="Tulis balasan percakapan..." class="w-full px-3 py-2 text-xs rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
-                    <div class="flex justify-end">
-                        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white">
-                            <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim Balasan
-                        </button>
-                    </div>
-                </form>
-            `;
-            lucide.createIcons();
-        }
-
-        function handleSendThreadReply(e, threadId, toId, taskId, contextKey, contextLabel) {
-            if (e && typeof e.preventDefault === 'function') e.preventDefault();
-            if (!currentUser) return false;
-            const bodyEl = document.getElementById('threadReplyBody');
-            const bodyText = (bodyEl ? bodyEl.value : '').trim();
-            if (!bodyText || !toId) return false;
-
-            if (!Array.isArray(state.messages)) state.messages = [];
-            state.messages.push({
-                id: 'MSG_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-                threadId,
-                fromId: currentUser.id,
-                toId,
-                taskId,
-                contextKey,
-                contextLabel,
-                body: bodyText,
-                createdAt: new Date().toISOString(),
-                read: false
-            });
-            saveData();
-            if (bodyEl) bodyEl.value = '';
-            showToast(`Balasan terkirim ke ${getPicName(toId)}.`);
-            renderMessageThread(threadId);
-            return false;
-        }
-
-        function renderMessageSent() {
-            const el = document.getElementById('msgView-sent');
-            if (!el || !currentUser) return;
-            const msgs = (Array.isArray(state.messages) ? state.messages : [])
-                .filter(m => m.fromId === currentUser.id)
-                .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-            el.innerHTML = msgs.length ? msgs.map(m => `
-                <button type="button" onclick="openMessageThread('${getMessageThreadId(m)}')" class="w-full text-left bg-white p-3.5 rounded-xl border border-gray-200 hover:bg-gray-50 shadow-sm space-y-1.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="font-bold text-gray-900">Kepada: ${getPicName(m.toId)}</span>
-                        <div class="flex items-center gap-2">
-                            <span class="text-[10px] font-semibold ${m.read ? 'text-emerald-600' : 'text-gray-400'}">${m.read ? 'Sudah dibaca' : 'Belum dibaca'}</span>
-                            <span class="text-[10px] text-gray-400">${formatMsgTime(m.createdAt)}</span>
-                        </div>
-                    </div>
-                    ${m.contextLabel ? `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 text-[10px] font-semibold">${m.contextLabel}</div>` : ''}
-                    <p class="text-xs text-gray-700 truncate">${m.body}</p>
-                </button>
-            `).join('') : '<div class="bg-white p-8 rounded-xl border border-dashed border-gray-300 text-center text-gray-400">Belum ada pesan terkirim.</div>';
-        }
-
-        function replyToMessage(toId, contextKey) {
-            populateMessageFormOptions(toId, contextKey);
-            const bodyEl = document.getElementById('msgBody');
-            if (bodyEl) bodyEl.value = '';
-            switchMessageTab('compose');
-        }
-
-        function handleSendMessage(e) {
-            if (e && typeof e.preventDefault === 'function') e.preventDefault();
-            if (!currentUser) return false;
-            const toId = resolvePicIdFromSearch(document.getElementById('msgToPicSearch').value);
-            if (!toId) {
-                showToast('Pilih PIC penerima dari daftar pencarian.');
-                return false;
-            }
-            const ctx = resolveContextFromSearch(document.getElementById('msgTaskContextSearch').value);
-            const bodyText = (document.getElementById('msgBody').value || '').trim();
-            if (!bodyText) return false;
-
-            const threadId = 'THR_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-            if (!Array.isArray(state.messages)) state.messages = [];
-            state.messages.unshift({
-                id: 'MSG_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-                threadId,
-                fromId: currentUser.id,
-                toId,
-                taskId: ctx.taskId,
-                contextKey: ctx.key,
-                contextLabel: ctx.label,
-                body: bodyText,
-                createdAt: new Date().toISOString(),
-                read: false
-            });
-            saveData();
-            document.getElementById('msgBody').value = '';
-            showToast(`Pesan terkirim ke ${getPicName(toId)}.`);
-            openMessageThread(threadId);
-            return false;
-        }
-
-        // ======================== STATUS PIC ONLINE (PRESENCE) ========================
-        function isPicOnline(p) {
-            if (!p || p.active === false) return false;
-            if (currentUser && p.id === currentUser.id) return true;
-            if (!p.lastSeen) return false;
-            const last = new Date(p.lastSeen).getTime();
-            if (isNaN(last)) return false;
-            return (Date.now() - last) <= ONLINE_THRESHOLD_MS;
-        }
-
-        function formatLastSeen(iso) {
-            if (!iso) return 'Offline';
-            const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-            if (diffSec < 60) return 'Baru saja';
-            const diffMin = Math.floor(diffSec / 60);
-            if (diffMin < 60) return `${diffMin} mnt lalu`;
-            const diffHr = Math.floor(diffMin / 60);
-            if (diffHr < 24) return `${diffHr} jam lalu`;
-            return new Date(iso).toLocaleDateString('id-ID');
-        }
-
-        function getOnlinePics() {
-            return state.pics.filter(p => isPicOnline(p));
-        }
-
-        function markCurrentUserOnline(pushCloud = false) {
-            if (!currentUser) return;
-            const nowIso = new Date().toISOString();
-            const idx = state.pics.findIndex(p => p.id === currentUser.id);
-            if (idx >= 0) {
-                state.pics[idx].lastSeen = nowIso;
-                currentUser.lastSeen = nowIso;
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-                if (pushCloud) syncToCloud(true);
+                const raw = localStorage.getItem(getPopupSeenStorageKey());
+                const arr = raw ? JSON.parse(raw) : [];
+                return new Set(Array.isArray(arr) ? arr : []);
+            } catch (e) {
+                return new Set();
             }
         }
 
-        function updateOnlineHeaderBadge() {
-            const el = document.getElementById('onlineCountText');
-            if (!el) return;
-            const onlineCount = getOnlinePics().length;
-            el.textContent = `${onlineCount} Online`;
+        function saveSeenPopupKeys(setObj) {
+            try {
+                const arr = Array.from(setObj).slice(-500);
+                localStorage.setItem(getPopupSeenStorageKey(), JSON.stringify(arr));
+            } catch (e) {}
         }
 
-        function openOnlineModal() {
-            const body = document.getElementById('onlineListBody');
-            if (!body) return;
-            const onlinePics = getOnlinePics();
-            const offlinePics = state.pics.filter(p => p.active !== false && !isPicOnline(p));
-
-            const renderItem = (p, online) => `
-                <div class="bg-white border ${online ? 'border-emerald-200' : 'border-gray-200'} rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="w-2.5 h-2.5 rounded-full ${online ? 'bg-emerald-500 animate-pulse' : 'bg-gray-300'} shrink-0"></span>
-                        <div class="min-w-0">
-                            <div class="font-bold text-gray-900 truncate">${p.name} ${currentUser && p.id === currentUser.id ? '<span class="text-[10px] font-semibold text-orange-600">(Anda)</span>' : ''}</div>
-                            <div class="text-[11px] text-gray-500 truncate">${p.role} • <span class="uppercase font-semibold">${p.level}</span></div>
-                        </div>
-                    </div>
-                    <span class="text-[10px] font-bold whitespace-nowrap px-2 py-0.5 rounded-full ${online ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}">
-                        ${online ? 'Online' : formatLastSeen(p.lastSeen)}
-                    </span>
-                </div>
-            `;
-
-            body.innerHTML = `
-                <div class="space-y-2">
-                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Sedang Online (${onlinePics.length})</div>
-                    ${onlinePics.length ? onlinePics.map(p => renderItem(p, true)).join('') : '<p class="text-xs text-gray-400">Belum ada PIC online.</p>'}
-                </div>
-                ${offlinePics.length ? `
-                <div class="space-y-2 pt-3 border-t border-gray-200">
-                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">Offline (${offlinePics.length})</div>
-                    ${offlinePics.map(p => renderItem(p, false)).join('')}
-                </div>` : ''}
-            `;
-            document.getElementById('onlineModal').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function closeOnlineModal() {
-            const m = document.getElementById('onlineModal');
-            if (m) m.classList.add('hidden');
-        }
-
-        // ======================== HELPER TANGGAL, OTOMATISASI STATUS & DEADLINE ========================
-        function getTodayStr() {
-            const d = new Date();
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
-        }
-
-        function diffDaysFromToday(dateStr) {
-            if (!dateStr) return null;
-            const today = new Date(getTodayStr() + 'T00:00:00');
-            const target = new Date(dateStr + 'T00:00:00');
-            if (isNaN(target.getTime())) return null;
-            return Math.round((target.getTime() - today.getTime()) / 86400000);
-        }
-
-        function getEffectiveSubtaskDates(st, parentTask) {
-            return {
-                start: (st && st.start) ? st.start : (parentTask ? parentTask.start || '' : ''),
-                end: (st && st.end) ? st.end : (parentTask ? parentTask.end || '' : '')
-            };
-        }
-
-        function applyAutoStatusTransitions() {
-            const today = getTodayStr();
-            let changed = false;
-            state.tasks.forEach(t => {
-                if ((t.status === 'Belum Mulai' || !t.status) && t.start && today >= t.start) {
-                    t.status = 'Berjalan';
-                    changed = true;
-                }
-                if (Array.isArray(t.subtasks)) {
-                    t.subtasks.forEach(st => {
-                        const eff = getEffectiveSubtaskDates(st, t);
-                        const currentStStatus = st.status || (st.done ? 'Selesai' : 'Belum Mulai');
-                        if (currentStStatus === 'Belum Mulai' && eff.start && today >= eff.start) {
-                            st.status = 'Berjalan';
-                            st.done = false;
-                            changed = true;
-                        }
-                    });
-                }
-            });
-            if (changed) {
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (ex) {}
-            }
-            return changed;
-        }
-
-        function getDeadlineWarningBadge(endDate, status) {
-            if (!endDate || status === 'Selesai') return '';
-            const diff = diffDaysFromToday(endDate);
-            if (diff === null) return '';
-            if (diff < 0) {
-                return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold mt-1">⚠ Terlewat ${Math.abs(diff)} hr</span>`;
-            }
-            if (diff === 0) {
-                return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold mt-1">⚠ Deadline Hari Ini</span>`;
-            }
-            if (diff <= DEADLINE_WARN_DAYS) {
-                return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold mt-1">⏰ H-${diff} Deadline</span>`;
-            }
-            return '';
-        }
-
-        // ======================== PUSAT NOTIFIKASI (OFFICER: HANYA TUGASNYA SAJA) ========================
         function loadActivityLog() {
             try {
                 const raw = localStorage.getItem(ACTIVITY_LOG_KEY);
-                activityLog = raw ? JSON.parse(raw) : [];
-                if (!Array.isArray(activityLog)) activityLog = [];
+                const parsed = raw ? JSON.parse(raw) : [];
+                activityLog = Array.isArray(parsed) ? parsed : [];
             } catch (e) {
                 activityLog = [];
             }
@@ -1268,243 +642,81 @@
 
         function saveActivityLog() {
             try {
-                localStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify(activityLog.slice(0, 80)));
+                localStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify(activityLog.slice(-150)));
             } catch (e) {}
         }
 
-        function buildTaskSnapshots(tasks) {
-            const snap = {};
-            (Array.isArray(tasks) ? tasks : []).forEach(t => {
-                snap['T:' + t.id] = {
-                    type: 'Tugas',
-                    taskId: t.id,
-                    picId: t.picId || '',
-                    name: t.name || 'Tugas',
-                    status: t.status || 'Belum Mulai',
-                    progress: Number(t.progress) || 0,
-                    report: t.report || '',
-                    start: t.start || '',
-                    end: t.end || '',
-                    sig: [t.name, t.status, t.progress, t.report, t.start, t.end, t.resultFileName, t.rabFileName].join('|')
-                };
-                if (Array.isArray(t.subtasks)) {
-                    t.subtasks.forEach(st => {
-                        const sid = st.id || (t.id + '_' + (st.name || ''));
-                        const stStatus = st.status || (st.done ? 'Selesai' : 'Belum Mulai');
-                        snap['S:' + t.id + ':' + sid] = {
-                            type: 'Subtugas',
-                            taskId: t.id,
-                            parentName: t.name || '',
-                            picId: st.picId || t.picId || '',
-                            name: st.name || 'Subtugas',
-                            status: stStatus,
-                            report: st.report || '',
-                            start: st.start || t.start || '',
-                            end: st.end || t.end || '',
-                            sig: [st.name, stStatus, st.report, st.start, st.end, st.fileName, st.picId].join('|')
-                        };
-                    });
-                }
-            });
-            return snap;
+        function recordActivityLog(entry) {
+            const item = {
+                id: 'ACT_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+                type: entry.type || 'task',
+                action: entry.action || 'update',
+                taskId: entry.taskId || '',
+                title: entry.title || '',
+                picId: entry.picId || '',
+                actorId: entry.actorId || (currentUser ? currentUser.id : ''),
+                actorName: entry.actorName || (currentUser ? currentUser.name : ''),
+                sig: entry.sig || '',
+                createdAt: entry.createdAt || new Date().toISOString()
+            };
+            activityLog.push(item);
+            saveActivityLog();
+            return item;
         }
 
-        function detectAndRecordRealtimeUpdates(prevTasks, nextTasks, notifyPopup = true) {
-            if (!Array.isArray(prevTasks) || !Array.isArray(nextTasks)) return 0;
-            const prevSnap = buildTaskSnapshots(prevTasks);
-            const nextSnap = buildTaskSnapshots(nextTasks);
-            const nowStr = new Date().toISOString();
-            const officerOnly = isOfficer() && !canManageSystem();
-            let relevantNewCount = 0;
-            const popupItems = [];
-
-            Object.keys(nextSnap).forEach(key => {
-                const cur = nextSnap[key];
-                const old = prevSnap[key];
-                const isRelevant = !officerOnly || (currentUser && cur.picId === currentUser.id);
-                if (!old) {
-                    const entry = {
-                        id: 'ACT_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
-                        category: 'activity',
-                        type: cur.type,
-                        taskId: cur.taskId,
-                        picId: cur.picId,
-                        pic: getPicName(cur.picId),
-                        title: cur.type === 'Subtugas' && cur.parentName ? `${cur.name} (${cur.parentName})` : cur.name,
-                        action: cur.type === 'Subtugas' ? 'Subtugas Baru' : 'Tugas Baru',
-                        sig: cur.sig,
-                        date: nowStr
-                    };
-                    activityLog.unshift(entry);
-                    if (isRelevant && notifyPopup) {
-                        relevantNewCount++;
-                        popupItems.push(entry);
-                    }
-                } else if (old.sig !== cur.sig) {
-                    const entry = {
-                        id: 'ACT_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
-                        category: 'activity',
-                        type: cur.type,
-                        taskId: cur.taskId,
-                        picId: cur.picId,
-                        pic: getPicName(cur.picId),
-                        title: cur.type === 'Subtugas' && cur.parentName ? `${cur.name} (${cur.parentName})` : cur.name,
-                        action: `Diperbarui (${cur.status}${cur.type === 'Tugas' ? ' • ' + cur.progress + '%' : ''})`,
-                        sig: cur.sig,
-                        date: nowStr
-                    };
-                    activityLog.unshift(entry);
-                    if (isRelevant && notifyPopup) {
-                        relevantNewCount++;
-                        popupItems.push(entry);
-                    }
-                }
-            });
-
-            // Deteksi tugas atau subtugas yang dihapus
-            Object.keys(prevSnap).forEach(key => {
-                if (!nextSnap[key]) {
-                    const old = prevSnap[key];
-                    const isRelevant = !officerOnly || (currentUser && old.picId === currentUser.id);
-                    const entry = {
-                        id: 'ACT_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
-                        category: 'activity',
-                        type: old.type,
-                        taskId: old.type === 'Subtugas' ? old.taskId : '',
-                        picId: old.picId,
-                        pic: getPicName(old.picId),
-                        title: old.type === 'Subtugas' && old.parentName ? `${old.name} (${old.parentName})` : old.name,
-                        action: old.type === 'Subtugas' ? 'Subtugas Dihapus' : 'Tugas Dihapus',
-                        sig: 'DEL|' + old.sig,
-                        date: nowStr
-                    };
-                    activityLog.unshift(entry);
-                    if (isRelevant && notifyPopup) {
-                        relevantNewCount++;
-                        popupItems.push(entry);
-                    }
-                }
-            });
-
-            if (activityLog.length > 80) activityLog = activityLog.slice(0, 80);
-            if (relevantNewCount > 0 || Object.keys(nextSnap).length !== Object.keys(prevSnap).length) {
-                saveActivityLog();
-            }
-            // Jika aksi dilakukan oleh user sendiri (notifyPopup === false),
-            // tetap tandai ke shownPopupKeys agar tidak muncul popup di polling berikutnya.
-            if (!notifyPopup && currentUser && activityLog.length > 0) {
-                const shown = getShownPopupKeys();
-                const getPopupKey = (it) => `ACT|${it.type}|${it.taskId}|${it.action}|${it.sig || it.title}`;
-                activityLog.slice(0, 10).forEach(it => shown.add(getPopupKey(it)));
-                saveShownPopupKeys(shown);
-            }
-            if (notifyPopup && popupItems.length > 0 && currentUser) {
-                const shown = getShownPopupKeys();
-                const getPopupKey = (it) => `ACT|${it.type}|${it.taskId}|${it.action}|${it.sig || it.title}`;
-                const unseen = popupItems.filter(it => !shown.has(getPopupKey(it)));
-                if (unseen.length > 0) {
-                    unseen.forEach(it => shown.add(getPopupKey(it)));
-                    saveShownPopupKeys(shown);
-                    openRealtimeAlertModal(unseen);
-                }
-            }
-            return relevantNewCount;
+        function buildTaskSignature(t) {
+            if (!t) return '';
+            const subs = Array.isArray(t.subtasks)
+                ? t.subtasks.map(s => `${s.id || ''}:${s.name || ''}:${s.picId || ''}:${s.status || ''}:${s.done ? 1 : 0}`).join('|')
+                : '';
+            return `${t.name || ''}|${t.picId || ''}|${t.status || ''}|${t.progress || 0}|${t.start || ''}|${t.end || ''}|${subs}`;
         }
 
-        function getShownPopupKeys() {
-            if (!currentUser) return new Set();
-            try {
-                const raw = localStorage.getItem(SHOWN_POPUP_KEY + '_' + currentUser.id);
-                return new Set(raw ? JSON.parse(raw) : []);
-            } catch (e) {
-                return new Set();
-            }
+        function isTaskRelatedToCurrentUser(task) {
+            if (!currentUser || !task) return false;
+            if (task.picId === currentUser.id) return true;
+            if (Array.isArray(task.subtasks) && task.subtasks.some(s => s.picId === currentUser.id)) return true;
+            return false;
         }
 
-        function saveShownPopupKeys(keySet) {
-            if (!currentUser) return;
-            try {
-                localStorage.setItem(SHOWN_POPUP_KEY + '_' + currentUser.id, JSON.stringify(Array.from(keySet)));
-            } catch (e) {}
+        function markOwnActionAsSeen(items) {
+            if (!currentUser || !Array.isArray(items) || !items.length) return;
+            const seen = loadSeenPopupKeys();
+            items.forEach(it => {
+                const key = `ACT|${it.type || 'task'}|${it.taskId || ''}|${it.action || 'update'}|${it.sig || it.id || ''}`;
+                seen.add(key);
+            });
+            saveSeenPopupKeys(seen);
         }
 
         function openRealtimeAlertModal(items) {
+            if (!Array.isArray(items) || !items.length) return;
             const modal = document.getElementById('realtimeAlertModal');
-            const titleEl = document.getElementById('rtAlertTitle');
-            const bodyEl = document.getElementById('rtAlertBody');
-            const viewBtn = document.getElementById('btnRtAlertViewTask');
-            if (!modal || !titleEl || !bodyEl || !viewBtn) return;
+            const listEl = document.getElementById('realtimeAlertList');
+            const titleEl = document.getElementById('realtimeAlertTitle');
+            const viewBtn = document.getElementById('btnRealtimeViewTask');
+            if (!modal || !listEl) return;
 
-            titleEl.textContent = items.length === 1
-                ? `${items[0].action}`
-                : `${items.length} Pembaruan Tugas/Subtugas`;
+            const actionLabels = {
+                create: 'Tugas Baru',
+                update: 'Tugas Diperbarui',
+                delete: 'Tugas Dihapus'
+            };
+            const firstAction = items[0].action || 'update';
+            if (titleEl) titleEl.textContent = actionLabels[firstAction] || 'Pembaruan Tugas';
 
-            bodyEl.innerHTML = items.slice(0, 6).map(it => {
-                const isDel = (it.action || '').toLowerCase().includes('dihapus');
-                const badgeCls = isDel ? 'bg-rose-600 text-white' : 'bg-orange-600 text-white';
-                const cardCls = isDel ? 'bg-rose-50/70 border-rose-200' : 'bg-orange-50/70 border-orange-200';
-                return `
-                    <div class="p-3 rounded-xl border ${cardCls} space-y-0.5">
-                        <div class="flex items-center justify-between gap-1.5">
-                            <span class="px-1.5 py-0.5 rounded ${badgeCls} text-[9px] font-extrabold uppercase">${it.type || 'Tugas'}</span>
-                            <span class="text-[10px] font-semibold text-gray-500">${it.action || 'Diperbarui'}</span>
-                        </div>
-                        <div class="text-xs font-bold text-gray-900">${it.title || '-'}</div>
+            pendingRealtimeTaskId = (firstAction !== 'delete' && items[0].taskId) ? items[0].taskId : null;
+            if (viewBtn) viewBtn.classList.toggle('hidden', !pendingRealtimeTaskId);
+
+            listEl.innerHTML = items.map(it => `
+                <div class="p-3 rounded-xl bg-orange-50/70 border border-orange-200 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-2 py-0.5 rounded bg-orange-600 text-white text-[10px] font-bold uppercase">${actionLabels[it.action] || 'Update'}</span>
+                        <span class="text-[10px] text-gray-500">${it.actorName ? 'oleh ' + it.actorName : ''}</span>
                     </div>
-                `;
-            }).join('');
-
-            const targetTask = items.find(it => it.taskId);
-            if (targetTask && targetTask.taskId) {
-                viewBtn.innerHTML = '<i data-lucide="eye" class="w-3.5 h-3.5"></i> Lihat Tugas';
-                viewBtn.classList.remove('hidden');
-                viewBtn.onclick = function() {
-                    closeRealtimeAlertModal();
-                    openTaskDetailModal(targetTask.taskId);
-                };
-            } else {
-                viewBtn.classList.add('hidden');
-                viewBtn.onclick = null;
-            }
-
-            modal.classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function openMessageAlertModal(msgs) {
-            const modal = document.getElementById('realtimeAlertModal');
-            const titleEl = document.getElementById('rtAlertTitle');
-            const bodyEl = document.getElementById('rtAlertBody');
-            const viewBtn = document.getElementById('btnRtAlertViewTask');
-            if (!modal || !titleEl || !bodyEl || !viewBtn) return;
-
-            titleEl.textContent = msgs.length === 1
-                ? 'Pesan Baru Masuk'
-                : `${msgs.length} Pesan Baru Masuk`;
-
-            bodyEl.innerHTML = msgs.slice(0, 5).map(m => `
-                <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200 space-y-0.5">
-                    <div class="flex items-center justify-between gap-1.5">
-                        <span class="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[9px] font-extrabold uppercase">Pesan</span>
-                        <span class="text-[10px] text-gray-500">Dari: <b>${getPicName(m.fromId)}</b></span>
-                    </div>
-                    ${m.contextLabel ? `<div class="text-[10px] font-bold text-blue-800">${m.contextLabel}</div>` : ''}
-                    <div class="text-xs text-gray-800 line-clamp-2">${m.body || ''}</div>
+                    <div class="font-bold text-gray-900">${it.title || it.taskId || 'Tugas'}</div>
                 </div>
             `).join('');
-
-            viewBtn.innerHTML = '<i data-lucide="mail" class="w-3.5 h-3.5"></i> Buka Pesan';
-            viewBtn.classList.remove('hidden');
-            viewBtn.onclick = function() {
-                closeRealtimeAlertModal();
-                const first = msgs[0];
-                if (first) {
-                    openMessageModal('inbox');
-                    openMessageThread(getMessageThreadId(first));
-                } else {
-                    openMessageModal('inbox');
-                }
-            };
 
             modal.classList.remove('hidden');
             lucide.createIcons();
@@ -1513,205 +725,128 @@
         function closeRealtimeAlertModal() {
             const modal = document.getElementById('realtimeAlertModal');
             if (modal) modal.classList.add('hidden');
+            pendingRealtimeTaskId = null;
+        }
+
+        function handleRealtimeViewTask() {
+            const tid = pendingRealtimeTaskId;
+            closeRealtimeAlertModal();
+            if (tid && state.tasks.some(t => t.id === tid)) {
+                openTaskDetailModal(tid);
+            }
+        }
+
+        function detectAndRecordRealtimeUpdates(prevTasks, nextTasks, options = {}) {
+            const notifyPopup = options.notifyPopup !== false;
+            const actorId = options.actorId || (currentUser ? currentUser.id : '');
+            const actorName = options.actorName || (currentUser ? currentUser.name : '');
+            const prevMap = new Map((prevTasks || []).map(t => [t.id, t]));
+            const nextMap = new Map((nextTasks || []).map(t => [t.id, t]));
+            const detected = [];
+
+            nextMap.forEach((nextT, id) => {
+                const prevT = prevMap.get(id);
+                const sig = buildTaskSignature(nextT);
+                if (!prevT) {
+                    const effActorId = nextT.lastActorId || actorId;
+                    const effActorName = nextT.lastActorName || actorName;
+                    detected.push(recordActivityLog({
+                        type: 'task',
+                        action: 'create',
+                        taskId: id,
+                        title: nextT.name,
+                        picId: nextT.picId,
+                        actorId: effActorId,
+                        actorName: effActorName,
+                        sig
+                    }));
+                } else {
+                    const prevSig = buildTaskSignature(prevT);
+                    if (prevSig !== sig) {
+                        const effActorId = nextT.lastActorId || actorId;
+                        const effActorName = nextT.lastActorName || actorName;
+                        detected.push(recordActivityLog({
+                            type: 'task',
+                            action: 'update',
+                            taskId: id,
+                            title: nextT.name,
+                            picId: nextT.picId,
+                            actorId: effActorId,
+                            actorName: effActorName,
+                            sig
+                        }));
+                    }
+                }
+            });
+
+            prevMap.forEach((prevT, id) => {
+                if (!nextMap.has(id)) {
+                    const sig = buildTaskSignature(prevT);
+                    detected.push(recordActivityLog({
+                        type: 'task',
+                        action: 'delete',
+                        taskId: id,
+                        title: prevT.name,
+                        picId: prevT.picId,
+                        actorId,
+                        actorName,
+                        sig
+                    }));
+                }
+            });
+
+            if (!detected.length) return;
+
+            if (!notifyPopup) {
+                markOwnActionAsSeen(detected);
+                return;
+            }
+
+            if (!currentUser) return;
+            const seen = loadSeenPopupKeys();
+            const unseenForMe = [];
+
+            detected.forEach(item => {
+                // Pembuat / pengubah tugas tidak boleh menerima popup notifikasi
+                if (item.actorId && item.actorId === currentUser.id) return;
+                const taskObj = nextMap.get(item.taskId) || prevMap.get(item.taskId);
+                const related = isTaskRelatedToCurrentUser(taskObj) || item.picId === currentUser.id;
+                if (!related) return;
+
+                const key = `ACT|${item.type}|${item.taskId}|${item.action}|${item.sig}`;
+                if (seen.has(key)) return;
+                seen.add(key);
+                unseenForMe.push(item);
+            });
+
+            if (unseenForMe.length) {
+                saveSeenPopupKeys(seen);
+                openRealtimeAlertModal(unseenForMe);
+            }
         }
 
         function startRealtimePolling() {
-            stopRealtimePolling();
-            realtimePollTimer = setInterval(() => {
-                if (currentUser) {
-                    markCurrentUserOnline(true);
-                    loadFromCloud(true, true);
-                }
-            }, REALTIME_POLL_MS);
+            if (realtimePollTimer) clearInterval(realtimePollTimer);
+            realtimePollTimer = setInterval(async () => {
+                if (!currentUser) return;
+                // Beri jeda 15 detik setelah penyimpanan lokal agar respons Sheets yang tertinggal tidak memicu hapus palsu
+                if (Date.now() - lastLocalSaveAt < 15000) return;
+                await loadFromCloud(true, true);
+            }, 20000);
         }
 
-        function stopRealtimePolling() {
-            if (realtimePollTimer) {
-                clearInterval(realtimePollTimer);
-                realtimePollTimer = null;
-            }
-        }
-
-        function getNotifKey(category, it) {
-            if (category === 'activity' && it.id) return 'activity|' + it.id;
-            return `${category}|${it.type}|${it.taskId}|${it.title}|${it.date || ''}`;
-        }
-
-        function getReadNotifKeys() {
-            if (!currentUser) return new Set();
-            try {
-                const raw = localStorage.getItem(NOTIF_READ_KEY + '_' + currentUser.id);
-                return new Set(raw ? JSON.parse(raw) : []);
-            } catch (e) {
-                return new Set();
-            }
-        }
-
-        function saveReadNotifKeys(keySet) {
-            if (!currentUser) return;
-            try {
-                localStorage.setItem(NOTIF_READ_KEY + '_' + currentUser.id, JSON.stringify(Array.from(keySet)));
-            } catch (e) {}
-        }
-
-        function collectNotifications() {
-            const today = getTodayStr();
-            const officerOnly = isOfficer() && !canManageSystem();
-            const updates = [];
-            const starting = [];
-            const deadlines = [];
-            const completed = [];
-
-            activityLog.forEach(act => {
-                if (officerOnly && (!currentUser || act.picId !== currentUser.id)) return;
-                updates.push(act);
-            });
-
-            state.tasks.forEach(t => {
-                const isMainOwner = currentUser && t.picId === currentUser.id;
-                const mainAllowed = !officerOnly || isMainOwner;
-
-                if (mainAllowed) {
-                    if (t.status === 'Selesai') {
-                        completed.push({ type: 'Tugas', taskId: t.id, title: t.name, pic: getPicName(t.picId), date: t.end || t.start });
-                    } else {
-                        if (t.start === today) {
-                            starting.push({ type: 'Tugas', taskId: t.id, title: t.name, pic: getPicName(t.picId), date: t.start });
-                        }
-                        const diff = diffDaysFromToday(t.end);
-                        if (diff !== null && diff <= DEADLINE_WARN_DAYS) {
-                            deadlines.push({ type: 'Tugas', taskId: t.id, title: t.name, pic: getPicName(t.picId), date: t.end, diff });
-                        }
-                    }
-                }
-
-                if (Array.isArray(t.subtasks)) {
-                    t.subtasks.forEach(st => {
-                        const subPicId = st.picId || t.picId;
-                        const subAllowed = !officerOnly || (currentUser && subPicId === currentUser.id);
-                        if (!subAllowed) return;
-                        const eff = getEffectiveSubtaskDates(st, t);
-                        const stStatus = st.status || (st.done ? 'Selesai' : 'Belum Mulai');
-                        const subTitle = `${st.name || 'Subtugas'} (${t.name})`;
-                        if (stStatus === 'Selesai') {
-                            completed.push({ type: 'Subtugas', taskId: t.id, title: subTitle, pic: getPicName(subPicId), date: eff.end || eff.start });
-                        } else {
-                            if (eff.start === today) {
-                                starting.push({ type: 'Subtugas', taskId: t.id, title: subTitle, pic: getPicName(subPicId), date: eff.start });
-                            }
-                            const diff = diffDaysFromToday(eff.end);
-                            if (diff !== null && diff <= DEADLINE_WARN_DAYS) {
-                                deadlines.push({ type: 'Subtugas', taskId: t.id, title: subTitle, pic: getPicName(subPicId), date: eff.end, diff });
-                            }
-                        }
-                    });
-                }
-            });
-
-            deadlines.sort((a, b) => a.diff - b.diff);
-            return { updates, starting, deadlines, completed };
-        }
-
-        function updateNotificationBadge() {
-            const badge = document.getElementById('notifBadge');
-            if (!badge || !currentUser) return;
-            const { updates, starting, deadlines, completed } = collectNotifications();
-            const readKeys = getReadNotifKeys();
-
-            let unreadCount = 0;
-            updates.forEach(it => { if (!readKeys.has(getNotifKey('activity', it))) unreadCount++; });
-            deadlines.forEach(it => { if (!readKeys.has(getNotifKey('deadline', it))) unreadCount++; });
-            starting.forEach(it => { if (!readKeys.has(getNotifKey('start', it))) unreadCount++; });
-            completed.forEach(it => { if (!readKeys.has(getNotifKey('done', it))) unreadCount++; });
-
-            if (unreadCount > 0) {
-                badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
-                badge.title = `${unreadCount} notifikasi baru belum terbaca`;
-                badge.classList.remove('hidden');
-            } else {
-                badge.classList.add('hidden');
-            }
-        }
-
-        function openNotificationModal() {
-            const body = document.getElementById('notificationBody');
-            const subEl = document.getElementById('notifSubtitle');
-            if (!body) return;
-            const officerOnly = isOfficer() && !canManageSystem();
-            if (subEl) {
-                subEl.textContent = officerOnly
-                    ? 'Khusus menampilkan notifikasi tugas & subtugas yang ditugaskan kepada Anda.'
-                    : 'Menampilkan seluruh tugas & subtugas mulai hari ini, mendekati deadline (H-3), dan selesai.';
-            }
-
-            const { updates, starting, deadlines, completed } = collectNotifications();
-            const readKeys = getReadNotifKeys();
-            const newReadKeys = new Set(readKeys);
-
-            const renderSection = (category, title, icon, colorCls, items, emptyText, isDeadline = false) => `
-                <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-                    <div class="px-4 py-2.5 border-b border-gray-100 flex items-center justify-between ${colorCls}">
-                        <span class="font-extrabold flex items-center gap-1.5"><i data-lucide="${icon}" class="w-4 h-4"></i>${title}</span>
-                        <span class="px-2 py-0.5 rounded-full bg-white/80 text-[10px] font-extrabold">${items.length}</span>
-                    </div>
-                    <div class="divide-y divide-gray-100">
-                        ${items.length ? items.map(it => {
-                            const key = getNotifKey(category, it);
-                            const isUnread = !readKeys.has(key);
-                            newReadKeys.add(key);
-                            const extra = isDeadline
-                                ? (it.diff < 0
-                                    ? `<span class="text-rose-700 font-bold">Terlewat ${Math.abs(it.diff)} hari</span>`
-                                    : it.diff === 0
-                                        ? `<span class="text-rose-700 font-bold">Hari ini!</span>`
-                                        : `<span class="text-amber-700 font-bold">H-${it.diff}</span>`)
-                                : `<span class="text-gray-500">${it.date || '-'}</span>`;
-                            return `
-                                <div class="px-4 py-2.5 flex items-center justify-between gap-3 ${isUnread ? 'bg-orange-50/70' : 'hover:bg-gray-50'}">
-                                    <div class="min-w-0">
-                                        ${isUnread ? '<span class="inline-block text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-rose-600 text-white mr-1">BARU</span>' : ''}
-                                        <span class="inline-block text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 mr-1">${it.type}</span>
-                                        <span class="font-bold text-gray-900">${it.title}</span>
-                                        <div class="text-[11px] text-gray-500 mt-0.5">PIC: ${it.pic}${it.action ? ` • <span class="font-semibold text-orange-700">${it.action}</span>` : ''}</div>
-                                    </div>
-                                    <div class="text-right whitespace-nowrap text-[11px]">
-                                        ${extra}
-                                    </div>
-                                </div>
-                            `;
-                        }).join('') : `<div class="px-4 py-4 text-center text-gray-400 text-[11px]">${emptyText}</div>`}
-                    </div>
-                </div>
-            `;
-
-            body.innerHTML =
-                renderSection('activity', 'Update & Tugas/Subtugas Baru (Realtime)', 'sparkles', 'bg-blue-50 text-blue-800', updates, 'Belum ada aktivitas update atau tugas baru.') +
-                renderSection('deadline', 'Mendekati Deadline & Terlewat', 'alert-triangle', 'bg-rose-50 text-rose-800', deadlines, 'Tidak ada tugas yang mendekati deadline atau terlewat.', true) +
-                renderSection('start', 'Memasuki Tanggal Mulai (Hari Ini)', 'play-circle', 'bg-orange-50 text-orange-800', starting, 'Tidak ada tugas baru yang dimulai hari ini.') +
-                renderSection('done', 'Tugas & Subtugas Selesai', 'check-circle-2', 'bg-emerald-50 text-emerald-800', completed, 'Belum ada tugas yang selesai.');
-
-            saveReadNotifKeys(newReadKeys);
-            updateNotificationBadge();
-
-            document.getElementById('notificationModal').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function closeNotificationModal() {
-            const m = document.getElementById('notificationModal');
-            if (m) m.classList.add('hidden');
-        }
-
-        // ======================== ENKRIPSI PASSWORD (SHA-256) ========================
         async function hashPassword(plain) {
             const text = String(plain || '');
-            if (text.startsWith(HASH_PREFIX)) return text;
-            if (window.crypto && window.crypto.subtle) {
-                const enc = new TextEncoder().encode(text);
-                const buf = await window.crypto.subtle.digest('SHA-256', enc);
-                const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-                return HASH_PREFIX + hex;
-            }
+            try {
+                if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+                    const data = new TextEncoder().encode(text);
+                    const digest = await window.crypto.subtle.digest('SHA-256', data);
+                    const hex = Array.from(new Uint8Array(digest))
+                        .map(b => b.toString(16).padStart(2, '0'))
+                        .join('');
+                    return HASH_PREFIX + hex;
+                }
+            } catch (e) {}
             let h = 2166136261;
             for (let i = 0; i < text.length; i++) {
                 h ^= text.charCodeAt(i);
@@ -1867,7 +1002,6 @@
             if (!isOfficer() || !task || !Array.isArray(task.subtasks)) return false;
             return task.subtasks.some(st => st.picId === currentUser.id);
         }
-
         function canEditTask(task, strictPicOnly = false) {
             if (!currentUser || !task) return false;
             if (!strictPicOnly && canManageSystem()) return true;
@@ -1910,7 +1044,6 @@
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed.pics) && parsed.pics.length > 0) state.pics = parsed.pics;
                     if (Array.isArray(parsed.tasks)) state.tasks = parsed.tasks;
-                    if (Array.isArray(parsed.messages)) state.messages = parsed.messages;
                 }
             } catch (err) {
                 console.warn('Gagal memuat localStorage:', err);
@@ -1960,7 +1093,6 @@
 
             errEl.classList.add('hidden');
             currentUser = user;
-            markCurrentUserOnline(true);
             try {
                 localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id }));
             } catch (ex) {}
@@ -1977,12 +1109,7 @@
             badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span> ${text}`;
         }
 
-        async function loadFromCloud(silent = false, isRealtimePoll = false) {
-            // Lewati polling realtime sementara jika baru saja menyimpan data lokal (< 15 detik)
-            // untuk mencegah data Cloud yang belum selesai menulis memicu popup "Tugas Dihapus" palsu.
-            if (isRealtimePoll && lastLocalSaveAt && (Date.now() - lastLocalSaveAt < 15000)) {
-                return;
-            }
+        async function loadFromCloud(silent = false, fromPoll = false) {
             const url = getCloudUrl();
             if (!url) return;
             const statusEl = document.getElementById('cloudModalStatus');
@@ -1991,47 +1118,22 @@
                 const res = await fetch(url);
                 const json = await res.json();
                 if (json && json.status === 'ok' && json.data) {
-                    const prevTasks = JSON.parse(JSON.stringify(state.tasks || []));
-                    const prevUnreadMsgs = getUnreadMessagesCount();
-                    const localLastSeen = {};
-                    state.pics.forEach(p => { if (p.lastSeen) localLastSeen[p.id] = p.lastSeen; });
-
-                    if (Array.isArray(json.data.pics) && json.data.pics.length > 0) {
-                        state.pics = json.data.pics.map(p => {
-                            const lsLocal = localLastSeen[p.id];
-                            const lsCloud = p.lastSeen;
-                            const bestLs = (lsLocal && lsCloud)
-                                ? (new Date(lsLocal) > new Date(lsCloud) ? lsLocal : lsCloud)
-                                : (lsLocal || lsCloud || '');
-                            return bestLs ? { ...p, lastSeen: bestLs } : p;
-                        });
-                    }
+                    const prevTasks = Array.isArray(state.tasks) ? state.tasks.map(t => ({ ...t })) : [];
+                    if (Array.isArray(json.data.pics) && json.data.pics.length > 0) state.pics = json.data.pics;
                     if (Array.isArray(json.data.tasks)) state.tasks = json.data.tasks;
-                    if (Array.isArray(json.data.messages)) state.messages = json.data.messages;
                     await ensureAllPasswordsHashed();
-                    applyAutoStatusTransitions();
-                    if (isRealtimePoll) {
-                        detectAndRecordRealtimeUpdates(prevTasks, state.tasks, true);
-                        const nextUnreadMsgs = getUnreadMessagesCount();
-                        if (nextUnreadMsgs > prevUnreadMsgs && currentUser) {
-                            showToast(`✉️ ${nextUnreadMsgs - prevUnreadMsgs} pesan baru masuk di kotak Inbox!`);
-                        }
-                        if (currentUser && Array.isArray(state.messages)) {
-                            const shown = getShownPopupKeys();
-                            const newMsgsForMe = state.messages.filter(m =>
-                                m.toId === currentUser.id &&
-                                m.fromId !== currentUser.id &&
-                                !m.read &&
-                                !shown.has('MSG|' + m.id)
-                            );
-                            if (newMsgsForMe.length > 0) {
-                                newMsgsForMe.forEach(m => shown.add('MSG|' + m.id));
-                                saveShownPopupKeys(shown);
-                                openMessageAlertModal(newMsgsForMe);
-                            }
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (ex) {}
+                    if (currentUser) {
+                        const refreshedUser = state.pics.find(p => p.id === currentUser.id);
+                        if (refreshedUser && refreshedUser.active !== false) {
+                            currentUser = refreshedUser;
+                            const badge = document.getElementById('currentUserBadge');
+                            if (badge) badge.textContent = `${currentUser.name} (${currentUser.level})`;
                         }
                     }
-                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (ex) {}
+                    if (fromPoll && currentUser && Date.now() - lastLocalSaveAt >= 15000) {
+                        detectAndRecordRealtimeUpdates(prevTasks, state.tasks, { notifyPopup: true });
+                    }
                     renderAll();
                     setCloudBadge('Tersinkronisasi', true);
                     if (!silent) {
@@ -2112,14 +1214,6 @@
         }
 
         function handleLogout() {
-            stopRealtimePolling();
-            if (currentUser) {
-                const idx = state.pics.findIndex(p => p.id === currentUser.id);
-                if (idx >= 0) {
-                    state.pics[idx].lastSeen = '';
-                    syncToCloud(true);
-                }
-            }
             currentUser = null;
             try { localStorage.removeItem(SESSION_KEY); } catch (ex) {}
             document.getElementById('appContainer').classList.add('hidden');
@@ -2154,11 +1248,8 @@
             document.getElementById('appContainer').classList.remove('hidden');
             document.getElementById('currentUserBadge').textContent = `${currentUser.name} (${currentUser.level})`;
             applyRolePermissions();
-            applyAutoStatusTransitions();
-            markCurrentUserOnline(false);
             if (!canManageSystem()) switchTab('table');
             renderAll();
-            loadFromCloud(true);
             startRealtimePolling();
             lucide.createIcons();
         }
@@ -2198,9 +1289,6 @@
             renderGantt();
             renderPicBoard();
             renderPicTable();
-            updateNotificationBadge();
-            updateMessageBadge();
-            updateOnlineHeaderBadge();
             lucide.createIcons();
         }
 
@@ -2256,6 +1344,7 @@
                 const deletable = canManageSystem();
                 const isMainPic = currentUser && t.picId === currentUser.id;
                 const allSubs = Array.isArray(t.subtasks) ? t.subtasks : [];
+                // Jika officer bukan PIC Utama, hanya tampilkan subtugas di mana dia sebagai PIC
                 const subs = (isOfficer() && !canManageSystem() && !isMainPic)
                     ? allSubs.filter(st => st.picId === currentUser.id)
                     : allSubs;
@@ -2264,23 +1353,15 @@
                         <div class="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Subtugas (${subs.length})</div>
                         ${subs.map((st) => {
                             const realIdx = allSubs.indexOf(st);
-                            const stStatus = st.status || (st.done ? 'Selesai' : 'Belum Mulai');
-                            const eff = getEffectiveSubtaskDates(st, t);
-                            const warn = getDeadlineWarningBadge(eff.end, stStatus);
                             return `
                             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-gray-50 border border-gray-200 rounded-lg px-2 py-1">
                                 <div class="min-w-0">
                                     <span class="font-semibold text-gray-800">${st.name || 'Subtugas'}</span>
                                     ${st.picId ? `<span class="text-gray-500"> • ${getPicName(st.picId)}</span>` : ''}
-                                    <div class="text-[10px] text-gray-400">${eff.start || '-'} s/d ${eff.end || '-'}</div>
                                 </div>
-                                <div class="flex flex-col items-end gap-0.5">
-                                    <div class="flex items-center gap-1.5">
-                                        ${statusBadge(stStatus)}
-                                        ${st.fileName && st.fileData ? `<button type="button" onclick="downloadSubtaskFile('${t.id}', ${realIdx})" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-semibold hover:bg-orange-100"><i data-lucide="download" class="w-2.5 h-2.5"></i>File</button>` : ''}
-                                        <button type="button" onclick="openMessageModal('compose', '', 'S:${t.id}:${st.id || ''}')" title="Kirim Pesan terkait Subtugas ini" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold hover:bg-blue-100"><i data-lucide="send" class="w-2.5 h-2.5"></i>Kirim</button>
-                                    </div>
-                                    ${warn}
+                                <div class="flex items-center gap-1.5">
+                                    ${statusBadge(st.status || (st.done ? 'Selesai' : 'Belum Mulai'))}
+                                    ${st.fileName && st.fileData ? `<button type="button" onclick="downloadSubtaskFile('${t.id}', ${realIdx})" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-semibold hover:bg-orange-100"><i data-lucide="download" class="w-2.5 h-2.5"></i>File</button>` : ''}
                                 </div>
                             </div>
                         `;
@@ -2295,10 +1376,7 @@
                         ${subsHtml}
                     </td>
                     <td class="py-3 px-4 font-medium text-gray-700">${getPicName(t.picId)}</td>
-                    <td class="py-3 px-4 text-[11px] text-gray-600 whitespace-nowrap">
-                        <div>${t.start} s/d ${t.end}</div>
-                        ${getDeadlineWarningBadge(t.end, t.status)}
-                    </td>
+                    <td class="py-3 px-4 text-[11px] text-gray-600 whitespace-nowrap">${t.start} s/d ${t.end}</td>
                     <td class="py-3 px-4">
                         ${statusBadge(t.status)}
                         <div class="w-24 bg-gray-200 rounded-full h-1.5 mt-1.5">
@@ -2315,7 +1393,6 @@
                         ${t.rabFileName ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'rab')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 font-semibold hover:bg-orange-100"><i data-lucide="download" class="w-3 h-3"></i>${t.rabFileName}</button>` : '<span class="text-gray-400">-</span>'}
                     </td>` : ''}
                     <td class="py-3 px-4 text-right whitespace-nowrap">
-                        <button type="button" onclick="openMessageModal('compose', '', 'T:${t.id}')" title="Kirim Pesan terkait Tugas ini" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="send" class="w-4 h-4"></i></button>
                         ${editable
                             ? `<button onclick="openTaskModal('${t.id}', false)" title="Edit Tugas & Subtugas" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>`
                             : `<button onclick="openTaskDetailModal('${t.id}')" title="Lihat Detail Laporan" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-gray-100 text-gray-700 border border-gray-300 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 transition-colors"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Detail</button>`}
@@ -2373,6 +1450,7 @@
                 return acc + t.subtasks.filter(st => st.picId === currentUser.id).length;
             }, 0);
 
+            // Kelompokkan tugas utama + subtugas milik user yang login
             const myTaskGroups = state.tasks
                 .filter(t => {
                     const isMainPic = t.picId === currentUser.id;
@@ -2410,6 +1488,7 @@
                     return { task: t, isMainPic, mySubs };
                 });
 
+            // Urutkan agar tugas/subtugas yang belum selesai tampil lebih dulu
             const statusOrder = { 'Berjalan': 1, 'Tertunda': 2, 'Belum Mulai': 3, 'Selesai': 4 };
             myTaskGroups.sort((a, b) => (statusOrder[a.task.status] || 9) - (statusOrder[b.task.status] || 9));
             myTaskGroups.forEach(g => {
@@ -2432,18 +1511,12 @@
                             ${mySubs.map(({ st, idx }) => {
                                 const stStatus = st.status || (st.done ? 'Selesai' : 'Belum Mulai');
                                 const stTheme = statusCardTheme(stStatus);
-                                const eff = getEffectiveSubtaskDates(st, t);
                                 return `
                                     <div class="${stTheme.card} p-3 rounded-xl border space-y-1.5">
                                         <div class="flex flex-wrap items-start justify-between gap-2">
-                                            <div class="flex items-center gap-1.5">
-                                                <button type="button" onclick="openMessageModal('compose', '', 'S:${t.id}:${st.id || ''}')" title="Kirim Pesan terkait Subtugas ini" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100">
-                                                    <i data-lucide="send" class="w-3 h-3"></i> Kirim
-                                                </button>
-                                                <button type="button" onclick="openTaskModal('${t.id}', true)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold bg-orange-600 hover:bg-orange-700 text-white">
-                                                    <i data-lucide="edit-3" class="w-3 h-3"></i> Edit / Laporan
-                                                </button>
-                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-bold text-gray-900">${st.name || 'Subtugas'}</div>
+                                                <p class="text-[11px] text-gray-500 mt-0.5">${st.desc || '-'}</p>
                                             </div>
                                             ${statusBadge(stStatus)}
                                         </div>
@@ -2478,10 +1551,7 @@
                         ${statusBadge(t.status)}
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-600">
-                        <span class="flex flex-wrap items-center gap-2">
-                            <span><i data-lucide="calendar" class="w-3.5 h-3.5 inline mr-1 text-orange-600"></i>${t.start} s/d ${t.end}</span>
-                            ${getDeadlineWarningBadge(t.end, t.status)}
-                        </span>
+                        <span><i data-lucide="calendar" class="w-3.5 h-3.5 inline mr-1 text-orange-600"></i>${t.start} s/d ${t.end}</span>
                         <span class="font-extrabold ${theme.pct}">${t.progress || 0}%</span>
                     </div>
                     <div class="w-full h-2 bg-white/80 rounded-full overflow-hidden border border-gray-200/60">
@@ -2493,9 +1563,6 @@
                             ${t.resultFileName ? `<button type="button" onclick="downloadTaskFile('${t.id}', 'result')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-gray-700 border border-gray-300 text-[11px] font-semibold hover:bg-gray-100"><i data-lucide="download" class="w-3 h-3 text-orange-600"></i>File Hasil</button>` : '<span class="text-[11px] text-gray-400">Belum ada file induk</span>'}
                         </div>
                         <div class="flex items-center gap-2">
-                            <button type="button" onclick="openMessageModal('compose', '', 'T:${t.id}')" title="Kirim Pesan terkait Tugas ini" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100">
-                                <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim
-                            </button>
                             <button type="button" onclick="openTaskDetailModal('${t.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-gray-700 border border-gray-300 hover:bg-gray-100">
                                 <i data-lucide="eye" class="w-3.5 h-3.5"></i> Detail
                             </button>
@@ -2561,7 +1628,6 @@
             const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
             const subsHtml = subs.length ? subs.map((st, idx) => {
                 const stStatus = st.status || (st.done ? 'Selesai' : 'Belum Mulai');
-                const eff = getEffectiveSubtaskDates(st, t);
                 return `
                     <div class="p-3.5 rounded-xl bg-white border border-gray-200 space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
@@ -2569,11 +1635,14 @@
                                 <span class="text-[10px] font-extrabold text-orange-700 bg-orange-50 px-2 py-0.5 rounded border border-orange-200">#${idx + 1}</span>
                                 <span class="font-bold text-gray-900">${st.name || 'Subtugas'}</span>
                             </div>
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="closeTaskDetailModal(); openMessageModal('compose', '', 'S:${t.id}:${st.id || ''}')" title="Kirim Pesan terkait Subtugas ini" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold hover:bg-blue-100">
-                                    <i data-lucide="send" class="w-3 h-3"></i> Kirim
-                                </button>
-                                ${statusBadge(stStatus)}
+                            ${statusBadge(stStatus)}
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                            <div><span class="text-gray-500">PIC Subtugas:</span> <span class="font-semibold text-gray-800">${getPicName(st.picId)}</span></div>
+                            <div><span class="text-gray-500">File Lampiran:</span>
+                                ${st.fileName && st.fileData
+                                    ? `<button type="button" onclick="downloadSubtaskFile('${t.id}', ${idx})" class="inline-flex items-center gap-1 ml-1 px-2 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 font-semibold hover:bg-orange-100"><i data-lucide="download" class="w-3 h-3"></i>${st.fileName}</button>`
+                                    : '<span class="text-gray-400 ml-1">-</span>'}
                             </div>
                         </div>
                         <div class="text-[11px] text-gray-600"><span class="font-semibold text-gray-700">Deskripsi:</span> ${st.desc || '-'}</div>
@@ -2589,11 +1658,25 @@
                             <div class="text-[10px] font-mono text-gray-400">ID: ${t.id}</div>
                             <h3 class="text-base font-extrabold text-gray-900">${t.name}</h3>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="closeTaskDetailModal(); openMessageModal('compose', '', 'T:${t.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold hover:bg-blue-100">
-                                <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim Pesan
-                            </button>
-                            ${statusBadge(t.status)}
+                        ${statusBadge(t.status)}
+                    </div>
+                    <p class="text-xs text-gray-600 leading-relaxed">${t.desc || '-'}</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-gray-100 text-[11px]">
+                        <div>
+                            <div class="text-gray-400">PIC Utama</div>
+                            <div class="font-bold text-gray-800 mt-0.5">${getPicName(t.picId)}</div>
+                        </div>
+                        <div>
+                            <div class="text-gray-400">Jadwal</div>
+                            <div class="font-bold text-gray-800 mt-0.5">${t.start} s/d ${t.end}</div>
+                        </div>
+                        <div>
+                            <div class="text-gray-400">Biaya Pengajuan</div>
+                            <div class="font-bold text-gray-800 mt-0.5">${formatRupiah(t.budgetPlan)}</div>
+                        </div>
+                        <div>
+                            <div class="text-gray-400">Biaya Realisasi</div>
+                            <div class="font-bold text-orange-700 mt-0.5">${formatRupiah(t.budgetActual)}</div>
                         </div>
                     </div>
                     <div class="pt-2 border-t border-gray-100">
@@ -2643,8 +1726,9 @@
         function renderPicBoard() {
             const el = document.getElementById('view-picBoard');
             el.innerHTML = state.pics.filter(p => p.level !== 'viewer' && p.active !== false).map(p => {
-                const online = isPicOnline(p);
+                // Tugas utama di mana PIC ini adalah PIC Utama
                 const mainTasks = state.tasks.filter(t => t.picId === p.id);
+                // Subtugas di mana PIC ini adalah PIC Subtugas (di seluruh tugas)
                 const subTasks = [];
                 state.tasks.forEach(t => {
                     if (Array.isArray(t.subtasks)) {
@@ -2658,6 +1742,7 @@
                     ? Math.round(mainTasks.reduce((a, t) => a + (Number(t.progress) || 0), 0) / mainTasks.length)
                     : 0;
 
+                // Hitung jumlah kumulatif (Tugas + Subtugas) berdasarkan status
                 const statusCounts = { 'Belum Mulai': 0, 'Berjalan': 0, 'Selesai': 0, 'Tertunda': 0 };
                 mainTasks.forEach(t => {
                     const s = statusCounts.hasOwnProperty(t.status) ? t.status : 'Belum Mulai';
@@ -2674,11 +1759,8 @@
                     <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm space-y-3">
                         <div class="flex items-center justify-between">
                             <div>
-                                <div class="flex items-center gap-1.5">
-                                    <span class="w-2 h-2 rounded-full ${online ? 'bg-emerald-500 animate-pulse' : 'bg-gray-300'}" title="${online ? 'Online' : 'Offline'}"></span>
-                                    <h3 class="text-sm font-bold text-gray-900">${p.name}</h3>
-                                </div>
-                                <p class="text-[11px] text-gray-500">${p.role} • <span class="${online ? 'text-emerald-600 font-semibold' : 'text-gray-400'}">${online ? 'Online' : formatLastSeen(p.lastSeen)}</span></p>
+                                <h3 class="text-sm font-bold text-gray-900">${p.name}</h3>
+                                <p class="text-[11px] text-gray-500">${p.role}</p>
                             </div>
                             <span class="text-xs font-extrabold text-orange-600">${avg}%</span>
                         </div>
@@ -2686,6 +1768,7 @@
                             <div class="bg-orange-600 h-2 rounded-full" style="width:${avg}%"></div>
                         </div>
 
+                        <!-- Rincian Terpisah Tugas, Subtugas & Kumulatif -->
                         <div class="grid grid-cols-3 gap-2 pt-1 text-center">
                             <div class="bg-gray-50 border border-gray-200 rounded-xl p-2">
                                 <div class="text-[10px] font-semibold text-gray-500">Tugas</div>
@@ -2701,6 +1784,7 @@
                             </div>
                         </div>
 
+                        <!-- Jumlah Kumulatif Berdasarkan Status Progres -->
                         <div class="pt-2 border-t border-gray-100 space-y-1.5">
                             <div class="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Kumulatif per Status</div>
                             <div class="grid grid-cols-2 gap-1.5 text-[11px]">
@@ -2731,7 +1815,6 @@
             const tbody = document.getElementById('picTableBody');
             tbody.innerHTML = state.pics.map(p => {
                 const isActive = p.active !== false;
-                const online = isPicOnline(p);
                 const isSelf = currentUser && currentUser.id === p.id;
                 return `
                 <tr class="hover:bg-slate-50/80 ${isActive ? '' : 'opacity-60 bg-slate-50'}">
@@ -2744,11 +1827,6 @@
                         ${isActive
                             ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Aktif</span>'
                             : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">Nonaktif</span>'}
-                    </td>
-                    <td class="py-3 px-4 whitespace-nowrap">
-                        ${online
-                            ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>Online</span>'
-                            : `<span class="text-[11px] text-gray-400">${formatLastSeen(p.lastSeen)}</span>`}
                     </td>
                     <td class="py-3 px-4 text-right whitespace-nowrap">
                         ${canManageSystem() ? `<button onclick="openPicModal('${p.id}')" title="Edit PIC" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>` : '-'}
@@ -2843,8 +1921,6 @@
                     name: s.name || '',
                     desc: s.desc || '',
                     picId: s.picId || (t.picId || ''),
-                    start: s.start || t.start || '',
-                    end: s.end || t.end || '',
                     status: s.status || (s.done ? 'Selesai' : 'Belum Mulai'),
                     report: s.report || '',
                     fileName: s.fileName || '',
@@ -2859,8 +1935,8 @@
                 document.getElementById('taskModalTitle').textContent = 'Tambah Tugas Baru';
                 document.getElementById('taskForm').reset();
                 document.getElementById('taskId').value = '';
-                document.getElementById('taskStart').value = getTodayStr();
-                document.getElementById('taskEnd').value = getTodayStr();
+                document.getElementById('taskStart').value = new Date().toISOString().split('T')[0];
+                document.getElementById('taskEnd').value = new Date().toISOString().split('T')[0];
                 document.getElementById('taskProgress').value = 0;
                 updateProgressBarUI(0);
                 currentSubtasksDraft = [];
@@ -2941,15 +2017,7 @@
                                 ${picOptions(st.picId)}
                             </select>
                         </div>
-                        <div>
-                            <label class="block text-[11px] font-semibold text-gray-700 mb-1">Tanggal Mulai Subtugas</label>
-                            <input type="date" ${lockMetaAttr} value="${st.start || ''}" oninput="updateSubtaskField(${idx}, 'start', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none ${lockMetaCls}">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-semibold text-gray-700 mb-1">Tanggal Selesai Subtugas</label>
-                            <input type="date" ${lockMetaAttr} value="${st.end || ''}" oninput="updateSubtaskField(${idx}, 'end', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none ${lockMetaCls}">
-                        </div>
-                        <div class="sm:col-span-3">
+                        <div class="sm:col-span-2">
                             <label class="block text-[11px] font-semibold text-gray-700 mb-1">Deskripsi Subtugas</label>
                             <input type="text" ${lockMetaAttr} value="${(st.desc || '').replace(/"/g, '&quot;')}" oninput="updateSubtaskField(${idx}, 'desc', this.value)" placeholder="Rincian pekerjaan subtugas..." class="w-full px-3 py-1.5 text-xs rounded-lg border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:outline-none ${lockMetaCls}">
                         </div>
@@ -2978,15 +2046,11 @@
         function addSubtaskRow() {
             const assignable = getAssignablePics();
             const defaultPic = document.getElementById('taskPic').value || (assignable[0] ? assignable[0].id : '');
-            const parentStart = document.getElementById('taskStart').value || getTodayStr();
-            const parentEnd = document.getElementById('taskEnd').value || getTodayStr();
             currentSubtasksDraft.push({
                 id: 'S' + Date.now() + Math.floor(Math.random() * 100),
                 name: '',
                 desc: '',
                 picId: defaultPic,
-                start: parentStart,
-                end: parentEnd,
                 status: 'Belum Mulai',
                 report: '',
                 fileName: '',
@@ -2997,13 +2061,8 @@
         }
 
         function removeSubtaskRow(idx) {
-            const st = currentSubtasksDraft[idx];
-            const label = st && st.name ? `"${st.name}"` : `Subtugas #${idx + 1}`;
-            openConfirmDeleteModal(`Yakin ingin menghapus subtugas ${label}?`, () => {
-                currentSubtasksDraft.splice(idx, 1);
-                renderSubtasksDraft();
-                showToast(`Subtugas ${label} dihapus dari daftar.`);
-            });
+            currentSubtasksDraft.splice(idx, 1);
+            renderSubtasksDraft();
         }
 
         function updateSubtaskField(idx, field, value) {
@@ -3112,10 +2171,13 @@
 
         function handleSaveTask(e) {
             e.preventDefault();
+            const prevTasksSnapshot = state.tasks.map(t => ({ ...t }));
             const existingId = document.getElementById('taskId').value;
             const id = existingId || ('T' + Date.now());
             const idx = state.tasks.findIndex(x => x.id === id);
-            const prevTasksSnapshot = JSON.parse(JSON.stringify(state.tasks || []));
+            const actorId = currentUser ? currentUser.id : '';
+            const actorName = currentUser ? currentUser.name : '';
+
             if (!existingId && !canManageSystem()) {
                 showToast('Hanya Super Admin dan Admin yang dapat menambahkan tugas baru.');
                 return false;
@@ -3131,15 +2193,7 @@
                     return false;
                 }
 
-                const parentStartVal = fullAdminOverride ? document.getElementById('taskStart').value : state.tasks[idx].start;
-                const parentEndVal = fullAdminOverride ? document.getElementById('taskEnd').value : state.tasks[idx].end;
-
-                let safeSubs = currentSubtasksDraft.map(s => ({
-                    ...s,
-                    start: s.start || parentStartVal,
-                    end: s.end || parentEndVal
-                }));
-
+                let safeSubs = currentSubtasksDraft;
                 if (!fullAdminOverride) {
                     safeSubs = origSubs.map(orig => {
                         if (!currentUser || orig.picId !== currentUser.id) return orig;
@@ -3150,8 +2204,6 @@
                             name: orig.name,
                             desc: orig.desc,
                             picId: orig.picId,
-                            start: orig.start || parentStartVal,
-                            end: orig.end || parentEndVal,
                             status: draft.status,
                             done: draft.status === 'Selesai',
                             report: draft.report,
@@ -3167,8 +2219,8 @@
                         name: fullAdminOverride ? document.getElementById('taskName').value.trim() : state.tasks[idx].name,
                         desc: fullAdminOverride ? document.getElementById('taskDesc').value.trim() : state.tasks[idx].desc,
                         picId: fullAdminOverride ? document.getElementById('taskPic').value : state.tasks[idx].picId,
-                        start: parentStartVal,
-                        end: parentEndVal,
+                        start: fullAdminOverride ? document.getElementById('taskStart').value : state.tasks[idx].start,
+                        end: fullAdminOverride ? document.getElementById('taskEnd').value : state.tasks[idx].end,
                         budgetPlan: fullAdminOverride ? (Number(document.getElementById('taskBudgetPlan').value) || 0) : state.tasks[idx].budgetPlan,
                         budgetActual: fullAdminOverride ? (Number(document.getElementById('taskBudgetActual').value) || 0) : state.tasks[idx].budgetActual,
                         rabFileName: fullAdminOverride ? currentRabDraft.name : state.tasks[idx].rabFileName,
@@ -3178,25 +2230,27 @@
                         report: document.getElementById('taskReport').value.trim(),
                         resultFileName: currentResultDraft.name,
                         resultFileData: currentResultDraft.data,
-                        subtasks: safeSubs
+                        subtasks: safeSubs,
+                        lastActorId: actorId,
+                        lastActorName: actorName
                     };
                 } else {
                     state.tasks[idx] = {
                         ...state.tasks[idx],
-                        subtasks: safeSubs
+                        subtasks: safeSubs,
+                        lastActorId: actorId,
+                        lastActorName: actorName
                     };
                 }
             } else {
-                const pStart = document.getElementById('taskStart').value;
-                const pEnd = document.getElementById('taskEnd').value;
                 const payload = {
                     id,
                     name: document.getElementById('taskName').value.trim(),
                     desc: document.getElementById('taskDesc').value.trim(),
                     picId: document.getElementById('taskPic').value,
                     status: document.getElementById('taskStatus').value,
-                    start: pStart,
-                    end: pEnd,
+                    start: document.getElementById('taskStart').value,
+                    end: document.getElementById('taskEnd').value,
                     progress: Number(document.getElementById('taskProgress').value) || 0,
                     budgetPlan: Number(document.getElementById('taskBudgetPlan').value) || 0,
                     budgetActual: Number(document.getElementById('taskBudgetActual').value) || 0,
@@ -3205,16 +2259,17 @@
                     rabFileData: canManageSystem() ? currentRabDraft.data : '',
                     resultFileName: currentResultDraft.name,
                     resultFileData: currentResultDraft.data,
-                    subtasks: currentSubtasksDraft.map(s => ({
-                        ...s,
-                        start: s.start || pStart,
-                        end: s.end || pEnd
-                    }))
+                    subtasks: currentSubtasksDraft,
+                    lastActorId: actorId,
+                    lastActorName: actorName
                 };
                 state.tasks.push(payload);
             }
-            applyAutoStatusTransitions();
-            detectAndRecordRealtimeUpdates(prevTasksSnapshot, state.tasks, false);
+            detectAndRecordRealtimeUpdates(prevTasksSnapshot, state.tasks, {
+                notifyPopup: false,
+                actorId,
+                actorName
+            });
             saveData();
             closeTaskModal();
             renderAll();
@@ -3223,15 +2278,21 @@
         }
 
         function deleteTask(id) {
-            const t = state.tasks.find(x => x.id === id);
-            if (!t) return;
-            openConfirmDeleteModal(`Yakin ingin menghapus tugas "${t.name}" beserta seluruh subtugasnya?`, () => {
-                const prevTasksSnapshot = JSON.parse(JSON.stringify(state.tasks || []));
-                state.tasks = state.tasks.filter(x => x.id !== id);
-                detectAndRecordRealtimeUpdates(prevTasksSnapshot, state.tasks, false);
+            const prevTasksSnapshot = state.tasks.map(t => ({ ...t }));
+            const actorId = currentUser ? currentUser.id : '';
+            const actorName = currentUser ? currentUser.name : '';
+            const target = state.tasks.find(t => t.id === id);
+            if (!target) return;
+            openConfirmDeleteModal(`Yakin ingin menghapus tugas "${target.name}"?`, () => {
+                state.tasks = state.tasks.filter(t => t.id !== id);
+                detectAndRecordRealtimeUpdates(prevTasksSnapshot, state.tasks, {
+                    notifyPopup: false,
+                    actorId,
+                    actorName
+                });
                 saveData();
                 renderAll();
-                showToast(`Tugas "${t.name}" berhasil dihapus.`);
+                showToast('Tugas dihapus.');
             });
         }
 
@@ -3289,8 +2350,7 @@
                 username: document.getElementById('picUsername').value.trim(),
                 password: finalPassword,
                 level: document.getElementById('picLevel').value,
-                active: document.getElementById('picStatus').value === 'true',
-                lastSeen: (idx >= 0 && state.pics[idx].lastSeen) ? state.pics[idx].lastSeen : ''
+                active: document.getElementById('picStatus').value === 'true'
             };
             if (idx >= 0) state.pics[idx] = obj;
             else state.pics.push(obj);
@@ -3389,9 +2449,7 @@
                     const parsed = JSON.parse(evt.target.result);
                     if (Array.isArray(parsed.pics)) state.pics = parsed.pics;
                     if (Array.isArray(parsed.tasks)) state.tasks = parsed.tasks;
-                    if (Array.isArray(parsed.messages)) state.messages = parsed.messages;
                     await ensureAllPasswordsHashed();
-                    applyAutoStatusTransitions();
                     saveData();
                     renderAll();
                     document.getElementById('backupModal').classList.add('hidden');
@@ -3454,34 +2512,57 @@
             loadLocalState();
             loadActivityLog();
             await ensureAllPasswordsHashed();
-            applyAutoStatusTransitions();
             lucide.createIcons();
 
-            const loginErrEl = document.getElementById('loginError');
-            if (loginErrEl) {
-                loginErrEl.textContent = 'Menghubungkan ke database...';
-                loginErrEl.className = 'text-xs text-orange-700 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2 font-medium';
-                loginErrEl.classList.remove('hidden');
-            }
-            await loadFromCloud(true);
-            if (loginErrEl) {
-                loginErrEl.classList.add('hidden');
-                loginErrEl.className = 'hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 font-medium';
-            }
-
+            let restoredSession = false;
             try {
                 const savedSession = localStorage.getItem(SESSION_KEY);
                 if (savedSession) {
                     const parsed = JSON.parse(savedSession);
-                    const found = state.pics.find(p => p.id === parsed.id && p.active !== false);
-                    if (found) {
+                    const sessionId = parsed && (parsed.id || (parsed.user && parsed.user.id));
+                    const found = sessionId ? state.pics.find(p => p.id === sessionId) : null;
+                    if (found && found.active !== false) {
                         currentUser = found;
+                        restoredSession = true;
                         showApp();
-                    } else {
-                        localStorage.removeItem(SESSION_KEY);
+                    } else if (parsed && parsed.user && parsed.user.id && parsed.user.active !== false) {
+                        currentUser = parsed.user;
+                        restoredSession = true;
+                        showApp();
                     }
                 }
             } catch (e) {}
+
+            if (!restoredSession) {
+                const loginErrEl = document.getElementById('loginError');
+                if (loginErrEl) {
+                    loginErrEl.textContent = 'Menghubungkan ke database...';
+                    loginErrEl.className = 'text-xs text-orange-700 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2 font-medium';
+                    loginErrEl.classList.remove('hidden');
+                }
+                await loadFromCloud(true);
+                if (loginErrEl) {
+                    loginErrEl.classList.add('hidden');
+                    loginErrEl.className = 'hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 font-medium';
+                }
+
+                try {
+                    const savedSession = localStorage.getItem(SESSION_KEY);
+                    if (savedSession) {
+                        const parsed = JSON.parse(savedSession);
+                        const sessionId = parsed && (parsed.id || (parsed.user && parsed.user.id));
+                        const found = sessionId ? state.pics.find(p => p.id === sessionId) : null;
+                        if (found && found.active !== false) {
+                            currentUser = found;
+                            showApp();
+                        } else if (found && found.active === false) {
+                            localStorage.removeItem(SESSION_KEY);
+                        }
+                    }
+                } catch (e) {}
+            } else {
+                loadFromCloud(true);
+            }
         };
     </script>
 </body>
