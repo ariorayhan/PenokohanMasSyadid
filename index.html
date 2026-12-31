@@ -917,8 +917,9 @@
             }
             el.innerHTML = sent.map(m => {
                 const isRead = Boolean(m.read || m.readAt);
+                const threadId = getMessageThreadId(m);
                 return `
-                <div class="p-3.5 rounded-xl border border-gray-200 bg-white">
+                <button type="button" onclick="openMessageThread('${threadId}')" class="w-full text-left p-3.5 rounded-xl border border-gray-200 bg-white hover:bg-blue-50/60 hover:border-blue-300 transition-colors">
                     <div class="flex justify-between items-center gap-2 text-[11px] text-gray-500">
                         <span>Kepada: <b>${getPicName(m.toId)}</b></span>
                         <span class="flex items-center gap-2">
@@ -927,10 +928,92 @@
                         </span>
                     </div>
                     <p class="text-gray-800 mt-1">${m.body}</p>
-                </div>
+                    <div class="text-[10px] text-blue-600 font-semibold mt-1.5">Klik untuk membuka percakapan →</div>
+                </button>
             `;
             }).join('');
             lucide.createIcons();
+        }
+        function getTaskSeenByPic(task, picId) {
+            if (!task || !picId || !Array.isArray(task.seenBy)) return null;
+            return task.seenBy.find(entry => entry && entry.picId === picId) || null;
+        }
+
+        function getSubtaskSeenByPic(subtask, picId) {
+            if (!subtask || !picId || !Array.isArray(subtask.seenBy)) return null;
+            return subtask.seenBy.find(entry => entry && entry.picId === picId) || null;
+        }
+
+        function markTaskAndSubtasksAsSeen(taskId) {
+            if (!currentUser || !taskId) return false;
+            const task = state.tasks.find(t => t.id === taskId);
+            if (!task) return false;
+            const nowIso = new Date().toISOString();
+            let changed = false;
+
+            const isMainPic = task.picId === currentUser.id;
+            const relatedSubtasks = Array.isArray(task.subtasks)
+                ? task.subtasks.filter(s => s && s.picId === currentUser.id)
+                : [];
+
+            if (isMainPic || relatedSubtasks.length > 0 || canManageSystem()) {
+                if (!Array.isArray(task.seenBy)) task.seenBy = [];
+                const existing = getTaskSeenByPic(task, currentUser.id);
+                if (!existing) {
+                    task.seenBy.push({ picId: currentUser.id, name: currentUser.name, seenAt: nowIso });
+                    changed = true;
+                }
+            }
+
+            if (Array.isArray(task.subtasks)) {
+                task.subtasks.forEach(s => {
+                    if (!s) return;
+                    if (s.picId === currentUser.id || (isMainPic && !s.picId)) {
+                        if (!Array.isArray(s.seenBy)) s.seenBy = [];
+                        const existingSub = getSubtaskSeenByPic(s, currentUser.id);
+                        if (!existingSub) {
+                            s.seenBy.push({ picId: currentUser.id, name: currentUser.name, seenAt: nowIso });
+                            changed = true;
+                        }
+                    }
+                });
+            }
+
+            if (changed) {
+                task.updatedAt = Date.now();
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                syncToCloud(true);
+            }
+            return changed;
+        }
+
+        function renderSeenBadge(seenEntries, label = 'Dilihat') {
+            const list = Array.isArray(seenEntries) ? seenEntries.filter(Boolean) : [];
+            if (!list.length) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 border border-gray-200 text-[10px] font-medium"><i data-lucide="eye-off" class="w-3 h-3"></i> Belum dilihat</span>`;
+            }
+            const names = list.map(x => {
+                const jam = x.seenAt ? new Date(x.seenAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+                return `${x.name || getPicName(x.picId)}${jam ? ' (' + jam + ')' : ''}`;
+            }).join(', ');
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold" title="${label} oleh: ${names}"><i data-lucide="eye" class="w-3 h-3"></i> ${label} (${list.length})</span>`;
+        }
+
+        function computeStateSnapshotHash(data) {
+            const tasks = Array.isArray(data && data.tasks) ? data.tasks : [];
+            const msgs = Array.isArray(data && data.messages) ? data.messages : [];
+            const msgSig = msgs.map(m => `${m.id}:${m.read ? 1 : 0}:${m.readAt || ''}`).join(',');
+            const presence = data && data.presence && typeof data.presence === 'object' ? data.presence : {};
+            const presenceSig = Object.keys(presence).sort().map(k => {
+                const norm = normalizePresenceEntry(presence[k]);
+                return `${k}:${norm ? norm.status : 'off'}:${norm && norm.lastSeen ? norm.lastSeen : ''}`;
+            }).join(',');
+            const seenSig = tasks.map(t => {
+                const tSeen = Array.isArray(t.seenBy) ? t.seenBy.map(x => x.picId).join(',') : '';
+                const sSeen = Array.isArray(t.subtasks) ? t.subtasks.map(s => `${s.id}:${(s.seenBy || []).map(x => x.picId).join(',')}`).join(';') : '';
+                return `${t.id}[${tSeen}|${sSeen}]`;
+            }).join(',');
+            return tasks.length + '#' + msgs.length + '#' + msgSig + '#' + presenceSig + '#' + seenSig + '#' + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
         }
 
         function renderMessageDeliveryBadge(m) {
@@ -938,10 +1021,10 @@
             const isRead = Boolean(m.read || m.readAt);
             if (isRead) {
                 const readTime = m.readAt ? ' • ' + new Date(m.readAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
-                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300 text-[10px] font-bold" title="Dibaca penerima${readTime}"><i data-lucide="check-check" class="w-3 h-3"></i> ✓✓ Dibaca${readTime}</span>`;
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold" title="Dibaca penerima${readTime}"><i data-lucide="check-check" class="w-3 h-3"></i> Dibaca${readTime}</span>`;
             }
             const sentTime = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
-            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-[10px] font-semibold" title="Terkirim${sentTime ? ' ' + sentTime : ''}"><i data-lucide="check" class="w-3 h-3"></i> ✓ Terkirim</span>`;
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-[10px] font-semibold" title="Terkirim${sentTime ? ' ' + sentTime : ''}"><i data-lucide="check" class="w-3 h-3"></i> Terkirim</span>`;
         }
 
         function openMessageThread(threadId) {
@@ -992,59 +1075,6 @@
             `;
             switchMessageTab('thread');
             lucide.createIcons();
-        }
-
-        function renderMessageDeliveryBadge(m) {
-            if (!m) return '';
-            if (m.read) {
-                const readTime = m.readAt ? ' • ' + new Date(m.readAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
-                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold" title="Dibaca penerima${readTime}"><i data-lucide="check-check" class="w-3 h-3"></i> Dibaca${readTime}</span>`;
-            }
-            const sentTime = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
-            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-[10px] font-semibold" title="Terkirim${sentTime ? ' ' + sentTime : ''}"><i data-lucide="check" class="w-3 h-3"></i> Terkirim</span>`;
-        }
-
-        function openMessageThread(threadId) {
-            const list = (state.messages || []).filter(m => getMessageThreadId(m) === threadId).sort((a, b) => new Date(a.createdAt) - new Date(a.createdAt));
-            if (!list.length) return;
-            let changedRead = false;
-            const nowIso = new Date().toISOString();
-            list.forEach(m => {
-                if (currentUser && m.toId === currentUser.id && !m.read) {
-                    m.read = true;
-                    m.readAt = nowIso;
-                    changedRead = true;
-                }
-            });
-            if (changedRead) saveData();
-            updateMessageBadge();
-            updateNotifBadge();
-
-            const otherId = list[list.length - 1].fromId === currentUser.id ? list[list.length - 1].toId : list[list.length - 1].fromId;
-            const ctx = list[list.length - 1].contextLabel || '';
-            const el = document.getElementById('msgPane-thread');
-            el.innerHTML = `
-                <div class="flex items-center justify-between">
-                    <button type="button" onclick="switchMessageTab('inbox')" class="text-xs font-bold text-blue-600 hover:underline">← Kembali ke Inbox</button>
-                    <span class="text-[11px] font-semibold text-gray-500">${ctx || 'Percakapan'}</span>
-                </div>
-                <div class="space-y-2 max-h-64 overflow-y-auto custom-scrollbar">
-                    ${list.map(m => `
-                        <div class="p-3 rounded-xl ${m.fromId === currentUser.id ? 'bg-blue-600 text-white ml-8' : 'bg-gray-100 text-gray-800 mr-8'}">
-                            <div class="flex items-center justify-between gap-2 text-[10px] opacity-85 font-bold">
-                                <span>${getPicName(m.fromId)}</span>
-                                ${m.fromId === currentUser.id ? `<span>${m.read ? '✓✓ Dibaca' + (m.readAt ? ' ' + new Date(m.readAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '') : '✓ Terkirim'}</span>` : ''}
-                            </div>
-                            <div class="mt-0.5">${m.body}</div>
-                        </div>
-                    `).join('')}
-                </div>
-                <div class="flex gap-2">
-                    <input id="replyInput" type="text" placeholder="Balas pesan..." class="flex-1 px-3 py-2 rounded-xl border border-gray-300">
-                    <button type="button" onclick="sendThreadReply('${threadId}', '${otherId}', '${ctx.replace(/'/g, "\\'")}')" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold">Balas</button>
-                </div>
-            `;
-            switchMessageTab('thread');
         }
 
         function sendThreadReply(threadId, toId, contextLabel) {
@@ -1514,11 +1544,17 @@
             });
             tbody.innerHTML = rows.map(t => {
                 const editable = canManageSystem() || (currentUser && (t.picId === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s.picId === currentUser.id))));
+                const subCount = Array.isArray(t.subtasks) ? t.subtasks.length : 0;
+                const subSeenCount = Array.isArray(t.subtasks) ? t.subtasks.filter(s => Array.isArray(s.seenBy) && s.seenBy.length > 0).length : 0;
                 return `
                     <tr class="hover:bg-gray-50 align-top">
                         <td class="py-3 px-4">
-                            <div class="font-bold text-gray-900">${t.name}</div>
-                            <div class="text-[11px] text-gray-500">${t.desc || ''}</div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-bold text-gray-900">${t.name}</span>
+                                ${renderSeenBadge(t.seenBy, 'Tugas dilihat')}
+                            </div>
+                            <div class="text-[11px] text-gray-500 mt-0.5">${t.desc || ''}</div>
+                            ${subCount ? `<div class="text-[10px] text-gray-500 mt-1">Subtugas: <b>${subSeenCount}/${subCount}</b> sudah dilihat PIC</div>` : ''}
                         </td>
                         <td class="py-3 px-4">${getPicName(t.picId)}</td>
                         <td class="py-3 px-4 text-[11px] whitespace-nowrap">${t.start} s/d ${t.end}</td>
@@ -1527,7 +1563,8 @@
                         ${showRab ? `<td class="py-3 px-4 text-[11px]">${t.rabFileName || '-'}</td>` : ''}
                         <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
                             <button onclick="sendMessageForTask('${t.id}')" title="Kirim Pesan Konteks Tugas" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="send" class="w-4 h-4"></i></button>
-                            ${editable ? `<button onclick="openTaskModal('${t.id}')" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>` : `<button onclick="openTaskDetailModal('${t.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-gray-100">Detail</button>`}
+                            <button onclick="openTaskDetailModal('${t.id}')" title="Lihat Detail & Status Dilihat" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-gray-100 hover:bg-gray-200">Detail</button>
+                            ${editable ? `<button onclick="openTaskModal('${t.id}')" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>` : ''}
                             ${canManageSystem() ? `<button onclick="deleteTask('${t.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
                         </td>
                     </tr>
@@ -1540,12 +1577,16 @@
             if (!currentUser) return;
             const mine = state.tasks.filter(t => t.picId === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s.picId === currentUser.id)));
             el.innerHTML = mine.length ? mine.map(t => `
-                <div class="bg-white p-4 rounded-2xl border border-gray-200 flex items-center justify-between gap-3">
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <div class="font-bold text-gray-900">${t.name}</div>
-                        <div class="text-xs text-gray-500">${t.status} • ${t.progress || 0}%</div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-bold text-gray-900">${t.name}</span>
+                            ${renderSeenBadge(t.seenBy, 'Dilihat')}
+                        </div>
+                        <div class="text-xs text-gray-500 mt-0.5">${t.status} • ${t.progress || 0}%</div>
                     </div>
                     <div class="flex gap-2">
+                        <button onclick="openTaskDetailModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 border border-gray-200">Detail</button>
                         <button onclick="sendMessageForTask('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">Kirim</button>
                         <button onclick="openTaskModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white">Update</button>
                     </div>
@@ -1598,6 +1639,7 @@
             if (id) {
                 const t = state.tasks.find(x => x.id === id);
                 if (!t) return;
+                markTaskAndSubtasksAsSeen(id);
                 document.getElementById('taskId').value = t.id;
                 document.getElementById('taskName').value = t.name;
                 document.getElementById('taskDesc').value = t.desc || '';
@@ -1690,8 +1732,31 @@
         function openTaskDetailModal(taskId) {
             const t = state.tasks.find(x => x.id === taskId);
             if (!t) return;
-            document.getElementById('taskDetailBody').innerHTML = `<h3 class="text-base font-extrabold">${t.name}</h3><p class="text-gray-600">${t.desc || '-'}</p><div class="text-xs">PIC: <b>${getPicName(t.picId)}</b> • Status: <b>${t.status}</b> • ${t.progress || 0}%</div><div class="p-3 bg-white rounded-xl border">${t.report || '-'}</div>`;
+            markTaskAndSubtasksAsSeen(taskId);
+            const subHtml = Array.isArray(t.subtasks) && t.subtasks.length
+                ? `<div class="space-y-2"><div class="text-xs font-bold text-gray-700">Subtugas & Status Dilihat PIC:</div>${t.subtasks.map(s => `
+                    <div class="p-3 bg-white rounded-xl border border-gray-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                            <div class="font-bold text-gray-900">${s.name || '-'}</div>
+                            <div class="text-[11px] text-gray-500">PIC: ${getPicName(s.picId)} • Status: ${s.status || 'Belum Mulai'}</div>
+                        </div>
+                        ${renderSeenBadge(s.seenBy, 'Subtugas dilihat')}
+                    </div>
+                `).join('')}</div>`
+                : '';
+            document.getElementById('taskDetailBody').innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-base font-extrabold text-gray-900">${t.name}</h3>
+                    ${renderSeenBadge(t.seenBy, 'Tugas dilihat')}
+                </div>
+                <p class="text-gray-600">${t.desc || '-'}</p>
+                <div class="text-xs">PIC: <b>${getPicName(t.picId)}</b> • Status: <b>${t.status}</b> • ${t.progress || 0}%</div>
+                <div class="p-3 bg-white rounded-xl border">${t.report || '-'}</div>
+                ${subHtml}
+            `;
+            lucide.createIcons();
             document.getElementById('taskDetailModal').classList.remove('hidden');
+            renderAll();
         }
         function closeTaskDetailModal() { document.getElementById('taskDetailModal').classList.add('hidden'); }
 
