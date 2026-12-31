@@ -64,14 +64,32 @@ function uploadFileToDrive(fileName, mimeType, base64Data) {
 function doGet(e) {
   const sheet = getOrCreateSheet();
   const data = sheet.getDataRange().getValues();
-  let payload = { title: 'KOMDIGI JATIMers WORKPLAN', pics: [], tasks: [] };
+  let payload = {
+    title: 'KOMDIGI JATIMers WORKPLAN',
+    pics: [],
+    tasks: [],
+    deletedTasks: {},
+    messages: [],
+    presence: {}
+  };
 
   for (let i = 1; i < data.length; i++) {
     const key = data[i][0];
     const val = data[i][1];
     if (key === 'workplan_json' && val) {
       try {
-        payload = JSON.parse(val);
+        const parsed = JSON.parse(val);
+        if (parsed && typeof parsed === 'object') {
+          payload = {
+            ...payload,
+            ...parsed,
+            pics: Array.isArray(parsed.pics) ? parsed.pics : [],
+            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+            deletedTasks: (parsed.deletedTasks && typeof parsed.deletedTasks === 'object') ? parsed.deletedTasks : {},
+            messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+            presence: (parsed.presence && typeof parsed.presence === 'object') ? parsed.presence : {}
+          };
+        }
       } catch (err) {
         // Gunakan nilai default jika gagal parsing JSON
       }
