@@ -1419,6 +1419,49 @@
             } catch (e) {}
         }
 
+        function openRealtimeAlertModal(items) {
+            const modal = document.getElementById('realtimeAlertModal');
+            const titleEl = document.getElementById('rtAlertTitle');
+            const bodyEl = document.getElementById('rtAlertBody');
+            const viewBtn = document.getElementById('btnRtAlertViewTask');
+            if (!modal || !titleEl || !bodyEl || !viewBtn) return;
+
+            titleEl.textContent = items.length === 1
+                ? `${items[0].action}`
+                : `${items.length} Pembaruan Tugas/Subtugas`;
+
+            bodyEl.innerHTML = items.slice(0, 6).map(it => {
+                const isDel = (it.action || '').toLowerCase().includes('dihapus');
+                const badgeCls = isDel ? 'bg-rose-600 text-white' : 'bg-orange-600 text-white';
+                const cardCls = isDel ? 'bg-rose-50/70 border-rose-200' : 'bg-orange-50/70 border-orange-200';
+                return `
+                    <div class="p-3 rounded-xl border ${cardCls} space-y-0.5">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="px-1.5 py-0.5 rounded ${badgeCls} text-[9px] font-extrabold uppercase">${it.type || 'Tugas'}</span>
+                            <span class="text-[10px] font-semibold text-gray-500">${it.action || 'Diperbarui'}</span>
+                        </div>
+                        <div class="text-xs font-bold text-gray-900">${it.title || '-'}</div>
+                    </div>
+                `;
+            }).join('');
+
+            const targetTask = items.find(it => it.taskId);
+            if (targetTask && targetTask.taskId) {
+                viewBtn.innerHTML = '<i data-lucide="eye" class="w-3.5 h-3.5"></i> Lihat Tugas';
+                viewBtn.classList.remove('hidden');
+                viewBtn.onclick = function() {
+                    closeRealtimeAlertModal();
+                    openTaskDetailModal(targetTask.taskId);
+                };
+            } else {
+                viewBtn.classList.add('hidden');
+                viewBtn.onclick = null;
+            }
+
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
         function openMessageAlertModal(msgs) {
             const modal = document.getElementById('realtimeAlertModal');
             const titleEl = document.getElementById('rtAlertTitle');
