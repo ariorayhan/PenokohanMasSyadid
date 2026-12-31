@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -60,41 +59,41 @@
     <!-- ======================== APLIKASI UTAMA ======================== -->
     <div id="appContainer" class="hidden min-h-screen flex flex-col">
         <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 flex items-center justify-center shadow-sm">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 flex items-center justify-center shadow-sm shrink-0">
                         <i data-lucide="calendar-kanban" class="w-5 h-5 text-white"></i>
                     </div>
-                    <div>
-                        <h1 id="appTitle" class="text-sm sm:text-base font-extrabold text-gray-900 leading-tight">KOMDIGI JATIMers WORKPLAN</h1>
-                        <div class="flex items-center gap-2 text-[11px] text-gray-500">
-                            <span id="cloudStatusBadge" class="inline-flex items-center gap-1 font-medium text-emerald-600">
+                    <div class="min-w-0">
+                        <h1 id="appTitle" class="text-sm sm:text-base font-extrabold text-gray-900 leading-tight truncate">KOMDIGI JATIMers WORKPLAN</h1>
+                        <div class="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-gray-500 truncate">
+                            <span id="cloudStatusBadge" class="inline-flex items-center gap-1 font-medium text-emerald-600 shrink-0">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud Siap
                             </span>
                             <span>•</span>
-                            <span id="currentUserBadge" class="font-semibold text-gray-700">-</span>
+                            <span id="currentUserBadge" class="font-semibold text-gray-700 truncate">-</span>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="openMessagesModal('inbox')" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors">
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button type="button" onclick="openMessagesModal('inbox')" aria-label="Pesan" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors">
                         <i data-lucide="mail" class="w-3.5 h-3.5"></i>
-                        <span>Pesan</span>
+                        <span class="hidden sm:inline">Pesan</span>
                         <span id="msgUnreadBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold leading-none">0</span>
                     </button>
 
-                    <button type="button" onclick="openNotificationsModal()" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors">
+                    <button type="button" onclick="openNotificationsModal()" aria-label="Notifikasi" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors">
                         <i data-lucide="bell" class="w-3.5 h-3.5"></i>
-                        <span>Notifikasi</span>
+                        <span class="hidden sm:inline">Notifikasi</span>
                         <span id="notifUnreadBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold leading-none">0</span>
                     </button>
 
                     <!-- Dropdown Menu: Akun -->
                     <div class="relative">
-                        <button type="button" onclick="toggleHeaderMenu('account')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-800 text-white hover:bg-gray-900 transition-colors">
+                        <button type="button" onclick="toggleHeaderMenu('account')" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-800 text-white hover:bg-gray-900 transition-colors">
                             <i data-lucide="user-circle-2" class="w-3.5 h-3.5"></i>
-                            <span>Akun</span>
+                            <span class="hidden sm:inline">Akun</span>
                             <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                         </button>
                         <div id="headerAccountMenu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-200 py-1.5 z-40 text-xs">
@@ -113,72 +112,72 @@
             </div>
         </header>
 
-        <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 space-y-5">
+        <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-24 flex-1 space-y-4 sm:space-y-5">
             <!-- KPI -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm border-l-4 border-l-gray-600 flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-gray-500">Total Tugas</p>
-                        <p id="kpiTotal" class="text-2xl font-extrabold text-gray-900 mt-1">0</p>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200 shadow-sm border-l-4 border-l-gray-600 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] sm:text-xs font-medium text-gray-500 truncate">Total Tugas</p>
+                        <p id="kpiTotal" class="text-xl sm:text-2xl font-extrabold text-gray-900 mt-1">0</p>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center"><i data-lucide="layers" class="w-5 h-5"></i></div>
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center shrink-0"><i data-lucide="layers" class="w-5 h-5"></i></div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm border-l-4 border-l-orange-500 flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-gray-500">Rata-rata Progres</p>
-                        <p id="kpiProgress" class="text-2xl font-extrabold text-orange-600 mt-1">0%</p>
+                <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200 shadow-sm border-l-4 border-l-orange-500 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] sm:text-xs font-medium text-gray-500 truncate">Rata-rata Progres</p>
+                        <p id="kpiProgress" class="text-xl sm:text-2xl font-extrabold text-orange-600 mt-1">0%</p>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center"><i data-lucide="trending-up" class="w-5 h-5"></i></div>
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0"><i data-lucide="trending-up" class="w-5 h-5"></i></div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm border-l-4 border-l-orange-400 flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-gray-500">Total Biaya Pengajuan</p>
-                        <p id="kpiPengajuan" class="text-lg sm:text-xl font-extrabold text-gray-800 mt-1">Rp 0</p>
+                <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200 shadow-sm border-l-4 border-l-orange-400 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] sm:text-xs font-medium text-gray-500 truncate">Biaya Pengajuan</p>
+                        <p id="kpiPengajuan" class="text-sm sm:text-xl font-extrabold text-gray-800 mt-1 truncate">Rp 0</p>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center"><i data-lucide="wallet" class="w-5 h-5"></i></div>
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="wallet" class="w-5 h-5"></i></div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm border-l-4 border-l-gray-800 flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-gray-500">Total Biaya Realisasi</p>
-                        <p id="kpiRealisasi" class="text-lg sm:text-xl font-extrabold text-orange-700 mt-1">Rp 0</p>
+                <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200 shadow-sm border-l-4 border-l-gray-800 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] sm:text-xs font-medium text-gray-500 truncate">Biaya Realisasi</p>
+                        <p id="kpiRealisasi" class="text-sm sm:text-xl font-extrabold text-orange-700 mt-1 truncate">Rp 0</p>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-gray-100 text-gray-800 flex items-center justify-center"><i data-lucide="badge-check" class="w-5 h-5"></i></div>
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gray-100 text-gray-800 flex items-center justify-center shrink-0"><i data-lucide="badge-check" class="w-5 h-5"></i></div>
                 </div>
             </div>
 
             <!-- Tabs -->
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="inline-flex bg-white border border-gray-200 p-1 rounded-2xl gap-1 flex-wrap shadow-xs">
-                    <button type="button" onclick="switchTab('table')" id="tabBtn-table" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white shadow-sm transition-all">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex bg-white border border-gray-200 p-1 rounded-2xl gap-1 overflow-x-auto custom-scrollbar max-w-full shadow-xs">
+                    <button type="button" onclick="switchTab('table')" id="tabBtn-table" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white shadow-sm transition-all whitespace-nowrap shrink-0">
                         <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
                         <span>Tabel Data</span>
                     </button>
-                    <button type="button" onclick="switchTab('myTasks')" id="tabBtn-myTasks" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all">
+                    <button type="button" onclick="switchTab('myTasks')" id="tabBtn-myTasks" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all whitespace-nowrap shrink-0">
                         <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
                         <span>Tugas Saya</span>
                     </button>
-                    <button type="button" onclick="switchTab('gantt')" id="tabBtn-gantt" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all">
+                    <button type="button" onclick="switchTab('gantt')" id="tabBtn-gantt" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all whitespace-nowrap shrink-0">
                         <i data-lucide="gantt-chart-square" class="w-3.5 h-3.5"></i>
                         <span>Gantt Chart</span>
                     </button>
-                    <button type="button" onclick="switchTab('picBoard')" id="tabBtn-picBoard" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all">
+                    <button type="button" onclick="switchTab('picBoard')" id="tabBtn-picBoard" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all whitespace-nowrap shrink-0">
                         <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
                         <span>Progres PIC</span>
                     </button>
-                    <button type="button" onclick="switchTab('picDb')" id="tabBtn-picDb" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all">
+                    <button type="button" onclick="switchTab('picDb')" id="tabBtn-picDb" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all whitespace-nowrap shrink-0">
                         <i data-lucide="users" class="w-3.5 h-3.5"></i>
                         <span>Database PIC</span>
                     </button>
-                    <button type="button" onclick="switchTab('notifLog')" id="tabBtn-notifLog" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all">
+                    <button type="button" onclick="switchTab('notifLog')" id="tabBtn-notifLog" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all whitespace-nowrap shrink-0">
                         <i data-lucide="history" class="w-3.5 h-3.5"></i>
                         <span>Log Notifikasi</span>
                     </button>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button id="btnAddTask" type="button" onclick="openTaskModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-sm transition-colors">
+                    <button id="btnAddTask" type="button" onclick="openTaskModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-sm transition-colors whitespace-nowrap">
                         <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Tugas
                     </button>
-                    <button id="btnAddPic" type="button" onclick="openPicModal()" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gray-800 hover:bg-gray-900 text-white shadow-sm transition-colors">
+                    <button id="btnAddPic" type="button" onclick="openPicModal()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gray-800 hover:bg-gray-900 text-white shadow-sm transition-colors whitespace-nowrap">
                         <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah PIC
                     </button>
                 </div>
@@ -186,9 +185,9 @@
 
             <!-- View: Tabel Data -->
             <div id="view-table" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="p-3 sm:p-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                        <div class="relative w-full sm:w-80">
+                <div class="p-3 sm:p-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                        <div class="relative w-full sm:w-72">
                             <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                             <input id="searchTableInput" type="text" oninput="renderTaskTable()" placeholder="Cari tugas, subtugas, atau PIC..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
                         </div>
@@ -200,19 +199,18 @@
                             <option value="Selesai">Selesai</option>
                         </select>
                     </div>
-                    <div class="text-[11px] text-slate-500 font-medium">
-                        Urutan: <b>Berjalan (terdekat)</b> → <b>Belum Mulai</b> → <b>Selesai</b> → <b>Tertunda</b> • Badge <b>Baru</b> ≤ 24 jam
+                    <div class="text-[10px] sm:text-[11px] text-slate-500 font-medium">
+                        Baris tugas default <b>minimize</b> • Urutan: <b>Berjalan</b> → <b>Belum Mulai</b> → <b>Selesai</b> → <b>Tertunda</b>
                     </div>
                 </div>
                 <div class="overflow-x-auto custom-scrollbar">
-                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[640px]">
                         <thead>
                             <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px] uppercase tracking-wider">
-                                <th class="py-3 px-4 font-bold">Tugas</th>
+                                <th class="py-3 px-4 font-bold">Nama Tugas</th>
                                 <th class="py-3 px-4 font-bold">PIC</th>
-                                <th class="py-3 px-4 font-bold">Jadwal</th>
-                                <th class="py-3 px-4 font-bold">Status & Progres</th>
-                                <th id="thRab" class="py-3 px-4 font-bold">File RAB</th>
+                                <th class="py-3 px-4 font-bold">Status</th>
+                                <th class="py-3 px-4 font-bold">Jumlah Subtugas</th>
                                 <th class="py-3 px-4 font-bold text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -221,14 +219,14 @@
                 </div>
             </div>
 
-            <div id="view-myTasks" class="hidden space-y-5"></div>
+            <div id="view-myTasks" class="hidden space-y-3 sm:space-y-4"></div>
             <div id="view-gantt" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 overflow-x-auto custom-scrollbar">
-                <div id="ganttContainer" class="min-w-[680px] space-y-3"></div>
+                <div id="ganttContainer" class="min-w-[540px] space-y-3"></div>
             </div>
             <div id="view-picBoard" class="hidden space-y-4"></div>
             <div id="view-picDb" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="overflow-x-auto custom-scrollbar">
-                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[620px]">
                         <thead>
                             <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px] uppercase tracking-wider">
                                 <th class="py-3 px-4 font-bold">ID PIC</th>
@@ -255,10 +253,10 @@
                             <p class="text-[11px] text-amber-700">Arsip seluruh aktivitas tugas, subtugas, penghapusan, dan pembaruan tersimpan per PIC</p>
                         </div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <div class="relative">
+                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        <div class="relative flex-1 sm:flex-initial">
                             <i data-lucide="search" class="w-3.5 h-3.5 text-amber-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                            <input id="notifLogSearchInput" type="text" oninput="renderNotificationLogTab()" placeholder="Cari judul, pelaku, atau ID..." class="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+                            <input id="notifLogSearchInput" type="text" oninput="renderNotificationLogTab()" placeholder="Cari judul, pelaku, atau ID..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
                         </div>
                         <select id="notifLogPicFilter" onchange="renderNotificationLogTab()" class="hidden px-3 py-1.5 text-xs font-bold rounded-xl border border-amber-300 bg-white text-amber-950 focus:outline-none">
                             <option value="ALL">Semua PIC</option>
@@ -273,7 +271,7 @@
                     </div>
                 </div>
                 <div class="overflow-x-auto custom-scrollbar">
-                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[600px]">
                         <thead>
                             <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px] uppercase tracking-wider">
                                 <th class="py-3 px-4 font-bold">Waktu</th>
@@ -292,9 +290,9 @@
 
         <!-- ======================== FOOTER STICKY MINIMALIS ======================== -->
         <footer class="sticky bottom-0 z-30 bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="openOnlineModal()" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <button type="button" onclick="openOnlineModal()" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors">
                         <i data-lucide="radio" class="w-3.5 h-3.5"></i>
                         <span>Online</span>
                         <span id="onlineCountBadge" class="font-extrabold">0</span>
@@ -302,7 +300,7 @@
 
                     <!-- Dropdown Menu: Data & Ekspor (Admin / Super Admin) -->
                     <div id="footerDataMenuWrap" class="relative hidden">
-                        <button type="button" onclick="toggleHeaderMenu('data')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 transition-colors">
+                        <button type="button" onclick="toggleHeaderMenu('data')" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 transition-colors">
                             <i data-lucide="folder-cog" class="w-3.5 h-3.5"></i>
                             <span>Data & Ekspor</span>
                             <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
@@ -329,8 +327,8 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-3">
-                    <span class="hidden sm:inline text-[11px] text-gray-500 font-medium">KOMDIGI JATIMers WORKPLAN</span>
+                <div class="flex items-center gap-2.5">
+                    <span class="hidden md:inline text-[11px] text-gray-500 font-medium">KOMDIGI JATIMers WORKPLAN</span>
                     <a href="#appContainer" onclick="scrollToTopSmooth(event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gray-100 hover:bg-orange-100 text-gray-800 hover:text-orange-800 border border-gray-200 transition-colors">
                         <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
                         <span>Atas</span>
@@ -599,7 +597,7 @@
         </div>
     </div>
 
-    <div id="toast" class="hidden fixed bottom-5 right-5 z-[60] bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl"></div>
+    <div id="toast" class="hidden fixed bottom-16 right-4 sm:right-5 z-[60] bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl"></div>
 
     <div id="realtimeAlertModal" class="hidden fixed inset-0 z-[75] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
@@ -697,7 +695,7 @@
         let currentRabDraft = { name: '', data: '' };
         let currentResultDraft = { name: '', data: '' };
         let currentSubtasksDraft = [];
-        let expandedTaskSubtasks = {};
+        let expandedTaskRows = {};
         let collapsedPicLevels = {};
         let picCardExpandOverrides = {};
         let deletedSubtaskAlerts = [];
@@ -2005,8 +2003,6 @@
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', !showMgr);
             });
-            const thRab = document.getElementById('thRab');
-            if (thRab) thRab.classList.toggle('hidden', !canViewRab());
             ['tabBtn-myTasks', 'tabBtn-picBoard'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', hideViewerTabs);
@@ -2030,17 +2026,15 @@
             ['table', 'myTasks', 'gantt', 'picBoard', 'picDb', 'notifLog'].forEach(t => {
                 document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById('tabBtn-' + t);
-                btn.className = t === tab ? 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white shadow-sm transition-all' : 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all';
+                btn.className = t === tab ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white shadow-sm transition-all whitespace-nowrap shrink-0' : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all whitespace-nowrap shrink-0';
             });
             document.getElementById('btnAddPic').classList.toggle('hidden', tab !== 'picDb' || !canManageSystem());
-            const thRab = document.getElementById('thRab');
-            if (thRab) thRab.classList.toggle('hidden', !canViewRab());
             if (tab === 'notifLog') renderNotificationLogTab();
             refreshIcons();
         }
 
         function getVisibleTasks() { return state.tasks; }
-        function toggleSubtasksCollapse(taskId) { expandedTaskSubtasks[taskId] = !expandedTaskSubtasks[taskId]; renderTaskTable(); }
+        function toggleTaskRowExpand(taskId) { expandedTaskRows[taskId] = !expandedTaskRows[taskId]; renderTaskTable(); }
 
         function renderAll() {
             renderKPIs(); renderTaskTable(); renderMyTasks(); renderGantt(); renderPicBoard(); renderPicTable();
@@ -2062,9 +2056,7 @@
         function renderTaskTable() {
             const tbody = document.getElementById('taskTableBody');
             const showRab = canViewRab();
-            const thRab = document.getElementById('thRab');
-            if (thRab) thRab.classList.toggle('hidden', !showRab);
-            const colSpan = showRab ? 6 : 5;
+            const colSpan = 5;
             const q = ((document.getElementById('searchTableInput') || {}).value || '').trim().toLowerCase();
             const stFilter = (document.getElementById('filterTableStatus') || {}).value || 'ALL';
             const filtered = getVisibleTasks().filter(t => {
@@ -2078,90 +2070,112 @@
                 const editable = canEditTask(t);
                 const creator = t.createdByName || getPicName(t.createdById) || '-';
                 const subs = Array.isArray(t.subtasks) ? t.subtasks.filter(Boolean) : [];
-                const isExpanded = Boolean(expandedTaskSubtasks[t.id]);
+                const isExpanded = Boolean(expandedTaskRows[t.id]);
                 const tStyle = getStatusStyle(t.status);
-                const subRowHtml = subs.length ? `
+
+                const detailRowHtml = isExpanded ? `
                     <tr class="bg-slate-50/90">
-                        <td colspan="${colSpan}" class="px-4 py-2.5 border-t border-dashed border-slate-200">
-                            <div class="flex items-center justify-between gap-2 mb-2">
-                                <button type="button" onclick="toggleSubtasksCollapse('${t.id}')" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-slate-700 hover:text-orange-700">
-                                    <i data-lucide="${isExpanded ? 'chevron-down' : 'chevron-right'}" class="w-3.5 h-3.5"></i>
-                                    <span>Subtugas (${subs.length})</span>
-                                </button>
-                                <button type="button" onclick="toggleSubtasksCollapse('${t.id}')" class="text-[10px] font-semibold text-gray-500 hover:text-gray-800">${isExpanded ? 'Minimize' : 'Perluas'}</button>
-                            </div>
-                            ${!isExpanded ? '' : `
-                                <div class="flex gap-2.5 overflow-x-auto custom-scrollbar pb-1">
-                                    ${subs.map(s => {
-                                        const sStatus = s.status || (s.done ? 'Selesai' : 'Belum Mulai');
-                                        const sStart = s.start || t.start || '';
-                                        const sEnd = s.end || t.end || '';
-                                        const sPic = getPicName(s.picId || t.picId);
-                                        const sCreator = s.createdByName || getPicName(s.createdById) || '-';
-                                        const subEditable = canManageSystem() || (isOfficer() && currentUser && (s.picId === currentUser.id || t.picId === currentUser.id));
-                                        return `
-                                            <div class="min-w-[270px] max-w-[320px] shrink-0 p-2.5 rounded-xl bg-white border border-slate-200 shadow-xs text-[11px] flex flex-col justify-between gap-1.5">
-                                                <div>
-                                                    <div class="flex items-start justify-between gap-1.5">
-                                                        <div class="flex flex-wrap items-center gap-1">
-                                                            <span class="font-bold text-slate-900 leading-snug">${escapeHtmlAttr(s.name || 'Subtugas')}</span>
-                                                            ${renderNewBadge(s.createdAt)}
-                                                        </div>
-                                                        ${renderStatusBadge(sStatus)}
-                                                    </div>
-                                                    ${renderDeadlineBadge(sEnd, sStatus) ? `<div class="mt-1">${renderDeadlineBadge(sEnd, sStatus)}</div>` : ''}
-                                                    ${s.desc ? `<div class="text-slate-600 mt-1 line-clamp-2">${escapeHtmlAttr(s.desc)}</div>` : ''}
-                                                </div>
-                                                <div class="space-y-1 pt-1 border-t border-slate-100">
-                                                    <div class="text-[10px] text-slate-500 truncate">PIC: <b>${escapeHtmlAttr(sPic)}</b> • ${escapeHtmlAttr(sStart)}–${escapeHtmlAttr(sEnd)}</div>
-                                                    <div class="text-[10px] text-slate-400 truncate">Oleh: <b>${escapeHtmlAttr(sCreator)}</b>${s.resultFileName ? ` • <span class="text-orange-700 font-semibold">${escapeHtmlAttr(s.resultFileName)}</span>` : ''}</div>
-                                                    ${s.report ? `<div class="text-[10px] text-slate-700 italic truncate">"${escapeHtmlAttr(s.report)}"</div>` : ''}
-                                                    <div class="flex items-center justify-end gap-2 pt-0.5">
-                                                        ${subEditable ? `<button type="button" onclick="openTaskModal('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="inline-flex items-center gap-0.5 text-orange-600 hover:underline font-bold"><i data-lucide="pencil" class="w-3 h-3"></i>Edit</button>` : ''}
-                                                        ${!isViewer() ? `<button type="button" onclick="sendMessageForTask('${t.id}', '${escapeHtmlAttr(s.name || 'Subtugas')}', '${escapeHtmlAttr(s.id || '')}')" class="inline-flex items-center gap-0.5 text-blue-600 hover:underline font-bold"><i data-lucide="message-square" class="w-3 h-3"></i>Pesan</button>` : ''}
-                                                        ${canManageSystem() ? `<button type="button" onclick="deleteSubtask('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="inline-flex items-center gap-0.5 text-rose-600 hover:underline font-bold"><i data-lucide="trash-2" class="w-3 h-3"></i>Hapus</button>` : ''}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        `;
-                                    }).join('')}
+                        <td colspan="${colSpan}" class="px-4 py-3.5 border-t border-dashed border-slate-200 space-y-3">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-white p-3.5 rounded-xl border border-slate-200">
+                                <div class="md:col-span-2 space-y-1">
+                                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Deskripsi & Laporan</div>
+                                    <p class="text-slate-800">${escapeHtmlAttr(t.desc || '-')}</p>
+                                    ${t.report ? `<p class="text-[11px] text-slate-600 italic">"${escapeHtmlAttr(t.report)}"</p>` : ''}
+                                    <div class="text-[10px] text-slate-400 pt-1">Dibuat oleh: <b>${escapeHtmlAttr(creator)}</b> • Jadwal: <b>${t.start} s/d ${t.end}</b></div>
                                 </div>
-                            `}
+                                <div class="space-y-1.5">
+                                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Progres & Lampiran</div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                                            <div class="h-full ${tStyle.barCls}" style="width:${Number(t.progress) || 0}%"></div>
+                                        </div>
+                                        <span class="text-xs font-extrabold text-gray-800">${t.progress || 0}%</span>
+                                    </div>
+                                    ${showRab && t.rabFileName ? `<button type="button" onclick="downloadTaskRabFile('${t.id}')" class="inline-flex items-center gap-1 text-[11px] text-orange-700 hover:underline font-semibold"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>RAB: ${escapeHtmlAttr(t.rabFileName)}</span></button>` : ''}
+                                    ${t.resultFileName ? `<button type="button" onclick="downloadTaskResultFile('${t.id}')" class="inline-flex items-center gap-1 text-[11px] text-slate-700 hover:underline font-semibold"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i><span>Hasil: ${escapeHtmlAttr(t.resultFileName)}</span></button>` : ''}
+                                </div>
+                            </div>
+                            ${subs.length ? `
+                                <div class="space-y-2">
+                                    <div class="text-[11px] font-extrabold text-slate-700 inline-flex items-center gap-1.5">
+                                        <i data-lucide="list-tree" class="w-3.5 h-3.5 text-orange-600"></i>
+                                        <span>Rincian Subtugas (${subs.length})</span>
+                                    </div>
+                                    <div class="flex gap-2.5 overflow-x-auto custom-scrollbar pb-1">
+                                        ${subs.map(s => {
+                                            const sStatus = s.status || (s.done ? 'Selesai' : 'Belum Mulai');
+                                            const sStart = s.start || t.start || '';
+                                            const sEnd = s.end || t.end || '';
+                                            const sPic = getPicName(s.picId || t.picId);
+                                            const sCreator = s.createdByName || getPicName(s.createdById) || '-';
+                                            const subEditable = canManageSystem() || (isOfficer() && currentUser && (s.picId === currentUser.id || t.picId === currentUser.id));
+                                            return `
+                                                <div class="min-w-[260px] max-w-[310px] shrink-0 p-2.5 rounded-xl bg-white border border-slate-200 shadow-xs text-[11px] flex flex-col justify-between gap-1.5">
+                                                    <div>
+                                                        <div class="flex items-start justify-between gap-1.5">
+                                                            <div class="flex flex-wrap items-center gap-1">
+                                                                <span class="font-bold text-slate-900 leading-snug">${escapeHtmlAttr(s.name || 'Subtugas')}</span>
+                                                                ${renderNewBadge(s.createdAt)}
+                                                            </div>
+                                                            ${renderStatusBadge(sStatus)}
+                                                        </div>
+                                                        ${renderDeadlineBadge(sEnd, sStatus) ? `<div class="mt-1">${renderDeadlineBadge(sEnd, sStatus)}</div>` : ''}
+                                                        ${s.desc ? `<div class="text-slate-600 mt-1 line-clamp-2">${escapeHtmlAttr(s.desc)}</div>` : ''}
+                                                    </div>
+                                                    <div class="space-y-1 pt-1 border-t border-slate-100">
+                                                        <div class="text-[10px] text-slate-500 truncate">PIC: <b>${escapeHtmlAttr(sPic)}</b> • ${escapeHtmlAttr(sStart)}–${escapeHtmlAttr(sEnd)}</div>
+                                                        <div class="text-[10px] text-slate-400 truncate">Oleh: <b>${escapeHtmlAttr(sCreator)}</b>${s.resultFileName ? ` • <span class="text-orange-700 font-semibold">${escapeHtmlAttr(s.resultFileName)}</span>` : ''}</div>
+                                                        ${s.report ? `<div class="text-[10px] text-slate-700 italic truncate">"${escapeHtmlAttr(s.report)}"</div>` : ''}
+                                                        <div class="flex items-center justify-end gap-1.5 pt-0.5">
+                                                            ${subEditable ? `<button type="button" onclick="openTaskModal('${t.id}', '${escapeHtmlAttr(s.id || '')}')" title="Edit Subtugas" class="p-1 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}
+                                                            ${!isViewer() ? `<button type="button" onclick="sendMessageForTask('${t.id}', '${escapeHtmlAttr(s.name || 'Subtugas')}', '${escapeHtmlAttr(s.id || '')}')" title="Pesan Subtugas" class="p-1 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="message-square" class="w-3.5 h-3.5"></i></button>` : ''}
+                                                            ${canManageSystem() ? `<button type="button" onclick="deleteSubtask('${t.id}', '${escapeHtmlAttr(s.id || '')}')" title="Hapus Subtugas" class="p-1 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
                         </td>
                     </tr>
                 ` : '';
+
                 return `
-                    <tr class="${tStyle.rowCls} align-top">
+                    <tr class="${tStyle.rowCls} align-middle">
                         <td class="py-3 px-4">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="font-bold text-gray-900">${escapeHtmlAttr(t.name)}</span>
-                                ${renderNewBadge(t.createdAt)}
-                                ${renderDeadlineBadge(t.end, t.status)}
-                                ${subs.length ? `<button type="button" onclick="toggleSubtasksCollapse('${t.id}')" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${isExpanded ? 'bg-orange-600 text-white border border-orange-700 shadow-xs' : 'bg-orange-100 text-orange-800 border border-orange-300 hover:bg-orange-200'} transition-colors"><i data-lucide="list-tree" class="w-3 h-3"></i>${subs.length} sub</button>` : ''}
-                            </div>
-                            <div class="text-[11px] text-gray-500 mt-0.5">${escapeHtmlAttr(t.desc || '')}</div>
-                            <div class="text-[10px] text-gray-400 mt-1">Dibuat oleh: <b>${escapeHtmlAttr(creator)}</b></div>
-                        </td>
-                        <td class="py-3 px-4">${escapeHtmlAttr(getPicName(t.picId))}</td>
-                        <td class="py-3 px-4 text-[11px] whitespace-nowrap">${t.start} s/d ${t.end}</td>
-                        <td class="py-3 px-4">
-                            ${renderStatusBadge(t.status)}
-                            <div class="flex items-center gap-1.5 mt-1.5">
-                                <div class="w-16 h-1.5 bg-gray-200 rounded-full overflow-hidden">
-                                    <div class="h-full ${tStyle.barCls}" style="width:${Number(t.progress) || 0}%"></div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="toggleTaskRowExpand('${t.id}')" aria-expanded="${isExpanded}" title="${isExpanded ? 'Tutup detail tugas' : 'Buka detail tugas'}" class="p-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-300 transition-colors shrink-0">
+                                    <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="font-bold text-gray-900">${escapeHtmlAttr(t.name)}</span>
+                                        ${renderNewBadge(t.createdAt)}
+                                        ${renderDeadlineBadge(t.end, t.status)}
+                                    </div>
                                 </div>
-                                <span class="text-[10px] font-bold text-gray-700">${t.progress || 0}%</span>
                             </div>
                         </td>
-                        ${showRab ? `<td class="py-3 px-4 text-[11px]">${t.rabFileName ? `<button type="button" onclick="downloadTaskRabFile('${t.id}')" class="inline-flex items-center gap-1 text-orange-700 hover:underline font-semibold"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>${escapeHtmlAttr(t.rabFileName)}</span></button>` : '<span class="text-gray-400">-</span>'}</td>` : ''}
+                        <td class="py-3 px-4 whitespace-nowrap text-xs font-medium text-gray-700">${escapeHtmlAttr(getPicName(t.picId))}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">${renderStatusBadge(t.status)}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                <i data-lucide="list-tree" class="w-3 h-3 text-orange-600"></i>
+                                ${subs.length}
+                            </span>
+                        </td>
                         <td class="py-3 px-4 text-right whitespace-nowrap">
-                            <button type="button" onclick="openTaskDetailModal('${t.id}')" class="inline-flex items-center gap-0.5 text-gray-700 hover:text-gray-900 text-xs font-bold mr-2"><i data-lucide="eye" class="w-3.5 h-3.5"></i>Detail</button>
-                            ${editable ? `<button type="button" onclick="openTaskModal('${t.id}')" class="inline-flex items-center gap-0.5 text-orange-600 hover:text-orange-800 text-xs font-bold mr-2"><i data-lucide="pencil" class="w-3.5 h-3.5"></i>Edit</button>` : ''}
-                            ${!isViewer() ? `<button type="button" onclick="sendMessageForTask('${t.id}')" class="inline-flex items-center gap-0.5 text-blue-600 hover:text-blue-800 text-xs font-bold mr-2"><i data-lucide="message-square" class="w-3.5 h-3.5"></i>Pesan</button>` : ''}
-                            ${canManageSystem() ? `<button type="button" onclick="deleteTask('${t.id}')" class="inline-flex items-center gap-0.5 text-rose-600 hover:text-rose-800 text-xs font-bold"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>Hapus</button>` : ''}
+                            <div class="inline-flex items-center justify-end gap-1">
+                                <button type="button" onclick="openTaskDetailModal('${t.id}')" title="Detail" aria-label="Detail" class="p-1.5 rounded-lg text-gray-700 hover:bg-gray-100"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                                ${editable ? `<button type="button" onclick="openTaskModal('${t.id}')" title="Edit" aria-label="Edit" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : ''}
+                                ${!isViewer() ? `<button type="button" onclick="sendMessageForTask('${t.id}')" title="Pesan" aria-label="Pesan" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="message-square" class="w-4 h-4"></i></button>` : ''}
+                                ${canManageSystem() ? `<button type="button" onclick="deleteTask('${t.id}')" title="Hapus" aria-label="Hapus" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                            </div>
                         </td>
                     </tr>
-                    ${subRowHtml}
+                    ${detailRowHtml}
                 `;
             }).join('');
             refreshIcons();
@@ -2191,7 +2205,7 @@
             const container = document.getElementById('ganttContainer');
             container.innerHTML = getVisibleTasks().map(t => {
                 const meta = getStatusStyle(t.status);
-                return `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="font-bold inline-flex items-center gap-1.5">${escapeHtmlAttr(t.name)} ${renderNewBadge(t.createdAt)} ${renderDeadlineBadge(t.end, t.status)}</span><span>${t.start} - ${t.end}</span></div><div class="h-6 bg-gray-100 rounded-lg overflow-hidden"><div class="h-full ${meta.barCls}" style="width:${t.progress || 0}%"></div></div></div>`;
+                return `<div class="space-y-1"><div class="flex justify-between gap-2 text-xs"><span class="font-bold inline-flex flex-wrap items-center gap-1.5">${escapeHtmlAttr(t.name)} ${renderNewBadge(t.createdAt)} ${renderDeadlineBadge(t.end, t.status)}</span><span class="whitespace-nowrap text-[11px] text-gray-500">${t.start} - ${t.end}</span></div><div class="h-6 bg-gray-100 rounded-lg overflow-hidden"><div class="h-full ${meta.barCls}" style="width:${t.progress || 0}%"></div></div></div>`;
             }).join('');
             refreshIcons();
         }
@@ -2303,15 +2317,15 @@
                         : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>')
                     : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">Nonaktif</span>';
                 const toggleBtn = canToggleStatus
-                    ? `<button type="button" onclick="togglePicActiveStatus('${p.id}')" class="text-xs font-bold mr-2 ${isActive ? 'text-amber-700 hover:underline' : 'text-emerald-700 hover:underline'}">${isActive ? 'Nonaktifkan' : 'Aktifkan'}</button>`
+                    ? `<button type="button" onclick="togglePicActiveStatus('${p.id}')" title="${isActive ? 'Nonaktifkan PIC' : 'Aktifkan PIC'}" aria-label="${isActive ? 'Nonaktifkan PIC' : 'Aktifkan PIC'}" class="p-1.5 rounded-lg ${isActive ? 'text-amber-700 hover:bg-amber-50' : 'text-emerald-700 hover:bg-emerald-50'}"><i data-lucide="${isActive ? 'user-x' : 'user-check'}" class="w-4 h-4"></i></button>`
                     : '';
                 const editBtn = (isSuperAdmin() || !targetIsSuperAdmin)
-                    ? `<button type="button" onclick="openPicModal('${p.id}')" class="text-blue-600 hover:underline text-xs font-bold mr-2">Edit</button>`
+                    ? `<button type="button" onclick="openPicModal('${p.id}')" title="Edit PIC" aria-label="Edit PIC" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>`
                     : '';
                 const delBtn = (isSuperAdmin() && !isSelf)
-                    ? `<button type="button" onclick="deletePic('${p.id}')" class="text-rose-600 hover:underline text-xs font-bold">Hapus</button>`
+                    ? `<button type="button" onclick="deletePic('${p.id}')" title="Hapus PIC" aria-label="Hapus PIC" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`
                     : '';
-                return `<tr class="${isActive ? '' : 'bg-rose-50/30'}"><td class="py-3 px-4 font-mono text-xs">${p.id}</td><td class="py-3 px-4 font-bold ${isActive ? 'text-gray-900' : 'text-gray-500'}">${escapeHtmlAttr(p.name)}</td><td class="py-3 px-4">${escapeHtmlAttr(p.role)}</td><td class="py-3 px-4 font-mono text-xs">${escapeHtmlAttr(p.username)}</td><td class="py-3 px-4">${p.level}</td><td class="py-3 px-4">${statusBadge}</td><td class="py-3 px-4 text-right whitespace-nowrap">${toggleBtn}${editBtn}${delBtn}</td></tr>`;
+                return `<tr class="${isActive ? '' : 'bg-rose-50/30'}"><td class="py-3 px-4 font-mono text-xs">${p.id}</td><td class="py-3 px-4 font-bold ${isActive ? 'text-gray-900' : 'text-gray-500'}">${escapeHtmlAttr(p.name)}</td><td class="py-3 px-4">${escapeHtmlAttr(p.role)}</td><td class="py-3 px-4 font-mono text-xs">${escapeHtmlAttr(p.username)}</td><td class="py-3 px-4">${p.level}</td><td class="py-3 px-4 whitespace-nowrap">${statusBadge}</td><td class="py-3 px-4 text-right whitespace-nowrap"><div class="inline-flex items-center justify-end gap-1">${toggleBtn}${editBtn}${delBtn}</div></td></tr>`;
             }).join('');
             refreshIcons();
         }
