@@ -802,35 +802,139 @@
 
         // ======================== PESAN & THREAD ========================
         function getMessageThreadId(m) { return m.threadId || m.id; }
-        function getUnreadMessagesCount() {
-            if (!currentUser) return 0;
-            return (state.messages || []).filter(m => m.toId === currentUser.id && !m.read).length;
+        function parseMessageContextTarget(contextLabel) {
+            const raw = String(contextLabel || '').trim();
+            if (!raw) return null;
+            const subMatch = raw.match(/\[([^\]|]+)\|([^\]]*)\]/);
+            if (subMatch) {
+                const taskId = (subMatch[1] || '').trim();
+                const subtaskId = (subMatch[2] || '').trim();
+                if (taskId) return { taskId, subtaskId };
+            }
+            const taskMatch = raw.match(/\[([^\]]+)\]/);
+            if (taskMatch) {
+                const taskId = (taskMatch[1] || '').trim();
+                if (taskId) return { taskId, subtaskId: '' };
+            }
+            const cleanName = raw.replace(/^(Tugas|Subtugas)\s*:\s*/i, '').trim().toLowerCase();
+            if (!cleanName) return null;
+            for (const t of (state.tasks || [])) {
+                if ((t.name || '').trim().toLowerCase() === cleanName) {
+                    return { taskId: t.id, subtaskId: '' };
+                }
+                if (Array.isArray(t.subtasks)) {
+                    const foundSub = t.subtasks.find(s => s && (s.name || '').trim().toLowerCase() === cleanName);
+                    if (foundSub) return { taskId: t.id, subtaskId: foundSub.id || '' };
+                }
+            }
+            return null;
         }
-        function updateMessageBadge() {
-            const el = document.getElementById('msgUnreadBadge');
-            if (!el) return;
-            const c = getUnreadMessagesCount();
-            el.textContent = String(c);
-            el.classList.toggle('hidden', c <= 0);
+        function openTaskFromMessageContext(contextLabel, encodedTarget = '') {
+            let target = null;
+            if (encodedTarget) {
+                try {
+                    const [taskId, subtaskId] = decodeURIComponent(encodedTarget).split('|');
+                    if (taskId) target = { taskId, subtaskId: subtaskId || '' };
+                } catch (e) {}
+            }
+            if (!target) target = parseMessageContextTarget(contextLabel);
+            if (!target || !target.taskId) {
+                showToast('Tugas atau subtugas terkait tidak ditemukan.');
+                return;
+            }
+            const task = (state.tasks || []).find(t => t.id === target.taskId);
+            if (!task) {
+                showToast('Tugas terkait sudah tidak tersedia.');
+                return;
+            }
+            closeMessagesModal();
+            closeRealtimeAlertModal();
+            switchTab('table');
+
+            const canEditTask = canManageSystem() || (
+                currentUser && (
+                    task.picId === currentUser.id ||
+                    (Array.isArray(task.subtasks) && task.subtasks.some(s => s && s.picId === currentUser.id))
+                )
+            );
+
+            if (canEditTask) {
+                openTaskModal(task.id, target.subtaskId || '');
+            } else {
+                openTaskDetailModal(task.id, target.subtaskId || '');
+            }
+        }
+
+        function clearMessageInput(id) {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        }
+
+        function escapeHtmlAttr(val) {
+            return String(val || '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function renderMessageContextLink(contextLabel, extraClass = '') {
+            const raw = String(contextLabel || '').trim();
+            if (!raw) return `<span class="text-gray-400 ${extraClass}">-</span>`;
+            const target = parseMessageContextTarget(raw);
+            if (!target || !target.taskId) {
+                return `<span class="font-semibold text-gray-700 ${extraClass}">${escapeHtmlAttr(raw)}</span>`;
+            }
+            const task = (state.tasks || []).find(t => t.id === target.taskId);
+            const isSub = Boolean(target.subtaskId) || /^subtugas\s*:/i.test(raw);
+            const cleanLabel = raw.replace(/\[[^\]]+\]/g, '').trim() || (task ? task.name : target.taskId);
+            const encoded = encodeURIComponent(`${target.taskId}|${target.subtaskId || ''}`);
+            return `<button type="button" onclick="event.stopPropagation(); openTaskFromMessageContext('${escapeHtmlAttr(raw)}', '${encoded}')" class="inline-flex items-center gap-1 font-bold text-orange-700 hover:text-orange-900 underline decoration-orange-300 underline-offset-2 ${extraClass}" title="Buka editor ${isSub ? 'subtugas' : 'tugas'} terkait">${isSub ? 'Subtugas' : 'Tugas'}: ${escapeHtmlAttr(cleanLabel)} →</button>`;
+        }
+
+        function openConfirmDeleteModal(message, onConfirm) {
+            pendingDeleteAction = typeof onConfirm === 'function' ? onConfirm : null;
+            const msgEl = document.getElementById('confirmDeleteMessage');
+            if (msgEl) msgEl.textContent = message || 'Yakin ingin menghapus data ini?';
+            const okBtn = document.getElementById('btnConfirmDeleteOk');
+            if (okBtn) {
+                okBtn.onclick = function() {
+                    const action = pendingDeleteAction;
+                    closeConfirmDeleteModal();
+                    if (action) action();
+                };
+            }
+            const modal = document.getElementById('confirmDeleteModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                lucide.createIcons();
+            }
+        }
+
+        function closeConfirmDeleteModal() {
+            pendingDeleteAction = null;
+            const modal = document.getElementById('confirmDeleteModal');
+            if (modal) modal.classList.add('hidden');
         }
 
         function populateMessageDatalists() {
             const picDl = document.getElementById('msgPicDatalist');
-            const taskDl = document.getElementById('msgTaskDatalist');
             if (picDl) {
-                picDl.innerHTML = state.pics
+                picDl.innerHTML = (state.pics || [])
                     .filter(p => p.active !== false && (!currentUser || p.id !== currentUser.id))
-                    .map(p => `<option value="${p.name} [${p.id}]">`).join('');
+                    .map(p => `<option value="${escapeHtmlAttr(`${p.name} [${p.id}]`)}"></option>`)
+                    .join('');
             }
+            const taskDl = document.getElementById('msgTaskDatalist');
             if (taskDl) {
                 const opts = [];
-                state.tasks.forEach(t => {
-                    const isMine = !currentUser || !isOfficer() || t.picId === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s.picId === currentUser.id));
-                    if (isMine) opts.push(`<option value="Tugas: ${t.name} [${t.id}]">`);
+                (state.tasks || []).forEach(t => {
+                    opts.push(`<option value="${escapeHtmlAttr(`Tugas: ${t.name} [${t.id}]`)}"></option>`);
                     if (Array.isArray(t.subtasks)) {
                         t.subtasks.forEach(s => {
-                            const subMine = !currentUser || !isOfficer() || s.picId === currentUser.id || t.picId === currentUser.id;
-                            if (subMine) opts.push(`<option value="Subtugas: ${s.name} [${t.id}|${s.id || ''}]">`);
+                            if (!s) return;
+                            opts.push(`<option value="${escapeHtmlAttr(`Subtugas: ${s.name || ''} [${t.id}|${s.id || ''}]`)}"></option>`);
                         });
                     }
                 });
@@ -838,9 +942,12 @@
             }
         }
 
-        function clearMessageInput(id) {
-            const el = document.getElementById(id);
-            if (el) el.value = '';
+        function updateMessageBadge() {
+            const el = document.getElementById('msgUnreadBadge');
+            if (!el || !currentUser) return;
+            const count = (state.messages || []).filter(m => m.toId === currentUser.id && !m.read).length;
+            el.textContent = String(count);
+            el.classList.toggle('hidden', count <= 0);
         }
 
         function openMessagesModal(tab = 'inbox', preset = null) {
@@ -894,14 +1001,15 @@
             el.innerHTML = threads.map(th => {
                 const unread = th.messages.some(m => m.toId === currentUser.id && !m.read);
                 const last = th.last;
+                const ctxHtml = last.contextLabel ? renderMessageContextLink(last.contextLabel, 'text-[11px]') : '<span class="font-bold text-gray-900">Pesan Umum</span>';
                 return `
-                    <button type="button" onclick="openMessageThread('${th.threadId}')" class="w-full text-left p-3.5 rounded-xl border ${unread ? 'bg-blue-50/70 border-blue-200' : 'bg-white border-gray-200'} hover:bg-blue-50 transition-colors">
+                    <div role="button" tabindex="0" onclick="openMessageThread('${th.threadId}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMessageThread('${th.threadId}');}" class="w-full text-left p-3.5 rounded-xl border cursor-pointer ${unread ? 'bg-blue-50/70 border-blue-200' : 'bg-white border-gray-200'} hover:bg-blue-50 transition-colors">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="font-bold text-gray-900">${last.contextLabel || 'Pesan Umum'} ${unread ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">BARU</span>' : ''}</span>
-                            <span class="text-[10px] text-gray-500">${th.messages.length} pesan</span>
+                            <div class="flex flex-wrap items-center gap-1.5">${ctxHtml} ${unread ? '<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">BARU</span>' : ''}</div>
+                            <span class="text-[10px] text-gray-500 shrink-0">${th.messages.length} pesan</span>
                         </div>
                         <div class="text-[11px] text-gray-600 mt-0.5">Dari: <b>${getPicName(last.fromId)}</b> — ${last.body}</div>
-                    </button>
+                    </div>
                 `;
             }).join('');
             lucide.createIcons();
@@ -919,21 +1027,22 @@
                 const isRead = Boolean(m.read || m.readAt);
                 const threadId = getMessageThreadId(m);
                 return `
-                <button type="button" onclick="openMessageThread('${threadId}')" class="w-full text-left p-3.5 rounded-xl border border-gray-200 bg-white hover:bg-blue-50/60 hover:border-blue-300 transition-colors">
+                <div role="button" tabindex="0" onclick="openMessageThread('${threadId}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMessageThread('${threadId}');}" class="w-full text-left p-3.5 rounded-xl border border-gray-200 bg-white hover:bg-blue-50/60 hover:border-blue-300 transition-colors cursor-pointer">
                     <div class="flex justify-between items-center gap-2 text-[11px] text-gray-500">
                         <span>Kepada: <b>${getPicName(m.toId)}</b></span>
-                        <span class="flex items-center gap-2">
-                            <span>${m.contextLabel || '-'}</span>
+                        <span class="flex flex-wrap items-center justify-end gap-2">
+                            ${renderMessageContextLink(m.contextLabel, 'text-[11px]')}
                             ${renderMessageDeliveryBadge({ ...m, read: isRead })}
                         </span>
                     </div>
                     <p class="text-gray-800 mt-1">${m.body}</p>
                     <div class="text-[10px] text-blue-600 font-semibold mt-1.5">Klik untuk membuka percakapan →</div>
-                </button>
+                </div>
             `;
             }).join('');
             lucide.createIcons();
         }
+
         function getTaskSeenByPic(task, picId) {
             if (!task || !picId || !Array.isArray(task.seenBy)) return null;
             return task.seenBy.find(entry => entry && entry.picId === picId) || null;
@@ -1050,9 +1159,9 @@
             const ctx = list[list.length - 1].contextLabel || '';
             const el = document.getElementById('msgPane-thread');
             el.innerHTML = `
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                     <button type="button" onclick="switchMessageTab('inbox')" class="text-xs font-bold text-blue-600 hover:underline">← Kembali ke Inbox</button>
-                    <span class="text-[11px] font-semibold text-gray-500">${ctx || 'Percakapan'}</span>
+                    <div class="text-[11px] font-semibold text-gray-500">${ctx ? renderMessageContextLink(ctx, 'text-[11px]') : 'Percakapan'}</div>
                 </div>
                 <div class="space-y-2 max-h-64 overflow-y-auto custom-scrollbar">
                     ${list.map(m => {
@@ -1560,12 +1669,12 @@
                         <td class="py-3 px-4 text-[11px] whitespace-nowrap">${t.start} s/d ${t.end}</td>
                         <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700">${t.status}</span><div class="text-[10px] mt-1 font-semibold">${t.progress || 0}%</div></td>
                         <td class="py-3 px-4 text-[11px]"><div>Ajuan: ${formatRupiah(t.budgetPlan)}</div><div>Real: ${formatRupiah(t.budgetActual)}</div></td>
-                        ${showRab ? `<td class="py-3 px-4 text-[11px]">${t.rabFileName || '-'}</td>` : ''}
-                        <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
-                            <button onclick="sendMessageForTask('${t.id}')" title="Kirim Pesan Konteks Tugas" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="send" class="w-4 h-4"></i></button>
-                            <button onclick="openTaskDetailModal('${t.id}')" title="Lihat Detail & Status Dilihat" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-gray-100 hover:bg-gray-200">Detail</button>
-                            ${editable ? `<button onclick="openTaskModal('${t.id}')" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="edit-3" class="w-4 h-4"></i></button>` : ''}
-                            ${canManageSystem() ? `<button onclick="deleteTask('${t.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                        ${showRab ? `<td class="py-3 px-4 text-[11px]">${t.rabFileName ? `<span class="text-orange-700 font-semibold">${escapeHtmlAttr(t.rabFileName)}</span>` : '<span class="text-gray-400">-</span>'}</td>` : ''}
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <button type="button" onclick="openTaskDetailModal('${t.id}')" class="text-gray-700 hover:text-gray-900 text-xs font-bold mr-2">Detail</button>
+                            ${editable ? `<button type="button" onclick="openTaskModal('${t.id}')" class="text-orange-600 hover:text-orange-800 text-xs font-bold mr-2">Edit</button>` : ''}
+                            <button type="button" onclick="sendMessageForTask('${t.id}')" class="text-blue-600 hover:text-blue-800 text-xs font-bold mr-2">Pesan</button>
+                            ${canManageSystem() ? `<button type="button" onclick="deleteTask('${t.id}')" class="text-rose-600 hover:text-rose-800 text-xs font-bold">Hapus</button>` : ''}
                         </td>
                     </tr>
                 `;
@@ -1573,25 +1682,85 @@
         }
 
         function renderMyTasks() {
-            const el = document.getElementById('view-myTasks');
-            if (!currentUser) return;
-            const mine = state.tasks.filter(t => t.picId === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s.picId === currentUser.id)));
-            el.innerHTML = mine.length ? mine.map(t => `
-                <div class="bg-white p-4 rounded-2xl border border-gray-200 flex flex-wrap items-center justify-between gap-3">
+            const container = document.getElementById('view-myTasks');
+            if (!container || !currentUser) return;
+            const mine = state.tasks.filter(t => t.picId === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s && s.picId === currentUser.id)));
+            if (!mine.length) {
+                container.innerHTML = '<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center text-xs text-gray-400">Belum ada tugas yang ditugaskan kepada Anda.</div>';
+                return;
+            }
+            container.innerHTML = mine.map(t => `
+                <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-bold text-gray-900">${t.name}</span>
+                            <span class="font-bold text-sm text-gray-900">${escapeHtmlAttr(t.name)}</span>
                             ${renderSeenBadge(t.seenBy, 'Dilihat')}
                         </div>
-                        <div class="text-xs text-gray-500 mt-0.5">${t.status} • ${t.progress || 0}%</div>
+                        <div class="text-xs text-gray-500 mt-1">Status: <b>${escapeHtmlAttr(t.status)}</b> • Progres: <b>${t.progress || 0}%</b> • ${t.start} s/d ${t.end}</div>
                     </div>
-                    <div class="flex gap-2">
-                        <button onclick="openTaskDetailModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 border border-gray-200">Detail</button>
-                        <button onclick="sendMessageForTask('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">Kirim</button>
-                        <button onclick="openTaskModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white">Update</button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="openTaskDetailModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800 hover:bg-gray-200">Detail</button>
+                        <button type="button" onclick="openTaskModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white hover:bg-orange-700">Edit</button>
                     </div>
                 </div>
-            `).join('') : '<div class="bg-white p-6 rounded-2xl text-center text-xs text-gray-400">Belum ada tugas untuk Anda.</div>';
+            `).join('');
+        }
+
+        function renderSubtasksDraft(focusSubtaskId = '') {
+            document.getElementById('subtaskListContainer').innerHTML = currentSubtasksDraft.map((s, i) => {
+                const isFocused = focusSubtaskId && s && s.id === focusSubtaskId;
+                return `
+                <div id="subtask-draft-${s.id || i}" class="flex gap-2 p-2 rounded-xl border ${isFocused ? 'bg-orange-50 border-orange-400 ring-2 ring-orange-300' : 'bg-white border-gray-200'}">
+                    <input value="${(s.name || '').replace(/"/g, '&quot;')}" oninput="currentSubtasksDraft[${i}].name=this.value" class="flex-1 px-3 py-1.5 rounded-lg border text-xs">
+                    ${isFocused ? '<span class="self-center px-2 py-0.5 rounded bg-orange-600 text-white text-[10px] font-bold shrink-0">TARGET</span>' : ''}
+                    <button type="button" onclick="openConfirmDeleteModal('Hapus subtugas ini?', ()=>{currentSubtasksDraft.splice(${i},1);renderSubtasksDraft();})" class="text-rose-600 text-xs font-bold shrink-0">Hapus</button>
+                </div>
+            `;
+            }).join('');
+        }
+        function openTaskModal(id = null, focusSubtaskId = '') {
+            if (!id && !canManageSystem()) return;
+            document.getElementById('taskPic').innerHTML = state.pics.filter(p => p.level !== 'viewer').map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            document.getElementById('rabUploadContainer').classList.toggle('hidden', !canManageSystem());
+            currentRabDraft = { name: '', data: '' };
+            currentResultDraft = { name: '', data: '' };
+            currentSubtasksDraft = [];
+            if (id) {
+                const t = state.tasks.find(x => x.id === id);
+                if (!t) return;
+                markTaskAndSubtasksAsSeen(id);
+                document.getElementById('taskId').value = t.id;
+                document.getElementById('taskName').value = t.name;
+                document.getElementById('taskDesc').value = t.desc || '';
+                document.getElementById('taskPic').value = t.picId || '';
+                document.getElementById('taskStatus').value = t.status || 'Belum Mulai';
+                document.getElementById('taskStart').value = t.start || '';
+                document.getElementById('taskEnd').value = t.end || '';
+                document.getElementById('taskProgress').value = t.progress || 0;
+                updateProgressBarUI(t.progress || 0);
+                document.getElementById('taskBudgetPlan').value = t.budgetPlan || 0;
+                document.getElementById('taskBudgetActual').value = t.budgetActual || 0;
+                document.getElementById('taskReport').value = t.report || '';
+                currentRabDraft = { name: t.rabFileName || '', data: t.rabFileData || '' };
+                currentResultDraft = { name: t.resultFileName || '', data: t.resultFileData || '' };
+                currentSubtasksDraft = Array.isArray(t.subtasks) ? t.subtasks.map(s => ({ ...s })) : [];
+            } else {
+                document.getElementById('taskForm').reset();
+                document.getElementById('taskId').value = '';
+                document.getElementById('taskStart').value = new Date().toISOString().split('T')[0];
+                document.getElementById('taskEnd').value = new Date().toISOString().split('T')[0];
+                updateProgressBarUI(0);
+            }
+            document.getElementById('taskRabFileName').textContent = currentRabDraft.name ? 'File RAB: ' + currentRabDraft.name : 'Belum ada file RAB diunggah.';
+            document.getElementById('taskResultFileName').textContent = currentResultDraft.name ? 'File Hasil: ' + currentResultDraft.name : 'Belum ada file hasil tugas diunggah.';
+            renderSubtasksDraft(focusSubtaskId);
+            document.getElementById('taskModal').classList.remove('hidden');
+            if (focusSubtaskId) {
+                setTimeout(() => {
+                    const row = document.getElementById('subtask-draft-' + focusSubtaskId);
+                    if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 60);
+            }
         }
 
         function renderGantt() {
@@ -1629,44 +1798,6 @@
             `).join('');
         }
 
-        function openTaskModal(id = null) {
-            if (!id && !canManageSystem()) return;
-            document.getElementById('taskPic').innerHTML = state.pics.filter(p => p.level !== 'viewer').map(p => `<option value="${p.id}">${p.name}</option>`).join('');
-            document.getElementById('rabUploadContainer').classList.toggle('hidden', !canManageSystem());
-            currentRabDraft = { name: '', data: '' };
-            currentResultDraft = { name: '', data: '' };
-            currentSubtasksDraft = [];
-            if (id) {
-                const t = state.tasks.find(x => x.id === id);
-                if (!t) return;
-                markTaskAndSubtasksAsSeen(id);
-                document.getElementById('taskId').value = t.id;
-                document.getElementById('taskName').value = t.name;
-                document.getElementById('taskDesc').value = t.desc || '';
-                document.getElementById('taskPic').value = t.picId || '';
-                document.getElementById('taskStatus').value = t.status || 'Belum Mulai';
-                document.getElementById('taskStart').value = t.start || '';
-                document.getElementById('taskEnd').value = t.end || '';
-                document.getElementById('taskProgress').value = t.progress || 0;
-                updateProgressBarUI(t.progress || 0);
-                document.getElementById('taskBudgetPlan').value = t.budgetPlan || 0;
-                document.getElementById('taskBudgetActual').value = t.budgetActual || 0;
-                document.getElementById('taskReport').value = t.report || '';
-                currentRabDraft = { name: t.rabFileName || '', data: t.rabFileData || '' };
-                currentResultDraft = { name: t.resultFileName || '', data: t.resultFileData || '' };
-                currentSubtasksDraft = Array.isArray(t.subtasks) ? t.subtasks.map(s => ({ ...s })) : [];
-            } else {
-                document.getElementById('taskForm').reset();
-                document.getElementById('taskId').value = '';
-                document.getElementById('taskStart').value = new Date().toISOString().split('T')[0];
-                document.getElementById('taskEnd').value = new Date().toISOString().split('T')[0];
-                updateProgressBarUI(0);
-            }
-            document.getElementById('taskRabFileName').textContent = currentRabDraft.name ? 'File RAB: ' + currentRabDraft.name : 'Belum ada file RAB diunggah.';
-            document.getElementById('taskResultFileName').textContent = currentResultDraft.name ? 'File Hasil: ' + currentResultDraft.name : 'Belum ada file hasil tugas diunggah.';
-            renderSubtasksDraft();
-            document.getElementById('taskModal').classList.remove('hidden');
-        }
         function closeTaskModal() { document.getElementById('taskModal').classList.add('hidden'); }
         function updateProgressBarUI(v) { document.getElementById('taskProgressLabel').textContent = v + '%'; document.getElementById('taskProgressBarFill').style.width = v + '%'; }
         function renderSubtasksDraft() {
@@ -1720,29 +1851,23 @@
                 showToast('Tugas dihapus.');
             });
         }
-
-        function openConfirmDeleteModal(msg, cb) {
-            document.getElementById('confirmDeleteMessage').textContent = msg;
-            pendingDeleteAction = cb;
-            document.getElementById('btnConfirmDeleteOk').onclick = () => { const fn = pendingDeleteAction; closeConfirmDeleteModal(); if (fn) fn(); };
-            document.getElementById('confirmDeleteModal').classList.remove('hidden');
-        }
-        function closeConfirmDeleteModal() { document.getElementById('confirmDeleteModal').classList.add('hidden'); pendingDeleteAction = null; }
-
-        function openTaskDetailModal(taskId) {
+        function openTaskDetailModal(taskId, focusSubtaskId = '') {
             const t = state.tasks.find(x => x.id === taskId);
             if (!t) return;
             markTaskAndSubtasksAsSeen(taskId);
             const subHtml = Array.isArray(t.subtasks) && t.subtasks.length
-                ? `<div class="space-y-2"><div class="text-xs font-bold text-gray-700">Subtugas & Status Dilihat PIC:</div>${t.subtasks.map(s => `
-                    <div class="p-3 bg-white rounded-xl border border-gray-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                ? `<div class="space-y-2"><div class="text-xs font-bold text-gray-700">Subtugas & Status Dilihat PIC:</div>${t.subtasks.map(s => {
+                    const isFocused = focusSubtaskId && s && s.id === focusSubtaskId;
+                    return `
+                    <div id="subtask-card-${s.id || ''}" class="p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${isFocused ? 'bg-orange-50 border-orange-400 ring-2 ring-orange-300' : 'bg-white border-gray-200'}">
                         <div>
-                            <div class="font-bold text-gray-900">${s.name || '-'}</div>
+                            <div class="font-bold text-gray-900">${s.name || '-'} ${isFocused ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-orange-600 text-white text-[10px]">TARGET</span>' : ''}</div>
                             <div class="text-[11px] text-gray-500">PIC: ${getPicName(s.picId)} • Status: ${s.status || 'Belum Mulai'}</div>
                         </div>
                         ${renderSeenBadge(s.seenBy, 'Subtugas dilihat')}
                     </div>
-                `).join('')}</div>`
+                `;
+                }).join('')}</div>`
                 : '';
             document.getElementById('taskDetailBody').innerHTML = `
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1756,6 +1881,12 @@
             `;
             lucide.createIcons();
             document.getElementById('taskDetailModal').classList.remove('hidden');
+            if (focusSubtaskId) {
+                setTimeout(() => {
+                    const card = document.getElementById('subtask-card-' + focusSubtaskId);
+                    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 60);
+            }
             renderAll();
         }
         function closeTaskDetailModal() { document.getElementById('taskDetailModal').classList.add('hidden'); }
