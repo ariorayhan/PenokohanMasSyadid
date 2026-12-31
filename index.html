@@ -701,7 +701,7 @@
         const SESSION_KEY = 'komdigi_jatimers_session';
         const CLOUD_URL_KEY = 'komdigi_jatimers_cloud_url';
         const HASH_PREFIX = 'sha256:';
-        const REALTIME_POLL_MS = 1800;
+        const REALTIME_POLL_MS = 2500;
         const SYNC_GRACE_MS = 3500;
         const DELETED_TASK_TTL_MS = 1000 * 60 * 60 * 24;
         const NEW_ITEM_WINDOW_MS = 1000 * 60 * 60 * 24;
@@ -2098,10 +2098,9 @@
             try {
                 await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(state) });
                 hasPendingLocalSync = false;
-                // Jangan langsung mengosongkan pendingLocalTasks/pendingLocalMessages karena mode 'no-cors'
-                // tidak mengembalikan konfirmasi server; biarkan TTL di fungsi merge yang membersihkannya.
                 lastSyncCompletedAt = Date.now();
-                lastRemoteSnapshotHash = computeStateSnapshotHash({ title: state.title, pics: state.pics, tasks: state.tasks, messages: state.messages, deletedTasks: state.deletedTasks, deletedSubtasks: state.deletedSubtasks, notificationLogs: state.notificationLogs });
+                // Jangan perbarui lastRemoteSnapshotHash di sini karena mode 'no-cors' tidak mengembalikan konfirmasi server.
+                // Biarkan loadFromCloud() berikutnya memverifikasi state terbaru dari server.
                 setCloudBadge('Tersinkronisasi', true);
                 if (!silent) showToast('Data disinkronkan ke Google Sheets.');
             } catch (e) {
@@ -2114,22 +2113,18 @@
         function startRealtimePolling() {
             if (realtimePollTimer) clearInterval(realtimePollTimer);
             updatePresenceHeartbeat();
-            flushPresenceToCloud(true, true);
             realtimePollTimer = setInterval(async () => {
                 if (!currentUser) return;
                 updatePresenceHeartbeat();
-                await flushPresenceToCloud(true, false);
+                // Prioritaskan menarik perubahan terbaru dari server tanpa menimpa server dengan data lokal lama
                 await loadFromCloud(true, true);
             }, REALTIME_POLL_MS);
         }
 
         async function flushPresenceToCloud(silent = true, force = false) {
             if (!currentUser || (!force && !presenceDirty)) return;
-            const now = Date.now();
-            if (!force && now - lastPresenceFlushAt < 10000) return;
-            lastPresenceFlushAt = now;
+            // Dinonaktifkan agar heartbeat presence tidak menimpa data tugas terbaru milik pengguna lain di Google Sheets.
             presenceDirty = false;
-            await syncToCloud(silent);
         }
 
         function markCurrentUserOffline() {
@@ -2137,8 +2132,7 @@
             const norm = normalizePresenceEntry(state.presence && state.presence[currentUser.id]) || { status: 'offline', lastSeen: null, sessions: {} };
             delete norm.sessions[TAB_SESSION_ID];
             state.presence[currentUser.id] = { status: Object.keys(norm.sessions).length ? 'online' : 'offline', lastSeen: new Date().toISOString(), sessions: norm.sessions };
-            const url = getCloudUrl();
-            if (url && navigator.sendBeacon) { try { navigator.sendBeacon(url, new Blob([JSON.stringify(state)], { type: 'text/plain;charset=utf-8' })); } catch (e) {} }
+            // Tidak mengirim beacon seluruh state saat tutup tab agar tidak menimpa perubahan pengguna lain.
         }
 
         async function handleLogin(e) {
