@@ -786,6 +786,8 @@
         let lastPresencePollAt = 0;
         let pendingLocalTasks = {};
         let pendingLocalMessages = {};
+        let pendingCloudSaveTimer = null;
+        let cloudSyncRetryCount = 0;
         let lastKnownMessageIds = new Set();
         let hasInitializedMessageBaseline = false;
         const TAB_SESSION_ID = 'TAB_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
@@ -1551,7 +1553,11 @@
             cleanupDeletedTasks();
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             broadcastSyncPing();
-            syncToCloud(true);
+            setCloudBadge('Menyimpan...', false);
+            clearTimeout(pendingCloudSaveTimer);
+            pendingCloudSaveTimer = setTimeout(() => {
+                syncToCloud(true);
+            }, 350);
         }
 
         async function loadFromCloud(silent = false, fromPoll = false) {
@@ -1595,7 +1601,11 @@
                     checkNewIncomingMessagePopups();
                 }
                 renderAll();
-                setCloudBadge(hasPendingLocalSync ? 'Menyimpan...' : 'Tersinkronisasi', !hasPendingLocalSync);
+                if (hasPendingLocalSync && !isCloudSyncing) {
+                    setCloudBadge('Menunggu Konfirmasi', false);
+                } else {
+                    setCloudBadge('Tersinkronisasi', true);
+                }
                 return true;
             };
 
@@ -1641,6 +1651,28 @@
 
         async function postJsonToCloud(url, payloadObj) {
             const bodyStr = JSON.stringify(payloadObj);
+            // Coba kirim dengan CORS standar terlebih dahulu agar respons status/error Apps Script bisa dibaca.
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: bodyStr,
+                    cache: 'no-store'
+                });
+                if (res && res.ok) {
+                    try {
+                        const json = await res.json();
+                        if (json && json.status === 'error') {
+                            return { ok: false, error: json.message || 'Server error' };
+                        }
+                        return { ok: true, confirmed: true, data: json };
+                    } catch (parseErr) {
+                        return { ok: true, confirmed: false };
+                    }
+                }
+            } catch (e) {}
+
+            // Fallback untuk lingkungan/redirect yang memblokir pembacaan respons CORS.
             try {
                 await fetch(url, {
                     method: 'POST',
@@ -1648,40 +1680,83 @@
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: bodyStr
                 });
-                return true;
-            } catch (e) {
+                return { ok: true, confirmed: false };
+            } catch (e2) {
                 try {
                     if (navigator.sendBeacon) {
                         const blob = new Blob([bodyStr], { type: 'text/plain;charset=utf-8' });
-                        if (navigator.sendBeacon(url, blob)) return true;
+                        if (navigator.sendBeacon(url, blob)) return { ok: true, confirmed: false };
                     }
-                } catch (e2) {}
-                return false;
+                } catch (e3) {}
+                return { ok: false, error: 'Network error' };
             }
         }
 
         async function syncToCloud(silent = false) {
             const url = (document.getElementById('cloudUrlInput') && document.getElementById('cloudUrlInput').value.trim()) || getCloudUrl();
             if (!url) return;
+            if (isCloudSyncing) {
+                clearTimeout(pendingCloudSaveTimer);
+                pendingCloudSaveTimer = setTimeout(() => syncToCloud(silent), 1200);
+                return;
+            }
             isCloudSyncing = true;
             setCloudBadge('Menyimpan...', false);
+
+            const snapshotTasks = state.tasks.map(t => ({ ...t, subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(s => ({ ...s })) : [] }));
+            const snapshotIds = new Set(snapshotTasks.map(t => t.id));
+            const snapshotDeleted = { ...(state.deletedTasks || {}) };
+            const snapshotMessages = (state.messages || []).map(m => ({ ...m }));
+
             try {
-                let ok = await postJsonToCloud(url, state);
-                if (!ok) {
-                    await new Promise(r => setTimeout(r, 600));
-                    ok = await postJsonToCloud(url, state);
+                let result = await postJsonToCloud(url, state);
+                if (!result.ok) {
+                    await new Promise(r => setTimeout(r, 800));
+                    result = await postJsonToCloud(url, state);
                 }
-                if (!ok) throw new Error('POST failed');
+                if (!result.ok) throw new Error(result.error || 'POST failed');
+
                 lastSyncCompletedAt = Date.now();
-                pendingLocalTasks = {};
-                pendingLocalMessages = {};
-                hasPendingLocalSync = false;
-                setCloudBadge('Tersinkronisasi', true);
-                if (!silent) showToast('Data berhasil disimpan ke Google Sheets.');
-                setTimeout(() => { loadFromCloud(true, false); }, 1500);
+                cloudSyncRetryCount = 0;
+
+                // Tunggu sejenak lalu verifikasi ulang dari cloud sebelum melepas perlindungan pending.
+                await new Promise(r => setTimeout(r, 1400));
+                await loadFromCloud(true, false);
+
+                // Bersihkan pending task yang sudah muncul di cloud (atau terhapus sesuai snapshot).
+                const cloudTaskIds = new Set((state.tasks || []).map(t => t.id));
+                Object.keys(pendingLocalTasks).forEach(tid => {
+                    const pend = pendingLocalTasks[tid];
+                    if (!pend) return;
+                    if (pend.deleted && snapshotDeleted[tid] && !cloudTaskIds.has(tid)) {
+                        delete pendingLocalTasks[tid];
+                    } else if (!pend.deleted && snapshotIds.has(tid) && cloudTaskIds.has(tid)) {
+                        const localT = state.tasks.find(t => t.id === tid);
+                        if (!localT || (Number(localT.updatedAt) || 0) <= pend.updatedAt + 1500) {
+                            delete pendingLocalTasks[tid];
+                        }
+                    }
+                });
+
+                const cloudMsgIds = new Set((state.messages || []).map(m => m.id));
+                Object.keys(pendingLocalMessages).forEach(mid => {
+                    if (cloudMsgIds.has(mid) || snapshotMessages.some(m => m.id === mid)) {
+                        delete pendingLocalMessages[mid];
+                    }
+                });
+
+                hasPendingLocalSync = Object.keys(pendingLocalTasks).length > 0 || Object.keys(pendingLocalMessages).length > 0;
+                setCloudBadge(hasPendingLocalSync ? 'Menunggu Konfirmasi' : 'Tersinkronisasi', !hasPendingLocalSync);
+                if (!silent) showToast('Update data berhasil disimpan ke Google Sheets.');
             } catch (e) {
-                setCloudBadge('Mode Lokal', false);
-                showToast('Mode Lokal: gagal terhubung ke Apps Script. Cek deploy & akses Anyone.');
+                cloudSyncRetryCount += 1;
+                hasPendingLocalSync = true;
+                setCloudBadge('Gagal Simpan (Retry)', false);
+                if (!silent) showToast('Gagal menyimpan update ke Sheets. Data lokal tetap diamankan & akan dicoba ulang.');
+                if (cloudSyncRetryCount <= 3) {
+                    clearTimeout(pendingCloudSaveTimer);
+                    pendingCloudSaveTimer = setTimeout(() => syncToCloud(true), 2500 * cloudSyncRetryCount);
+                }
             } finally {
                 isCloudSyncing = false;
             }
@@ -1714,7 +1789,7 @@
                 picId: currentUser.id,
                 presence: entry
             });
-            if (!ok) presenceDirty = true;
+            if (!ok || !ok.ok) presenceDirty = true;
         }
 
         function markCurrentUserOffline() {
