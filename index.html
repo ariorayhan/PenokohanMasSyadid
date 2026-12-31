@@ -78,12 +78,6 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="openOnlineModal()" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors">
-                        <i data-lucide="radio" class="w-3.5 h-3.5"></i>
-                        <span>Online</span>
-                        <span id="onlineCountBadge" class="font-extrabold">0</span>
-                    </button>
-
                     <button type="button" onclick="openMessagesModal('inbox')" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors">
                         <i data-lucide="mail" class="w-3.5 h-3.5"></i>
                         <span>Pesan</span>
@@ -95,34 +89,6 @@
                         <span>Notifikasi</span>
                         <span id="notifUnreadBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold leading-none">0</span>
                     </button>
-
-                    <!-- Dropdown Menu: Data & Ekspor (Admin / Super Admin) -->
-                    <div id="headerDataMenuWrap" class="relative hidden">
-                        <button type="button" onclick="toggleHeaderMenu('data')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 transition-colors">
-                            <i data-lucide="folder-cog" class="w-3.5 h-3.5"></i>
-                            <span>Data & Ekspor</span>
-                            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
-                        </button>
-                        <div id="headerDataMenu" class="hidden absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-gray-200 py-1.5 z-40 text-xs">
-                            <button id="btnCloudSync" type="button" onclick="closeHeaderMenus(); openCloudModal();" class="w-full px-3.5 py-2 text-left hover:bg-orange-50 text-gray-800 font-semibold flex items-center gap-2.5">
-                                <i data-lucide="cloud" class="w-4 h-4 text-orange-600"></i>
-                                <span>Cloud Sheets</span>
-                            </button>
-                            <button id="btnBackup" type="button" onclick="closeHeaderMenus(); openBackupModal();" class="w-full px-3.5 py-2 text-left hover:bg-gray-50 text-gray-800 font-semibold flex items-center gap-2.5">
-                                <i data-lucide="database" class="w-4 h-4 text-gray-600"></i>
-                                <span>Backup / Import JSON</span>
-                            </button>
-                            <div class="my-1 border-t border-gray-100"></div>
-                            <button id="btnExportExcel" type="button" onclick="closeHeaderMenus(); exportToExcel();" class="w-full px-3.5 py-2 text-left hover:bg-emerald-50 text-gray-800 font-semibold flex items-center gap-2.5">
-                                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
-                                <span>Ekspor Excel (.xlsx)</span>
-                            </button>
-                            <button id="btnExportWord" type="button" onclick="closeHeaderMenus(); exportToWord();" class="w-full px-3.5 py-2 text-left hover:bg-blue-50 text-gray-800 font-semibold flex items-center gap-2.5">
-                                <i data-lucide="file-text" class="w-4 h-4 text-blue-600"></i>
-                                <span>Ekspor Word (.doc)</span>
-                            </button>
-                        </div>
-                    </div>
 
                     <!-- Dropdown Menu: Akun -->
                     <div class="relative">
@@ -323,6 +289,55 @@
                 </div>
             </div>
         </main>
+
+        <!-- ======================== FOOTER STICKY MINIMALIS ======================== -->
+        <footer class="sticky bottom-0 z-30 bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="openOnlineModal()" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors">
+                        <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                        <span>Online</span>
+                        <span id="onlineCountBadge" class="font-extrabold">0</span>
+                    </button>
+
+                    <!-- Dropdown Menu: Data & Ekspor (Admin / Super Admin) -->
+                    <div id="footerDataMenuWrap" class="relative hidden">
+                        <button type="button" onclick="toggleHeaderMenu('data')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 transition-colors">
+                            <i data-lucide="folder-cog" class="w-3.5 h-3.5"></i>
+                            <span>Data & Ekspor</span>
+                            <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <div id="headerDataMenu" class="hidden absolute left-0 bottom-full mb-2 w-52 bg-white rounded-2xl shadow-xl border border-gray-200 py-1.5 z-40 text-xs">
+                            <button id="btnCloudSync" type="button" onclick="closeHeaderMenus(); openCloudModal();" class="w-full px-3.5 py-2 text-left hover:bg-orange-50 text-gray-800 font-semibold flex items-center gap-2.5">
+                                <i data-lucide="cloud" class="w-4 h-4 text-orange-600"></i>
+                                <span>Cloud Sheets</span>
+                            </button>
+                            <button id="btnBackup" type="button" onclick="closeHeaderMenus(); openBackupModal();" class="w-full px-3.5 py-2 text-left hover:bg-gray-50 text-gray-800 font-semibold flex items-center gap-2.5">
+                                <i data-lucide="database" class="w-4 h-4 text-gray-600"></i>
+                                <span>Backup / Import JSON</span>
+                            </button>
+                            <div class="my-1 border-t border-gray-100"></div>
+                            <button id="btnExportExcel" type="button" onclick="closeHeaderMenus(); exportToExcel();" class="w-full px-3.5 py-2 text-left hover:bg-emerald-50 text-gray-800 font-semibold flex items-center gap-2.5">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                                <span>Ekspor Excel (.xlsx)</span>
+                            </button>
+                            <button id="btnExportWord" type="button" onclick="closeHeaderMenus(); exportToWord();" class="w-full px-3.5 py-2 text-left hover:bg-blue-50 text-gray-800 font-semibold flex items-center gap-2.5">
+                                <i data-lucide="file-text" class="w-4 h-4 text-blue-600"></i>
+                                <span>Ekspor Word (.doc)</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span class="hidden sm:inline text-[11px] text-gray-500 font-medium">KOMDIGI JATIMers WORKPLAN</span>
+                    <a href="#appContainer" onclick="scrollToTopSmooth(event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gray-100 hover:bg-orange-100 text-gray-800 hover:text-orange-800 border border-gray-200 transition-colors">
+                        <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                        <span>Atas</span>
+                    </a>
+                </div>
+            </div>
+        </footer>
     </div>
 
     <!-- ======================== MODAL NOTIFIKASI ======================== -->
@@ -735,8 +750,12 @@
             if (dataMenu) dataMenu.classList.add('hidden');
             if (acctMenu) acctMenu.classList.add('hidden');
         }
+        function scrollToTopSmooth(e) {
+            if (e) e.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         document.addEventListener('click', (e) => {
-            if (!e.target.closest('#headerDataMenuWrap') && !e.target.closest('#headerAccountMenu') && !e.target.closest('[onclick*="toggleHeaderMenu"]')) {
+            if (!e.target.closest('#footerDataMenuWrap') && !e.target.closest('#headerAccountMenu') && !e.target.closest('[onclick*="toggleHeaderMenu"]')) {
                 closeHeaderMenus();
             }
         });
@@ -1980,7 +1999,7 @@
             document.getElementById('currentUserBadge').textContent = `${currentUser.name} (${currentUser.level})`;
             const showMgr = canManageSystem();
             const hideViewerTabs = isViewer();
-            const dataMenuWrap = document.getElementById('headerDataMenuWrap');
+            const dataMenuWrap = document.getElementById('footerDataMenuWrap');
             if (dataMenuWrap) dataMenuWrap.classList.toggle('hidden', !showMgr);
             ['tabBtn-picDb', 'btnAddTask'].forEach(id => {
                 const el = document.getElementById(id);
@@ -2273,21 +2292,50 @@
             const tbody = document.getElementById('picTableBody');
             if (!tbody) return;
             if (!canManageSystem()) { tbody.innerHTML = ''; return; }
-            tbody.innerHTML = state.pics.map(p => `<tr><td class="py-3 px-4 font-mono text-xs">${p.id}</td><td class="py-3 px-4 font-bold">${escapeHtmlAttr(p.name)}</td><td class="py-3 px-4">${escapeHtmlAttr(p.role)}</td><td class="py-3 px-4 font-mono text-xs">${escapeHtmlAttr(p.username)}</td><td class="py-3 px-4">${p.level}</td><td class="py-3 px-4">${isPicOnline(p.id) ? '<span class="text-emerald-600 font-bold text-xs">Online</span>' : '<span class="text-gray-400 text-xs">Aktif</span>'}</td><td class="py-3 px-4 text-right">${canManageSystem() ? `<button type="button" onclick="openPicModal('${p.id}')" class="text-blue-600 text-xs font-bold mr-2">Edit</button>` : ''}${isSuperAdmin() && currentUser && currentUser.id !== p.id ? `<button type="button" onclick="deletePic('${p.id}')" class="text-rose-600 text-xs font-bold">Hapus</button>` : ''}</td></tr>`).join('');
+            tbody.innerHTML = state.pics.map(p => {
+                const isActive = p.active !== false;
+                const isSelf = Boolean(currentUser && currentUser.id === p.id);
+                const targetIsSuperAdmin = p.level === 'superadmin';
+                const canToggleStatus = !isSelf && (isSuperAdmin() || !targetIsSuperAdmin);
+                const statusBadge = isActive
+                    ? (isPicOnline(p.id)
+                        ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Aktif • Online</span>'
+                        : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>')
+                    : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">Nonaktif</span>';
+                const toggleBtn = canToggleStatus
+                    ? `<button type="button" onclick="togglePicActiveStatus('${p.id}')" class="text-xs font-bold mr-2 ${isActive ? 'text-amber-700 hover:underline' : 'text-emerald-700 hover:underline'}">${isActive ? 'Nonaktifkan' : 'Aktifkan'}</button>`
+                    : '';
+                const editBtn = (isSuperAdmin() || !targetIsSuperAdmin)
+                    ? `<button type="button" onclick="openPicModal('${p.id}')" class="text-blue-600 hover:underline text-xs font-bold mr-2">Edit</button>`
+                    : '';
+                const delBtn = (isSuperAdmin() && !isSelf)
+                    ? `<button type="button" onclick="deletePic('${p.id}')" class="text-rose-600 hover:underline text-xs font-bold">Hapus</button>`
+                    : '';
+                return `<tr class="${isActive ? '' : 'bg-rose-50/30'}"><td class="py-3 px-4 font-mono text-xs">${p.id}</td><td class="py-3 px-4 font-bold ${isActive ? 'text-gray-900' : 'text-gray-500'}">${escapeHtmlAttr(p.name)}</td><td class="py-3 px-4">${escapeHtmlAttr(p.role)}</td><td class="py-3 px-4 font-mono text-xs">${escapeHtmlAttr(p.username)}</td><td class="py-3 px-4">${p.level}</td><td class="py-3 px-4">${statusBadge}</td><td class="py-3 px-4 text-right whitespace-nowrap">${toggleBtn}${editBtn}${delBtn}</td></tr>`;
+            }).join('');
+            refreshIcons();
         }
 
-        function removeSubtaskFromDraft(index) {
-            const sub = currentSubtasksDraft[index];
-            if (!sub) return;
-            const taskId = document.getElementById('taskId').value || '';
-            const label = sub.name || 'subtugas ini';
-            openConfirmDeleteModal(`Yakin ingin menghapus subtugas "${label}"?`, () => {
-                if (taskId && sub.id) {
-                    if (!state.deletedSubtasks || typeof state.deletedSubtasks !== 'object') state.deletedSubtasks = {};
-                    state.deletedSubtasks[`${taskId}::${sub.id}`] = { deletedAt: new Date().toISOString(), deletedBy: currentUser ? currentUser.name : '' };
-                }
-                currentSubtasksDraft.splice(index, 1);
-                renderSubtasksDraft();
+        function togglePicActiveStatus(id) {
+            if (!canManageSystem()) return;
+            const idx = state.pics.findIndex(x => x.id === id);
+            if (idx < 0) return;
+            const p = state.pics[idx];
+            if (currentUser && currentUser.id === p.id) {
+                showToast('Tidak dapat menonaktifkan akun Anda sendiri.');
+                return;
+            }
+            if (p.level === 'superadmin' && !isSuperAdmin()) {
+                showToast('Hanya Super Admin yang dapat mengubah status akun Super Admin.');
+                return;
+            }
+            const nextActive = p.active === false;
+            const actionLabel = nextActive ? 'mengaktifkan kembali' : 'menonaktifkan';
+            openConfirmDeleteModal(`Yakin ingin ${actionLabel} PIC "${p.name}"?`, () => {
+                state.pics[idx] = { ...p, active: nextActive };
+                saveData();
+                renderAll();
+                showToast(nextActive ? `PIC "${p.name}" diaktifkan.` : `PIC "${p.name}" dinonaktifkan.`);
             });
         }
 
