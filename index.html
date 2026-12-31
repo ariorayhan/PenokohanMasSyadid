@@ -152,6 +152,7 @@
                     <button onclick="switchTab('gantt')" id="tabBtn-gantt" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all">Gantt Chart</button>
                     <button onclick="switchTab('picBoard')" id="tabBtn-picBoard" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all">Progres PIC</button>
                     <button onclick="switchTab('picDb')" id="tabBtn-picDb" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all">Database PIC</button>
+                    <button onclick="switchTab('notifLog')" id="tabBtn-notifLog" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all">Log Notifikasi</button>
                 </div>
                 <div class="flex items-center gap-2">
                     <button id="btnAddTask" onclick="openTaskModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-sm transition-colors">
@@ -221,18 +222,63 @@
                     </table>
                 </div>
             </div>
+
+            <!-- View: Log Notifikasi (Terpisah di luar header) -->
+            <div id="view-notifLog" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 border-b border-slate-200 bg-amber-50/70 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-extrabold text-amber-950">Rekaman Log Notifikasi per PIC</h2>
+                        <p class="text-[11px] text-amber-700">Arsip seluruh aktivitas tugas, subtugas, penghapusan, dan pembaruan tersimpan per PIC</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative">
+                            <input id="notifLogSearchInput" type="text" oninput="renderNotificationLogTab()" placeholder="Cari judul, pelaku, atau ID..." class="px-3 py-1.5 text-xs rounded-xl border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        </div>
+                        <select id="notifLogPicFilter" onchange="renderNotificationLogTab()" class="hidden px-3 py-1.5 text-xs font-bold rounded-xl border border-amber-300 bg-white text-amber-950 focus:outline-none">
+                            <option value="ALL">Semua PIC</option>
+                        </select>
+                        <select id="notifLogActionFilter" onchange="renderNotificationLogTab()" class="px-3 py-1.5 text-xs font-bold rounded-xl border border-amber-300 bg-white text-amber-950 focus:outline-none">
+                            <option value="ALL">Semua Aksi</option>
+                            <option value="create">Tugas Baru</option>
+                            <option value="update">Diperbarui</option>
+                            <option value="delete">Tugas Dihapus</option>
+                            <option value="delete_subtask">Subtugas Dihapus</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px] uppercase tracking-wider">
+                                <th class="py-3 px-4 font-bold">Waktu</th>
+                                <th class="py-3 px-4 font-bold">PIC Log</th>
+                                <th class="py-3 px-4 font-bold">Aksi</th>
+                                <th class="py-3 px-4 font-bold">Tugas / Subtugas</th>
+                                <th class="py-3 px-4 font-bold">Pelaku</th>
+                                <th class="py-3 px-4 font-bold text-right">Tautan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="notifLogTableBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
         </main>
     </div>
 
     <!-- ======================== MODAL NOTIFIKASI ======================== -->
     <div id="notificationsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
-            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-amber-50">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-amber-50">
                 <div>
                     <h2 class="text-base font-extrabold text-amber-950">Pusat Notifikasi</h2>
-                    <p class="text-[11px] text-amber-700">Update tugas, subtugas, pesan masuk, deadline & jadwal</p>
+                    <p class="text-[11px] text-amber-700">Ringkasan notifikasi terbaru • Arsip lengkap ada di tab <b>Log Notifikasi</b></p>
                 </div>
-                <button onclick="closeNotificationsModal()" class="p-1.5 rounded-lg hover:bg-amber-100 text-amber-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <div class="flex items-center gap-2">
+                    <select id="notifPicFilter" onchange="renderNotificationsModalContent()" class="hidden px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-[11px] font-bold text-amber-950 focus:outline-none">
+                        <option value="ALL">Semua PIC</option>
+                    </select>
+                    <button onclick="closeNotificationsModal()" class="p-1.5 rounded-lg hover:bg-amber-100 text-amber-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
             </div>
             <div id="notificationsList" class="p-5 overflow-y-auto custom-scrollbar space-y-2.5 text-xs"></div>
         </div>
@@ -541,6 +587,7 @@
         const REALTIME_POLL_MS = 1800;
         const SYNC_GRACE_MS = 3500;
         const DELETED_TASK_TTL_MS = 1000 * 60 * 60 * 24;
+        const PIC_NOTIF_LOG_LIMIT = 200;
 
         const defaultPics = [
             { id: 'PIC_SA', name: 'Super Admin', role: 'Super Administrator', username: 'superadmin', password: '123456', level: 'superadmin', active: true },
@@ -561,7 +608,7 @@
             }
         ];
 
-        let state = { title: 'KOMDIGI JATIMers WORKPLAN', pics: [...defaultPics], tasks: [...defaultTasks], deletedTasks: {}, deletedSubtasks: {}, messages: [], presence: {} };
+        let state = { title: 'KOMDIGI JATIMers WORKPLAN', pics: [...defaultPics], tasks: [...defaultTasks], deletedTasks: {}, deletedSubtasks: {}, notificationLogs: {}, messages: [], presence: {} };
         let currentUser = null;
         let currentRabDraft = { name: '', data: '' };
         let currentResultDraft = { name: '', data: '' };
@@ -784,6 +831,7 @@
                     if (Array.isArray(parsed.tasks)) state.tasks = parsed.tasks;
                     if (parsed.deletedTasks && typeof parsed.deletedTasks === 'object') state.deletedTasks = parsed.deletedTasks;
                     if (parsed.deletedSubtasks && typeof parsed.deletedSubtasks === 'object') state.deletedSubtasks = parsed.deletedSubtasks;
+                    if (parsed.notificationLogs && typeof parsed.notificationLogs === 'object') state.notificationLogs = parsed.notificationLogs;
                     if (Array.isArray(parsed.messages)) state.messages = parsed.messages;
                     if (parsed.presence && typeof parsed.presence === 'object') state.presence = parsed.presence;
                 }
@@ -849,6 +897,64 @@
                 const lMs = l && l.deletedAt ? new Date(l.deletedAt).getTime() : 0;
                 const rMs = r && r.deletedAt ? new Date(r.deletedAt).getTime() : 0;
                 if (lMs >= rMs) merged[id] = l;
+            });
+            return merged;
+        }
+
+        function appendPicNotificationLog(picId, entry) {
+            if (!picId || !entry || !entry.id) return;
+            if (!state.notificationLogs || typeof state.notificationLogs !== 'object') state.notificationLogs = {};
+            const list = Array.isArray(state.notificationLogs[picId]) ? state.notificationLogs[picId] : [];
+            if (list.some(item => item && item.id === entry.id)) return;
+            list.push({ ...entry, picLogOwnerId: picId });
+            state.notificationLogs[picId] = list.slice(-PIC_NOTIF_LOG_LIMIT);
+        }
+
+        function recordEntryInPicLogs(entry, taskObj = null) {
+            if (!entry) return;
+            const recipients = new Set();
+            if (entry.picId) recipients.add(entry.picId);
+            if (entry.creatorId) recipients.add(entry.creatorId);
+            if (entry.actorId) recipients.add(entry.actorId);
+            if (taskObj) {
+                if (taskObj.picId) recipients.add(taskObj.picId);
+                if (taskObj.createdById) recipients.add(taskObj.createdById);
+                if (Array.isArray(taskObj.subtasks)) {
+                    taskObj.subtasks.forEach(s => {
+                        if (!s) return;
+                        if (s.picId) recipients.add(s.picId);
+                        if (s.createdById) recipients.add(s.createdById);
+                    });
+                }
+            }
+            if (Array.isArray(entry.subCreators)) {
+                entry.subCreators.forEach(sc => { if (sc && sc.id) recipients.add(sc.id); });
+            }
+            recipients.forEach(picId => appendPicNotificationLog(picId, entry));
+        }
+
+        function mergeNotificationLogsMap(remoteLogs, localLogs) {
+            const merged = {};
+            const rMap = (remoteLogs && typeof remoteLogs === 'object') ? remoteLogs : {};
+            const lMap = (localLogs && typeof localLogs === 'object') ? localLogs : {};
+            const allIds = new Set([...Object.keys(rMap), ...Object.keys(lMap)]);
+            allIds.forEach(picId => {
+                const byId = new Map();
+                const addItems = (arr) => {
+                    if (!Array.isArray(arr)) return;
+                    arr.forEach(it => {
+                        if (!it || !it.id) return;
+                        const prev = byId.get(it.id);
+                        const itMs = it.createdAt ? new Date(it.createdAt).getTime() : 0;
+                        const prevMs = prev && prev.createdAt ? new Date(prev.createdAt).getTime() : 0;
+                        if (!prev || itMs >= prevMs) byId.set(it.id, { ...prev, ...it, picLogOwnerId: picId });
+                    });
+                };
+                addItems(rMap[picId]);
+                addItems(lMap[picId]);
+                merged[picId] = Array.from(byId.values())
+                    .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0))
+                    .slice(-PIC_NOTIF_LOG_LIMIT);
             });
             return merged;
         }
@@ -1187,7 +1293,7 @@
             });
         }
 
-        // ======================== NOTIFIKASI & POPUP REALTIME ========================
+        // ======================== NOTIFIKASI & LOG TERPISAH ========================
         function loadActivityLog() { try { activityLog = JSON.parse(localStorage.getItem(ACTIVITY_LOG_KEY) || '[]'); } catch (e) { activityLog = []; } }
         function saveActivityLog() { try { localStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify(activityLog.slice(-150))); } catch (e) {} }
         function getNotifReadSet() { try { return new Set(JSON.parse(localStorage.getItem(NOTIF_READ_KEY_PREFIX + (currentUser ? currentUser.id : 'guest')) || '[]')); } catch (e) { return new Set(); } }
@@ -1204,21 +1310,49 @@
             if (task && (task.picId === currentUser.id || isUserCreatorOf(task.createdById, task.createdByName))) return true;
             return Boolean(task && Array.isArray(task.subtasks) && task.subtasks.some(s => s && (s.picId === currentUser.id || isUserCreatorOf(s.createdById, s.createdByName))));
         }
-        function getVisibleNotifications() {
+        function populateNotifPicFilter() {
+            const selects = [document.getElementById('notifPicFilter'), document.getElementById('notifLogPicFilter')];
+            if (!currentUser) return;
+            const isMgr = canManageSystem();
+            selects.forEach(sel => {
+                if (!sel) return;
+                sel.classList.toggle('hidden', !isMgr);
+                if (!isMgr) { sel.value = currentUser.id; return; }
+                const prev = sel.value || 'ALL';
+                sel.innerHTML = `<option value="ALL">Semua PIC</option>` + state.pics.filter(p => p.active !== false).map(p => `<option value="${escapeHtmlAttr(p.id)}">${escapeHtmlAttr(p.name)}</option>`).join('');
+                sel.value = Array.from(sel.options).some(o => o.value === prev) ? prev : 'ALL';
+            });
+        }
+        function getVisibleNotifications(selectedPicId = '') {
             if (!currentUser) return [];
-            const items = activityLog.filter(it => {
-                if (canManageSystem()) return true;
+            const logsMap = (state.notificationLogs && typeof state.notificationLogs === 'object') ? state.notificationLogs : {};
+            const filterPic = selectedPicId || (canManageSystem() ? ((document.getElementById('notifPicFilter') || {}).value || 'ALL') : currentUser.id);
+            if (filterPic && filterPic !== 'ALL') {
+                const picEntries = Array.isArray(logsMap[filterPic]) ? logsMap[filterPic] : [];
+                return picEntries.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+            }
+            if (canManageSystem()) {
+                const byId = new Map();
+                Object.values(logsMap).forEach(arr => {
+                    if (!Array.isArray(arr)) return;
+                    arr.forEach(it => { if (it && it.id) byId.set(it.id, it); });
+                });
+                (activityLog || []).forEach(it => { if (it && it.id && !byId.has(it.id)) byId.set(it.id, it); });
+                return Array.from(byId.values()).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+            }
+            const ownLogs = Array.isArray(logsMap[currentUser.id]) ? logsMap[currentUser.id] : [];
+            if (ownLogs.length) return ownLogs.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+            return activityLog.filter(it => {
                 const task = state.tasks.find(t => t.id === it.taskId);
                 const isSubCreator = Array.isArray(it.subCreators) && it.subCreators.some(sc => isUserCreatorOf(sc.id, sc.name));
                 return isUserRelatedToTask(task, it.picId) || isUserCreatorOf(it.creatorId, it.creatorName) || isSubCreator;
-            });
-            return items.slice().reverse();
+            }).slice().reverse();
         }
         function updateNotifBadge() {
             const el = document.getElementById('notifUnreadBadge');
             if (!el || !currentUser) return;
             const readSet = getNotifReadSet();
-            const count = getVisibleNotifications().filter(n => !readSet.has(n.id)).length;
+            const count = getVisibleNotifications(currentUser.id).filter(n => !readSet.has(n.id)).length;
             el.textContent = String(count);
             el.classList.toggle('hidden', count <= 0);
         }
@@ -1230,9 +1364,10 @@
             if (canEdit) openTaskModal(task.id, subtaskId || ''); else openTaskDetailModal(task.id, subtaskId || '');
         }
         function renderNotificationsModalContent() {
+            populateNotifPicFilter();
             const listEl = document.getElementById('notificationsList');
             if (!listEl) return;
-            const items = getVisibleNotifications();
+            const items = getVisibleNotifications().slice(0, 25);
             const readSet = getNotifReadSet();
             listEl.innerHTML = items.length ? items.map(it => {
                 const isNew = !readSet.has(it.id);
@@ -1240,12 +1375,57 @@
                 const badgeCls = (it.action === 'delete' || it.action === 'delete_subtask') ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-amber-50/70 border-amber-200';
                 const canOpen = it.action !== 'delete';
                 return `<div ${canOpen ? `onclick="openTaskFromNotification('${escapeHtmlAttr(it.taskId)}', '${escapeHtmlAttr(it.subtaskId || '')}')"` : ''} class="p-3 rounded-xl border ${canOpen ? 'cursor-pointer hover:bg-orange-50' : ''} ${isNew ? badgeCls : 'bg-white border-gray-200'}"><div class="flex justify-between gap-2"><span class="font-bold text-gray-900">${escapeHtmlAttr(it.title || it.taskId)} <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] ${(it.action === 'delete' || it.action === 'delete_subtask') ? 'bg-rose-600 text-white' : 'bg-orange-600 text-white'}">${actionLabel}</span> ${isNew ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-gray-900 text-white text-[10px]">BARU</span>' : ''}</span><span class="text-[10px] text-gray-500">${formatTimestamp(it.createdAt)}</span></div><div class="text-[11px] text-gray-500 mt-0.5">Oleh: ${escapeHtmlAttr(it.actorName || '-')}${canOpen ? ' • Klik untuk buka →' : ''}</div></div>`;
-            }).join('') : '<p class="text-center text-gray-400 py-8">Belum ada notifikasi.</p>';
+            }).join('') + `<div class="pt-2 text-center"><button type="button" onclick="closeNotificationsModal(); switchTab('notifLog');" class="text-xs font-bold text-orange-700 hover:underline">Buka Rekaman Log Lengkap di Tab Log Notifikasi →</button></div>` : '<p class="text-center text-gray-400 py-8">Belum ada notifikasi.</p>';
+        }
+        function renderNotificationLogTab() {
+            populateNotifPicFilter();
+            const tbody = document.getElementById('notifLogTableBody');
+            if (!tbody || !currentUser) return;
+            const picFilter = canManageSystem() ? ((document.getElementById('notifLogPicFilter') || {}).value || 'ALL') : currentUser.id;
+            const actionFilter = (document.getElementById('notifLogActionFilter') || {}).value || 'ALL';
+            const q = ((document.getElementById('notifLogSearchInput') || {}).value || '').trim().toLowerCase();
+
+            let rows = [];
+            const logsMap = (state.notificationLogs && typeof state.notificationLogs === 'object') ? state.notificationLogs : {};
+            if (picFilter && picFilter !== 'ALL') {
+                rows = (Array.isArray(logsMap[picFilter]) ? logsMap[picFilter] : []).map(it => ({ ...it, picLogOwnerId: picFilter }));
+            } else if (canManageSystem()) {
+                Object.keys(logsMap).forEach(pid => {
+                    (logsMap[pid] || []).forEach(it => { if (it && it.id) rows.push({ ...it, picLogOwnerId: pid }); });
+                });
+                if (!rows.length && Array.isArray(activityLog)) rows = activityLog.slice();
+            } else {
+                rows = (Array.isArray(logsMap[currentUser.id]) ? logsMap[currentUser.id] : []).map(it => ({ ...it, picLogOwnerId: currentUser.id }));
+            }
+
+            rows = rows
+                .filter(it => {
+                    if (actionFilter !== 'ALL' && it.action !== actionFilter) return false;
+                    if (!q) return true;
+                    const hay = `${it.title || ''} ${it.actorName || ''} ${it.taskId || ''} ${getPicName(it.picLogOwnerId || '')}`.toLowerCase();
+                    return hay.includes(q);
+                })
+                .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+            tbody.innerHTML = rows.length ? rows.map(it => {
+                const actionLabel = it.action === 'delete_subtask' ? 'Subtugas Dihapus' : (it.action === 'delete' ? 'Tugas Dihapus' : (it.action === 'create' ? 'Tugas Baru' : 'Diperbarui'));
+                const badgeCls = (it.action === 'delete' || it.action === 'delete_subtask') ? 'bg-rose-100 text-rose-700' : 'bg-orange-100 text-orange-700';
+                const canOpen = it.action !== 'delete' && it.taskId;
+                return `<tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 text-[11px] text-slate-600 whitespace-nowrap">${formatTimestamp(it.createdAt)}</td>
+                    <td class="py-3 px-4 text-xs font-bold text-slate-800">${escapeHtmlAttr(getPicName(it.picLogOwnerId || it.picId || ''))}</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${actionLabel}</span></td>
+                    <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtmlAttr(it.title || it.taskId || '-')}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHtmlAttr(it.actorName || '-')}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">${canOpen ? `<button type="button" onclick="openTaskFromNotification('${escapeHtmlAttr(it.taskId)}', '${escapeHtmlAttr(it.subtaskId || '')}')" class="text-orange-600 hover:underline text-xs font-bold">Buka →</button>` : '<span class="text-gray-400 text-xs">-</span>'}</td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="6" class="py-8 text-center text-gray-400 text-xs">Belum ada rekaman log notifikasi.</td></tr>`;
         }
         function openNotificationsModal() {
+            populateNotifPicFilter();
             renderNotificationsModalContent();
             const readSet = getNotifReadSet();
-            getVisibleNotifications().forEach(it => readSet.add(it.id));
+            getVisibleNotifications(currentUser ? currentUser.id : '').forEach(it => readSet.add(it.id));
             saveNotifReadSet(readSet); updateNotifBadge();
             document.getElementById('notificationsModal').classList.remove('hidden');
             lucide.createIcons();
@@ -1274,36 +1454,20 @@
                 if (!prevS || !prevS.id || nextMap.has(prevS.id)) return;
                 const alertId = 'SUBDEL_' + prevT.id + '_' + prevS.id + '_' + Date.now();
                 const alertItem = {
-                    id: alertId,
-                    type: 'subtask_delete',
-                    taskId: prevT.id,
-                    taskTitle: prevT.name || prevT.id,
-                    subtaskId: prevS.id,
-                    subtaskTitle: prevS.name || prevS.id,
-                    picId: prevS.picId || '',
-                    taskPicId: prevT.picId || '',
-                    creatorId: prevS.createdById || prevT.createdById || '',
-                    creatorName: prevS.createdByName || prevT.createdByName || '',
-                    actorId: actorId || '',
-                    actorName: actorName || '-',
-                    createdAt: nowIso
+                    id: alertId, type: 'subtask_delete', taskId: prevT.id, taskTitle: prevT.name || prevT.id,
+                    subtaskId: prevS.id, subtaskTitle: prevS.name || prevS.id, picId: prevS.picId || '', taskPicId: prevT.picId || '',
+                    creatorId: prevS.createdById || prevT.createdById || '', creatorName: prevS.createdByName || prevT.createdByName || '',
+                    actorId: actorId || '', actorName: actorName || '-', createdAt: nowIso
                 };
                 deletedSubtaskAlerts.push(alertItem);
-                activityLog.push({
-                    id: alertId,
-                    type: 'task',
-                    action: 'delete_subtask',
-                    taskId: prevT.id,
-                    subtaskId: prevS.id,
-                    title: `${prevT.name} — Subtugas: ${prevS.name}`,
-                    picId: prevS.picId || prevT.picId || '',
-                    creatorId: prevS.createdById || prevT.createdById || '',
-                    creatorName: prevS.createdByName || prevT.createdByName || '',
-                    actorId: actorId || '',
-                    actorName: actorName || '-',
-                    sig: `SUBDEL:${prevT.id}:${prevS.id}`,
-                    createdAt: nowIso
-                });
+                const logEntry = {
+                    id: alertId, type: 'task', action: 'delete_subtask', taskId: prevT.id, subtaskId: prevS.id,
+                    title: `${prevT.name} — Subtugas: ${prevS.name}`, picId: prevS.picId || prevT.picId || '',
+                    creatorId: prevS.createdById || prevT.createdById || '', creatorName: prevS.createdByName || prevT.createdByName || '',
+                    actorId: actorId || '', actorName: actorName || '-', sig: `SUBDEL:${prevT.id}:${prevS.id}`, createdAt: nowIso
+                };
+                activityLog.push(logEntry);
+                recordEntryInPicLogs(logEntry, prevT);
             });
             deletedSubtaskAlerts = deletedSubtaskAlerts.slice(-100);
         }
@@ -1366,9 +1530,7 @@
                 const ps = prevMap.get(ns.id || ns.name);
                 const sigN = `${ns.name || ''}|${ns.desc || ''}|${ns.picId || ''}|${ns.start || ''}|${ns.end || ''}|${ns.status || ''}|${ns.report || ''}|${ns.resultFileName || ''}`;
                 const sigP = ps ? `${ps.name || ''}|${ps.desc || ''}|${ps.picId || ''}|${ps.start || ''}|${ps.end || ''}|${ps.status || ''}|${ps.report || ''}|${ps.resultFileName || ''}` : '';
-                if (!ps || sigN !== sigP) {
-                    creators.push({ id: ns.createdById || '', name: ns.createdByName || '', subName: ns.name || 'Subtugas' });
-                }
+                if (!ps || sigN !== sigP) creators.push({ id: ns.createdById || '', name: ns.createdByName || '', subName: ns.name || 'Subtugas' });
             });
             return creators;
         }
@@ -1385,19 +1547,15 @@
                 const prevT = prevMap.get(id);
                 const sig = buildTaskSignature(nextT);
                 if (!prevT || buildTaskSignature(prevT) !== sig) {
-                    if (prevT) {
-                        recordDeletedSubtaskAlerts(prevT, nextT, nextT.lastActorId || actorId, nextT.lastActorName || actorName);
-                    }
+                    if (prevT) recordDeletedSubtaskAlerts(prevT, nextT, nextT.lastActorId || actorId, nextT.lastActorName || actorName);
                     const changedSubs = prevT ? collectChangedSubtaskCreators(prevT, nextT) : [];
                     const entry = {
                         id: 'ACT_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
                         type: 'task', action: prevT ? 'update' : 'create', taskId: id, title: nextT.name, picId: nextT.picId,
-                        creatorId: nextT.createdById || '', creatorName: nextT.createdByName || '',
-                        subCreators: changedSubs,
-                        actorId: nextT.lastActorId || actorId, actorName: nextT.lastActorName || actorName,
-                        sig, createdAt: new Date().toISOString()
+                        creatorId: nextT.createdById || '', creatorName: nextT.createdByName || '', subCreators: changedSubs,
+                        actorId: nextT.lastActorId || actorId, actorName: nextT.lastActorName || actorName, sig, createdAt: new Date().toISOString()
                     };
-                    activityLog.push(entry); detected.push(entry);
+                    activityLog.push(entry); recordEntryInPicLogs(entry, nextT); detected.push(entry);
                 }
             });
             prevMap.forEach((prevT, id) => {
@@ -1405,16 +1563,16 @@
                     const entry = {
                         id: 'ACT_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
                         type: 'task', action: 'delete', taskId: id, title: prevT.name, picId: prevT.picId,
-                        creatorId: prevT.createdById || '', creatorName: prevT.createdByName || '',
-                        subCreators: [],
+                        creatorId: prevT.createdById || '', creatorName: prevT.createdByName || '', subCreators: [],
                         actorId, actorName, sig: buildTaskSignature(prevT), createdAt: new Date().toISOString()
                     };
-                    activityLog.push(entry); detected.push(entry);
+                    activityLog.push(entry); recordEntryInPicLogs(entry, prevT); detected.push(entry);
                 }
             });
             if (!detected.length) return;
             saveActivityLog(); updateNotifBadge();
             if (!document.getElementById('notificationsModal').classList.contains('hidden')) renderNotificationsModalContent();
+            if (!document.getElementById('view-notifLog').classList.contains('hidden')) renderNotificationLogTab();
             if (!notifyPopup) { markOwnActionAsSeen(detected); return; }
             if (!currentUser) return;
             const seen = loadSeenPopupKeys();
@@ -1473,8 +1631,9 @@
             const msgs = Array.isArray(data && data.messages) ? data.messages : [];
             const delKeys = Object.keys((data && data.deletedTasks) || {}).sort().join(',');
             const delSubKeys = Object.keys((data && data.deletedSubtasks) || {}).sort().join(',');
+            const logSig = Object.keys((data && data.notificationLogs) || {}).sort().map(k => `${k}:${((data.notificationLogs[k] || []).length)}`).join(',');
             const msgSig = msgs.map(m => `${m.id}:${m.read ? 1 : 0}:${m.readAt || ''}`).join(',');
-            return `${tasks.length}#${msgs.length}#${delKeys}#${delSubKeys}#${msgSig}#` + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
+            return `${tasks.length}#${msgs.length}#${delKeys}#${delSubKeys}#${logSig}#${msgSig}#` + tasks.map(t => `${t.id}:${t.updatedAt || ''}:${buildTaskSignature(t)}`).join('|');
         }
 
         function saveData() {
@@ -1501,13 +1660,14 @@
                     const prevTasks = state.tasks.map(t => ({ ...t, subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(s => ({ ...s })) : [] }));
                     state.deletedTasks = mergeDeletedMap(json.data.deletedTasks, state.deletedTasks);
                     state.deletedSubtasks = mergeDeletedMap(json.data.deletedSubtasks, state.deletedSubtasks);
+                    state.notificationLogs = mergeNotificationLogsMap(json.data.notificationLogs, state.notificationLogs);
                     cleanupDeletedTasks();
                     if (Array.isArray(json.data.pics) && json.data.pics.length) state.pics = json.data.pics;
                     if (Array.isArray(json.data.tasks)) state.tasks = mergeTasksWithLocalPending(json.data.tasks, prevTasks);
                     if (Array.isArray(json.data.messages)) state.messages = mergeMessagesWithLocalPending(json.data.messages, state.messages);
                     if (json.data.presence && typeof json.data.presence === 'object') state.presence = mergePresenceMap(json.data.presence, state.presence);
                     applyAutoStatusTransitions();
-                    const remoteHash = computeStateSnapshotHash({ tasks: state.tasks, messages: state.messages, deletedTasks: state.deletedTasks, deletedSubtasks: state.deletedSubtasks });
+                    const remoteHash = computeStateSnapshotHash({ tasks: state.tasks, messages: state.messages, deletedTasks: state.deletedTasks, deletedSubtasks: state.deletedSubtasks, notificationLogs: state.notificationLogs });
                     const changed = remoteHash !== lastRemoteSnapshotHash;
                     lastRemoteSnapshotHash = remoteHash;
                     await ensureAllPasswordsHashed();
@@ -1618,6 +1778,7 @@
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', !canManageSystem());
             });
+            populateNotifPicFilter();
             renderAll();
             startRealtimePolling();
             loadFromCloud(true, false);
@@ -1625,12 +1786,13 @@
         }
 
         function switchTab(tab) {
-            ['table', 'myTasks', 'gantt', 'picBoard', 'picDb'].forEach(t => {
+            ['table', 'myTasks', 'gantt', 'picBoard', 'picDb', 'notifLog'].forEach(t => {
                 document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById('tabBtn-' + t);
                 btn.className = t === tab ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white shadow-sm' : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900';
             });
             document.getElementById('btnAddPic').classList.toggle('hidden', tab !== 'picDb' || !canManageSystem());
+            if (tab === 'notifLog') renderNotificationLogTab();
         }
 
         function getVisibleTasks() {
@@ -1649,6 +1811,7 @@
             renderKPIs(); renderTaskTable(); renderMyTasks(); renderGantt(); renderPicBoard(); renderPicTable();
             updateMessageBadge(); updateNotifBadge(); renderOnlineBadge();
             if (!document.getElementById('notificationsModal').classList.contains('hidden')) renderNotificationsModalContent();
+            if (!document.getElementById('view-notifLog').classList.contains('hidden')) renderNotificationLogTab();
             if (!document.getElementById('messagesModal').classList.contains('hidden')) { renderInboxThreads(); renderSentMessages(); }
             lucide.createIcons();
         }
@@ -1791,10 +1954,7 @@
             openConfirmDeleteModal(`Yakin ingin menghapus subtugas "${label}"?`, () => {
                 if (taskId && sub.id) {
                     if (!state.deletedSubtasks || typeof state.deletedSubtasks !== 'object') state.deletedSubtasks = {};
-                    state.deletedSubtasks[`${taskId}::${sub.id}`] = {
-                        deletedAt: new Date().toISOString(),
-                        deletedBy: currentUser ? currentUser.name : ''
-                    };
+                    state.deletedSubtasks[`${taskId}::${sub.id}`] = { deletedAt: new Date().toISOString(), deletedBy: currentUser ? currentUser.name : '' };
                 }
                 currentSubtasksDraft.splice(index, 1);
                 renderSubtasksDraft();
@@ -1814,16 +1974,12 @@
                 const actorId = currentUser ? currentUser.id : '';
                 const actorName = currentUser ? currentUser.name : '';
                 task.subtasks = subs.filter(s => s && s.id !== subtaskId);
-                task.lastActorId = actorId;
-                task.lastActorName = actorName;
-                task.updatedAt = Date.now();
+                task.lastActorId = actorId; task.lastActorName = actorName; task.updatedAt = Date.now();
                 if (!state.deletedSubtasks || typeof state.deletedSubtasks !== 'object') state.deletedSubtasks = {};
                 state.deletedSubtasks[`${taskId}::${subtaskId}`] = { deletedAt: new Date().toISOString(), deletedBy: actorName };
                 markTaskPendingSync(taskId, false);
                 detectAndRecordRealtimeUpdates(prev, state.tasks, { notifyPopup: false, actorId, actorName });
-                saveData();
-                renderAll();
-                showToast('Subtugas dihapus.');
+                saveData(); renderAll(); showToast('Subtugas dihapus.');
             });
         }
 
@@ -2080,7 +2236,7 @@
             saveData(); closeChangePasswordModal(); showToast('Password diperbarui.'); return false;
         }
         function downloadBackupJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = 'workplan_backup.json'; a.click(); }
-        function importBackupJson(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = async ev => { const d = JSON.parse(ev.target.result); if (d.pics) state.pics = d.pics; if (d.tasks) state.tasks = d.tasks; if (d.messages) state.messages = d.messages; await ensureAllPasswordsHashed(); saveData(); renderAll(); document.getElementById('backupModal').classList.add('hidden'); }; r.readAsText(f); }
+        function importBackupJson(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = async ev => { const d = JSON.parse(ev.target.result); if (d.pics) state.pics = d.pics; if (d.tasks) state.tasks = d.tasks; if (d.messages) state.messages = d.messages; if (d.notificationLogs) state.notificationLogs = d.notificationLogs; await ensureAllPasswordsHashed(); saveData(); renderAll(); document.getElementById('backupModal').classList.add('hidden'); }; r.readAsText(f); }
         function exportToExcel() { const ws = XLSX.utils.json_to_sheet(state.tasks.map(t => ({ ID: t.id, Tugas: t.name, PIC: getPicName(t.picId), Status: t.status, Progres: t.progress }))); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Workplan'); XLSX.writeFile(wb, 'KOMDIGI_WORKPLAN.xlsx'); }
         function exportToWord() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<html><body><table border="1">${state.tasks.map(t => `<tr><td>${t.name}</td><td>${getPicName(t.picId)}</td><td>${t.status}</td></tr>`).join('')}</table></body></html>`], { type: 'application/msword' })); a.download = 'KOMDIGI_WORKPLAN.doc'; a.click(); }
 
