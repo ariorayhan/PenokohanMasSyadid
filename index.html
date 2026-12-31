@@ -894,6 +894,89 @@
             return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${info.cls}"><i data-lucide="clock" class="w-2.5 h-2.5"></i>${info.label}</span>`;
         }
 
+        function parseDateBoundaryMs(dateStr, isEndOfDay = false) {
+            if (!dateStr) return NaN;
+            const raw = String(dateStr).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+                const [y, m, d] = raw.split('-').map(Number);
+                return new Date(y, m - 1, d, isEndOfDay ? 23 : 0, isEndOfDay ? 59 : 0, isEndOfDay ? 59 : 0).getTime();
+            }
+            const parsed = new Date(raw).getTime();
+            return Number.isNaN(parsed) ? NaN : parsed;
+        }
+
+        function formatCountdownDuration(diffMs) {
+            const absSec = Math.max(0, Math.floor(Math.abs(diffMs) / 1000));
+            const days = Math.floor(absSec / 86400);
+            const hours = Math.floor((absSec % 86400) / 3600);
+            const minutes = Math.floor((absSec % 3600) / 60);
+            const seconds = absSec % 60;
+            const pad = n => String(n).padStart(2, '0');
+            if (days > 0) return `${days}h ${pad(hours)}j ${pad(minutes)}m ${pad(seconds)}d`;
+            return `${pad(hours)}j ${pad(minutes)}m ${pad(seconds)}d`;
+        }
+
+        function getTaskCountdownMeta(task) {
+            if (!task) return null;
+            const st = task.status || 'Belum Mulai';
+            if (st === 'Selesai' || st === 'Tertunda') return null;
+
+            const nowMs = Date.now();
+            if (st === 'Berjalan') {
+                const endMs = parseDateBoundaryMs(task.end, true);
+                if (Number.isNaN(endMs)) return null;
+                const diff = endMs - nowMs;
+                if (diff < 0) {
+                    return {
+                        label: `Lewat berakhir ${formatCountdownDuration(diff)}`,
+                        cls: 'bg-rose-50 text-rose-700 border border-rose-200'
+                    };
+                }
+                return {
+                    label: `Sisa waktu ${formatCountdownDuration(diff)}`,
+                    cls: 'bg-orange-50 text-orange-800 border border-orange-200'
+                };
+            }
+
+            const startMs = parseDateBoundaryMs(task.start, false);
+            if (Number.isNaN(startMs)) return null;
+            const diff = startMs - nowMs;
+            if (diff <= 0) {
+                return {
+                    label: `Mulai ${formatCountdownDuration(diff)} lalu`,
+                    cls: 'bg-amber-50 text-amber-800 border border-amber-200'
+                };
+            }
+            return {
+                label: `Mulai dalam ${formatCountdownDuration(diff)}`,
+                cls: 'bg-slate-100 text-slate-700 border border-slate-200'
+            };
+        }
+
+        function renderTaskCountdownBadge(task) {
+            const meta = getTaskCountdownMeta(task);
+            if (!meta) return '';
+            return `<span data-countdown-task-id="${escapeHtmlAttr(task.id)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${meta.cls}"><i data-lucide="timer" class="w-2.5 h-2.5"></i><span>${escapeHtmlAttr(meta.label)}</span></span>`;
+        }
+
+        function tickTaskCountdowns() {
+            const badges = document.querySelectorAll('[data-countdown-task-id]');
+            if (!badges.length) return;
+            const taskMap = new Map((state.tasks || []).map(t => [t.id, t]));
+            badges.forEach(el => {
+                const taskId = el.getAttribute('data-countdown-task-id');
+                const task = taskMap.get(taskId);
+                const meta = getTaskCountdownMeta(task);
+                if (!meta) {
+                    el.classList.add('hidden');
+                    return;
+                }
+                el.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${meta.cls}`;
+                const txt = el.querySelector('span');
+                if (txt) txt.textContent = meta.label;
+            });
+        }
+
         function applyAutoStatusTransitions() {
             const todayStr = getTodayDateStr();
             let changed = false;
@@ -2153,6 +2236,7 @@
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="font-bold text-gray-900">${escapeHtmlAttr(t.name)}</span>
                                         ${renderNewBadge(t.createdAt)}
+                                        ${renderTaskCountdownBadge(t)}
                                         ${renderDeadlineBadge(t.end, t.status)}
                                     </div>
                                 </div>
@@ -2709,6 +2793,10 @@
                     loadFromCloud(true, true);
                 }
             });
+
+            if (!window._taskCountdownTimer) {
+                window._taskCountdownTimer = setInterval(tickTaskCountdowns, 1000);
+            }
         };
     </script>
 </body>
