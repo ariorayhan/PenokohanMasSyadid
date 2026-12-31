@@ -672,6 +672,7 @@
         const ACTIVITY_LOG_KEY = 'komdigi_jatimers_activity_log';
         let activityLog = [];
         let realtimePollTimer = null;
+        let lastLocalSaveAt = 0;
 
         const defaultPics = [
             { id: 'PIC_SA', name: 'Super Admin', role: 'Super Administrator', username: 'superadmin', password: '123456', level: 'superadmin', active: true },
@@ -1389,6 +1390,14 @@
             if (relevantNewCount > 0 || Object.keys(nextSnap).length !== Object.keys(prevSnap).length) {
                 saveActivityLog();
             }
+            // Jika aksi dilakukan oleh user sendiri (notifyPopup === false),
+            // tetap tandai ke shownPopupKeys agar tidak muncul popup di polling berikutnya.
+            if (!notifyPopup && currentUser && activityLog.length > 0) {
+                const shown = getShownPopupKeys();
+                const getPopupKey = (it) => `ACT|${it.type}|${it.taskId}|${it.action}|${it.sig || it.title}`;
+                activityLog.slice(0, 10).forEach(it => shown.add(getPopupKey(it)));
+                saveShownPopupKeys(shown);
+            }
             if (notifyPopup && popupItems.length > 0 && currentUser) {
                 const shown = getShownPopupKeys();
                 const getPopupKey = (it) => `ACT|${it.type}|${it.taskId}|${it.action}|${it.sig || it.title}`;
@@ -1909,6 +1918,7 @@
         }
 
         function saveData() {
+            lastLocalSaveAt = Date.now();
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             } catch (err) {
@@ -1968,6 +1978,11 @@
         }
 
         async function loadFromCloud(silent = false, isRealtimePoll = false) {
+            // Lewati polling realtime sementara jika baru saja menyimpan data lokal (< 15 detik)
+            // untuk mencegah data Cloud yang belum selesai menulis memicu popup "Tugas Dihapus" palsu.
+            if (isRealtimePoll && lastLocalSaveAt && (Date.now() - lastLocalSaveAt < 15000)) {
+                return;
+            }
             const url = getCloudUrl();
             if (!url) return;
             const statusEl = document.getElementById('cloudModalStatus');
