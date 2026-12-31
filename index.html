@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KOMDIGI JATIMers WORKPLAN</title>
+    <meta property="og:title" id="ogTitleMeta" content="KOMDIGI JATIMers WORKPLAN">
+    <meta name="twitter:title" id="twitterTitleMeta" content="KOMDIGI JATIMers WORKPLAN">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -65,7 +67,12 @@
                         <i data-lucide="calendar-kanban" class="w-5 h-5 text-white"></i>
                     </div>
                     <div class="min-w-0">
-                        <h1 id="appTitle" class="text-sm sm:text-base font-extrabold text-gray-900 leading-tight truncate">KOMDIGI JATIMers WORKPLAN</h1>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <h1 id="appTitle" class="text-sm sm:text-base font-extrabold text-gray-900 leading-tight truncate">KOMDIGI JATIMers WORKPLAN</h1>
+                            <button id="btnEditAppTitle" type="button" onclick="openEditTitleModal()" title="Edit judul proyek (Super Admin)" aria-label="Edit judul proyek" class="hidden p-1.5 rounded-lg text-orange-600 bg-orange-50 hover:bg-orange-100 border border-orange-200 transition-colors shrink-0">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
                         <div class="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-gray-500 truncate">
                             <span id="cloudStatusBadge" class="inline-flex items-center gap-1 font-medium text-emerald-600 shrink-0">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud Siap
@@ -337,6 +344,34 @@
                 </div>
             </div>
         </footer>
+    </div>
+
+    <!-- ======================== MODAL EDIT JUDUL PROYEK ======================== -->
+    <div id="editTitleModal" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-orange-50">
+                <h2 class="text-base font-extrabold text-orange-950 inline-flex items-center gap-2">
+                    <i data-lucide="pencil" class="w-4 h-4 text-orange-600"></i>
+                    <span>Edit Judul Proyek</span>
+                </h2>
+                <button type="button" onclick="closeEditTitleModal()" class="p-1.5 rounded-lg hover:bg-orange-100 text-orange-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="return handleSaveProjectTitle(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="projectTitleInput" class="block text-xs font-semibold text-gray-700 mb-1.5">Judul Proyek (juga digunakan untuk judul thumbnail share link)</label>
+                    <input id="projectTitleInput" type="text" required maxlength="120" placeholder="Masukkan judul proyek..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeEditTitleModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gray-100 text-gray-700">Batal</button>
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                        <span>Simpan Judul</span>
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <!-- ======================== MODAL NOTIFIKASI ======================== -->
@@ -760,11 +795,11 @@
         });
 
         function getCloudUrl() { try { return localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_URL; } catch (e) { return DEFAULT_CLOUD_URL; } }
-        function isSuperAdmin() { return currentUser && currentUser.level === 'superadmin'; }
-        function isAdmin() { return currentUser && currentUser.level === 'admin'; }
+        function isSuperAdmin() { return currentUser && String(currentUser.level || '').toLowerCase() === 'superadmin'; }
+        function isAdmin() { return currentUser && String(currentUser.level || '').toLowerCase() === 'admin'; }
         function canManageSystem() { return isSuperAdmin() || isAdmin(); }
-        function isOfficer() { return currentUser && currentUser.level === 'officer'; }
-        function isViewer() { return currentUser && currentUser.level === 'viewer'; }
+        function isOfficer() { return currentUser && String(currentUser.level || '').toLowerCase() === 'officer'; }
+        function isViewer() { return currentUser && String(currentUser.level || '').toLowerCase() === 'viewer'; }
         function canViewRab() { return Boolean(currentUser && (canManageSystem() || isViewer())); }
         function canEditTask(task) {
             if (!currentUser || !task) return false;
@@ -1142,6 +1177,7 @@
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
+                    if (typeof parsed.title === 'string' && parsed.title.trim()) state.title = parsed.title.trim();
                     if (Array.isArray(parsed.pics) && parsed.pics.length) state.pics = parsed.pics;
                     if (Array.isArray(parsed.tasks)) state.tasks = parsed.tasks;
                     if (parsed.deletedTasks && typeof parsed.deletedTasks === 'object') state.deletedTasks = parsed.deletedTasks;
@@ -2007,6 +2043,7 @@
                 const json = await res.json();
                 if (json && json.status === 'ok' && json.data) {
                     const prevTasks = state.tasks.map(t => ({ ...t, subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(s => ({ ...s })) : [] }));
+                    if (typeof json.data.title === 'string' && json.data.title.trim()) state.title = json.data.title.trim();
                     state.deletedTasks = mergeDeletedMap(json.data.deletedTasks, state.deletedTasks);
                     state.deletedSubtasks = mergeDeletedMap(json.data.deletedSubtasks, state.deletedSubtasks);
                     state.notificationLogs = mergeNotificationLogsMap(json.data.notificationLogs, state.notificationLogs);
@@ -2125,6 +2162,9 @@
             document.getElementById('currentUserBadge').textContent = `${currentUser.name} (${currentUser.level})`;
             const showMgr = canManageSystem();
             const hideViewerTabs = isViewer();
+            const btnEditTitle = document.getElementById('btnEditAppTitle');
+            if (btnEditTitle) btnEditTitle.classList.toggle('hidden', !isSuperAdmin());
+            applyProjectTitleUI();
             const kpiGrid = document.getElementById('kpiGrid');
             if (kpiGrid) {
                 kpiGrid.classList.toggle('lg:grid-cols-4', showMgr);
@@ -2174,12 +2214,60 @@
         function toggleTaskRowExpand(taskId) { expandedTaskRows[taskId] = !expandedTaskRows[taskId]; renderTaskTable(); }
 
         function renderAll() {
+            applyProjectTitleUI();
+            const btnEditTitle = document.getElementById('btnEditAppTitle');
+            if (btnEditTitle) btnEditTitle.classList.toggle('hidden', !isSuperAdmin());
             renderKPIs(); renderTaskTable(); renderMyTasks(); renderGantt(); renderPicBoard(); renderPicTable();
             updateMessageBadge(); updateNotifBadge(); renderOnlineBadge();
             if (!document.getElementById('notificationsModal').classList.contains('hidden')) renderNotificationsModalContent();
             if (!document.getElementById('view-notifLog').classList.contains('hidden')) renderNotificationLogTab();
             if (!document.getElementById('messagesModal').classList.contains('hidden')) { renderInboxThreads(); renderSentMessages(); renderArchiveMessages(); }
             refreshIcons();
+        }
+
+        function applyProjectTitleUI() {
+            const title = (state.title && String(state.title).trim()) || 'KOMDIGI JATIMers WORKPLAN';
+            const el = document.getElementById('appTitle');
+            if (el) el.textContent = title;
+            document.title = title;
+            const ogMeta = document.getElementById('ogTitleMeta');
+            if (ogMeta) ogMeta.setAttribute('content', title);
+            const twMeta = document.getElementById('twitterTitleMeta');
+            if (twMeta) twMeta.setAttribute('content', title);
+        }
+
+        function openEditTitleModal() {
+            if (!isSuperAdmin()) {
+                showToast('Hanya Super Admin yang dapat mengedit judul proyek.');
+                return;
+            }
+            const input = document.getElementById('projectTitleInput');
+            if (input) input.value = (state.title && String(state.title).trim()) || 'KOMDIGI JATIMers WORKPLAN';
+            document.getElementById('editTitleModal').classList.remove('hidden');
+            refreshIcons();
+            if (input) setTimeout(() => input.focus(), 50);
+        }
+
+        function closeEditTitleModal() {
+            const modal = document.getElementById('editTitleModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function handleSaveProjectTitle(e) {
+            e.preventDefault();
+            if (!isSuperAdmin()) return false;
+            const input = document.getElementById('projectTitleInput');
+            const trimmed = input ? input.value.trim() : '';
+            if (!trimmed) {
+                showToast('Judul proyek tidak boleh kosong.');
+                return false;
+            }
+            state.title = trimmed;
+            applyProjectTitleUI();
+            saveData();
+            closeEditTitleModal();
+            showToast('Judul proyek berhasil diperbarui.');
+            return false;
         }
 
         function renderKPIs() {
@@ -2981,6 +3069,7 @@
 
         window.onload = async function() {
             loadLocalState();
+            applyProjectTitleUI();
             loadActivityLog();
             cleanupDeletedTasks();
             applyAutoStatusTransitions();
