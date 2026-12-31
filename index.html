@@ -590,57 +590,109 @@
             const badge = document.getElementById('cloudStatusBadge');
             if (!badge) return;
             badge.className = `inline-flex items-center gap-1 font-medium ${isOk ? 'text-emerald-600' : 'text-amber-600'}`;
-            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isOk ? 'bg-emerald-500' : 'bg-amber-500'}"></span> ${text}`;
+            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isOk ? 'bg-emerald-500' : 'bg-amber-500'}"></span> ${escapeHtmlAttr(text)}`;
         }
 
-        function fallbackHash(plain) {
+        function fallbackHash(str) {
             let h = 2166136261;
-            const s = String(plain || '');
-            for (let i = 0; i < s.length; i++) {
-                h ^= s.charCodeAt(i);
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
                 h = Math.imul(h, 16777619);
             }
-            return HASH_PREFIX + 'fnv_' + (h >>> 0).toString(16);
+            return (h >>> 0).toString(16).padStart(8, '0');
         }
 
         async function hashPassword(plain) {
-            const raw = String(plain || '');
-            if (!raw) return '';
-            if (raw.startsWith(HASH_PREFIX)) return raw;
+            const val = String(plain || '');
+            if (!val) return '';
+            if (val.startsWith(HASH_PREFIX)) return val;
             try {
-                if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
-                    const buf = new TextEncoder().encode(raw);
-                    const digest = await window.crypto.subtle.digest('SHA-256', buf);
-                    const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+                if (window.crypto && window.crypto.subtle && window.isSecureContext) {
+                    const enc = new TextEncoder().encode(val);
+                    const buf = await window.crypto.subtle.digest('SHA-256', enc);
+                    const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
                     return HASH_PREFIX + hex;
                 }
             } catch (e) {}
-            return fallbackHash(raw);
+            return HASH_PREFIX + 'fb_' + fallbackHash(val);
         }
 
         async function verifyPassword(plain, stored) {
-            const raw = String(plain || '');
-            const saved = String(stored || '');
-            if (!saved) return false;
-            if (saved.startsWith(HASH_PREFIX)) {
-                const hashed = await hashPassword(raw);
-                if (hashed === saved) return true;
-                return fallbackHash(raw) === saved;
+            if (!stored) return false;
+            const val = String(plain || '');
+            if (String(stored).startsWith(HASH_PREFIX)) {
+                const hashed = await hashPassword(val);
+                return hashed === stored;
             }
-            return raw === saved;
+            return val === String(stored);
         }
 
         async function ensureAllPasswordsHashed() {
             if (!Array.isArray(state.pics)) return;
-            for (let i = 0; i < state.pics.length; i++) {
-                const p = state.pics[i];
-                if (!p) continue;
-                if (!p.password) {
-                    p.password = await hashPassword('123456');
-                } else if (!String(p.password).startsWith(HASH_PREFIX)) {
+            let changed = false;
+            for (const p of state.pics) {
+                if (p && p.password && !String(p.password).startsWith(HASH_PREFIX)) {
                     p.password = await hashPassword(p.password);
+                    changed = true;
                 }
             }
+            if (changed) {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            }
+        }
+
+        function saveSessionSnapshot(user) {
+            if (!user || !user.id) return;
+            try {
+                const payload = {
+                    id: user.id,
+                    user: {
+                        id: user.id,
+                        name: user.name,
+                        role: user.role,
+                        username: user.username,
+                        level: user.level,
+                        active: user.active !== false
+                    },
+                    savedAt: Date.now()
+                };
+                localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+            } catch (e) {}
+        }
+
+        function readSavedSession() {
+            try {
+                const raw = localStorage.getItem(SESSION_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') return null;
+                const id = parsed.id || (parsed.user && parsed.user.id);
+                if (!id) return null;
+                return { id, user: parsed.user || null };
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function restoreSessionFromStorage() {
+            const saved = readSavedSession();
+            if (!saved || !saved.id) return null;
+            const found = (state.pics || []).find(p => p.id === saved.id);
+            if (found) {
+                if (found.active === false) return null;
+                return found;
+            }
+            if (saved.user && saved.user.id && saved.user.active !== false) {
+                return {
+                    id: saved.user.id,
+                    name: saved.user.name || saved.user.id,
+                    role: saved.user.role || '',
+                    username: saved.user.username || '',
+                    level: saved.user.level || 'officer',
+                    active: true
+                };
+            }
+            return null;
         }
 
         function loadLocalState() {
@@ -1481,8 +1533,18 @@
                     if (currentUser) {
                         const ref = state.pics.find(p => p.id === currentUser.id);
                         if (ref && ref.active !== false) {
-                            currentUser = ref;
+                            currentUser = { ...currentUser, ...ref, password: ref.password || currentUser.password };
+                            saveSessionSnapshot(currentUser);
                             document.getElementById('currentUserBadge').textContent = `${currentUser.name} (${currentUser.level})`;
+                        }
+                        // Pastikan aplikasi tetap tampil jika sesi sedang aktif
+                        const loginEl = document.getElementById('loginScreen');
+                        const appEl = document.getElementById('appContainer');
+                        if (loginEl && !loginEl.classList.contains('hidden')) {
+                            loginEl.classList.add('hidden');
+                        }
+                        if (appEl && appEl.classList.contains('hidden')) {
+                            appEl.classList.remove('hidden');
                         }
                     }
                     if (fromPoll && currentUser && changed) {
@@ -1576,7 +1638,7 @@
             }
             err.classList.add('hidden');
             currentUser = user;
-            try { localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id })); } catch (ex) {}
+            saveSessionSnapshot(user);
             showApp();
             return false;
         }
@@ -1592,6 +1654,7 @@
         }
 
         function showApp() {
+            if (!currentUser) return;
             document.getElementById('loginScreen').classList.add('hidden');
             document.getElementById('appContainer').classList.remove('hidden');
             document.getElementById('currentUserBadge').textContent = `${currentUser.name} (${currentUser.level})`;
@@ -1800,11 +1863,6 @@
 
         function closeTaskModal() { document.getElementById('taskModal').classList.add('hidden'); }
         function updateProgressBarUI(v) { document.getElementById('taskProgressLabel').textContent = v + '%'; document.getElementById('taskProgressBarFill').style.width = v + '%'; }
-        function renderSubtasksDraft() {
-            document.getElementById('subtaskListContainer').innerHTML = currentSubtasksDraft.map((s, i) => `
-                <div class="flex gap-2"><input value="${(s.name || '').replace(/"/g, '&quot;')}" oninput="currentSubtasksDraft[${i}].name=this.value" class="flex-1 px-3 py-1.5 rounded-lg border text-xs"><button type="button" onclick="openConfirmDeleteModal('Hapus subtugas ini?', ()=>{currentSubtasksDraft.splice(${i},1);renderSubtasksDraft();})" class="text-rose-600 text-xs font-bold">Hapus</button></div>
-            `).join('');
-        }
         function addSubtaskRow() { currentSubtasksDraft.push({ id: 'S' + Date.now(), name: '', picId: currentUser ? currentUser.id : '', status: 'Belum Mulai', done: false }); renderSubtasksDraft(); }
         function handleRabFileChange(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { currentRabDraft = { name: f.name, data: ev.target.result }; document.getElementById('taskRabFileName').textContent = 'File RAB: ' + f.name; }; r.readAsDataURL(f); }
         function clearRabFile() { currentRabDraft = { name: '', data: '' }; document.getElementById('taskRabFileName').textContent = 'Belum ada file RAB diunggah.'; }
@@ -1940,31 +1998,25 @@
         window.onload = async function() {
             loadLocalState();
             loadActivityLog();
-            await ensureAllPasswordsHashed();
             lucide.createIcons();
 
-            let restored = false;
-            try {
-                const raw = localStorage.getItem(SESSION_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    const id = parsed && (parsed.id || (parsed.user && parsed.user.id));
-                    const found = id ? state.pics.find(p => p.id === id && p.active !== false) : null;
-                    if (found) { currentUser = found; restored = true; showApp(); }
-                }
-            } catch (e) {}
+            // 1. Cek sesi login secepat mungkin sebelum proses async apa pun
+            const restoredUser = restoreSessionFromStorage();
+            if (restoredUser) {
+                currentUser = restoredUser;
+                showApp();
+            }
 
-            if (!restored) {
+            // 2. Hash password & sinkronkan cloud di latar belakang / sebelum login
+            await ensureAllPasswordsHashed();
+
+            if (!currentUser) {
                 await loadFromCloud(true);
-                try {
-                    const raw = localStorage.getItem(SESSION_KEY);
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        const id = parsed && (parsed.id || (parsed.user && parsed.user.id));
-                        const found = id ? state.pics.find(p => p.id === id && p.active !== false) : null;
-                        if (found) { currentUser = found; showApp(); }
-                    }
-                } catch (e) {}
+                const afterCloudUser = restoreSessionFromStorage();
+                if (afterCloudUser) {
+                    currentUser = afterCloudUser;
+                    showApp();
+                }
             } else {
                 loadFromCloud(true);
             }
