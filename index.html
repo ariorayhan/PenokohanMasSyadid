@@ -916,17 +916,42 @@
             }
             el.innerHTML = sent.map(m => `
                 <div class="p-3.5 rounded-xl border border-gray-200 bg-white">
-                    <div class="flex justify-between text-[11px] text-gray-500"><span>Kepada: <b>${getPicName(m.toId)}</b></span><span>${m.contextLabel || '-'}</span></div>
+                    <div class="flex justify-between items-center gap-2 text-[11px] text-gray-500">
+                        <span>Kepada: <b>${getPicName(m.toId)}</b></span>
+                        <span class="flex items-center gap-2">
+                            <span>${m.contextLabel || '-'}</span>
+                            ${renderMessageDeliveryBadge(m)}
+                        </span>
+                    </div>
                     <p class="text-gray-800 mt-1">${m.body}</p>
                 </div>
             `).join('');
+            lucide.createIcons();
+        }
+
+        function renderMessageDeliveryBadge(m) {
+            if (!m) return '';
+            if (m.read) {
+                const readTime = m.readAt ? ' • ' + new Date(m.readAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold" title="Dibaca penerima${readTime}"><i data-lucide="check-check" class="w-3 h-3"></i> Dibaca${readTime}</span>`;
+            }
+            const sentTime = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-[10px] font-semibold" title="Terkirim${sentTime ? ' ' + sentTime : ''}"><i data-lucide="check" class="w-3 h-3"></i> Terkirim</span>`;
         }
 
         function openMessageThread(threadId) {
-            const list = (state.messages || []).filter(m => getMessageThreadId(m) === threadId).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+            const list = (state.messages || []).filter(m => getMessageThreadId(m) === threadId).sort((a, b) => new Date(a.createdAt) - new Date(a.createdAt));
             if (!list.length) return;
-            list.forEach(m => { if (currentUser && m.toId === currentUser.id) m.read = true; });
-            saveData();
+            let changedRead = false;
+            const nowIso = new Date().toISOString();
+            list.forEach(m => {
+                if (currentUser && m.toId === currentUser.id && !m.read) {
+                    m.read = true;
+                    m.readAt = nowIso;
+                    changedRead = true;
+                }
+            });
+            if (changedRead) saveData();
             updateMessageBadge();
             updateNotifBadge();
 
@@ -941,7 +966,10 @@
                 <div class="space-y-2 max-h-64 overflow-y-auto custom-scrollbar">
                     ${list.map(m => `
                         <div class="p-3 rounded-xl ${m.fromId === currentUser.id ? 'bg-blue-600 text-white ml-8' : 'bg-gray-100 text-gray-800 mr-8'}">
-                            <div class="text-[10px] opacity-80 font-bold">${getPicName(m.fromId)}</div>
+                            <div class="flex items-center justify-between gap-2 text-[10px] opacity-85 font-bold">
+                                <span>${getPicName(m.fromId)}</span>
+                                ${m.fromId === currentUser.id ? `<span>${m.read ? '✓✓ Dibaca' + (m.readAt ? ' ' + new Date(m.readAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '') : '✓ Terkirim'}</span>` : ''}
+                            </div>
                             <div class="mt-0.5">${m.body}</div>
                         </div>
                     `).join('')}
