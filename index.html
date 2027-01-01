@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -661,13 +662,13 @@
     </div>
 
     <script>
-        const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyhfOwhtrSWGAdCwsRoiagaCxChpMTbitJQUiv1LVrZ3G-YUqeDiM6ZNzEfsU088nNuqg/exec';
+        const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzNlXL_bjKuYK96vzcG50BWCaJtM8is5oPhdPARhuOSs1ZgGPLtohgrkWirlfJViQYtvw/exec';
         const STORAGE_KEY = 'komdigi_jatimers_workplan_v2';
         const SESSION_KEY = 'komdigi_jatimers_session';
         const CLOUD_URL_KEY = 'komdigi_jatimers_cloud_url';
         const HASH_PREFIX = 'sha256:';
-        const REALTIME_POLL_MS = 1800;
-        const SYNC_GRACE_MS = 4500;
+        const REALTIME_POLL_MS = 5000;
+        const SYNC_GRACE_MS = 8000;
         const DELETED_TASK_TTL_MS = 1000 * 60 * 60 * 24;
         const NEW_ITEM_WINDOW_MS = 1000 * 60 * 60 * 24;
         const PIC_NOTIF_LOG_LIMIT = 200;
@@ -676,10 +677,7 @@
             { id: 'PIC_SA', name: 'Super Admin', role: 'Super Administrator', username: 'superadmin', password: '123456', level: 'superadmin', active: true }
         ];
 
-        const defaultTasks = [
-            {
-                }
-        ];
+        const defaultTasks = [];
 
         let state = { title: 'KOMDIGI JATIMers WORKPLAN', pics: [...defaultPics], tasks: [...defaultTasks], deletedTasks: {}, deletedSubtasks: {}, notificationLogs: {}, messages: [], presence: {} };
         let currentUser = null;
@@ -1128,7 +1126,20 @@
         }
 
         function loadLocalState() {
-            
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') return;
+                if (parsed.title) state.title = parsed.title;
+                if (Array.isArray(parsed.pics) && parsed.pics.length) state.pics = parsed.pics;
+                if (Array.isArray(parsed.tasks)) state.tasks = parsed.tasks.filter(t => t && t.id);
+                if (parsed.deletedTasks && typeof parsed.deletedTasks === 'object') state.deletedTasks = parsed.deletedTasks;
+                if (parsed.deletedSubtasks && typeof parsed.deletedSubtasks === 'object') state.deletedSubtasks = parsed.deletedSubtasks;
+                if (parsed.notificationLogs && typeof parsed.notificationLogs === 'object') state.notificationLogs = parsed.notificationLogs;
+                if (Array.isArray(parsed.messages)) state.messages = parsed.messages;
+                if (parsed.presence && typeof parsed.presence === 'object') state.presence = parsed.presence;
+            } catch (e) {}
         }
 
         function initBroadcastSync() {
@@ -1983,16 +1994,17 @@
                 const sep = url.indexOf('?') >= 0 ? '&' : '?';
                 const res = await fetch(`${url}${sep}_t=${Date.now()}`, { cache: 'no-store' });
                 const json = await res.json();
-                if (json && json.status === 'ok' && json.data) {
+                const remoteData = (json && json.data) ? json.data : (json && (Array.isArray(json.tasks) || Array.isArray(json.pics)) ? json : null);
+                if (remoteData) {
                     const prevTasks = state.tasks.map(t => ({ ...t, subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(s => ({ ...s })) : [] }));
-                    state.deletedTasks = mergeDeletedMap(json.data.deletedTasks, state.deletedTasks);
-                    state.deletedSubtasks = mergeDeletedMap(json.data.deletedSubtasks, state.deletedSubtasks);
-                    state.notificationLogs = mergeNotificationLogsMap(json.data.notificationLogs, state.notificationLogs);
+                    state.deletedTasks = mergeDeletedMap(remoteData.deletedTasks, state.deletedTasks);
+                    state.deletedSubtasks = mergeDeletedMap(remoteData.deletedSubtasks, state.deletedSubtasks);
+                    state.notificationLogs = mergeNotificationLogsMap(remoteData.notificationLogs, state.notificationLogs);
                     cleanupDeletedTasks();
-                    if (Array.isArray(json.data.pics) && json.data.pics.length) state.pics = json.data.pics;
-                    if (Array.isArray(json.data.tasks)) state.tasks = mergeTasksWithLocalPending(json.data.tasks, prevTasks);
-                    if (Array.isArray(json.data.messages)) state.messages = mergeMessagesWithLocalPending(json.data.messages, state.messages);
-                    if (json.data.presence && typeof json.data.presence === 'object') state.presence = mergePresenceMap(json.data.presence, state.presence);
+                    if (Array.isArray(remoteData.pics) && remoteData.pics.length) state.pics = remoteData.pics;
+                    if (Array.isArray(remoteData.tasks)) state.tasks = mergeTasksWithLocalPending(remoteData.tasks, prevTasks);
+                    if (Array.isArray(remoteData.messages)) state.messages = mergeMessagesWithLocalPending(remoteData.messages, state.messages);
+                    if (remoteData.presence && typeof remoteData.presence === 'object') state.presence = mergePresenceMap(remoteData.presence, state.presence);
                     applyAutoStatusTransitions();
                     const remoteHash = computeStateSnapshotHash({ tasks: state.tasks, messages: state.messages, deletedTasks: state.deletedTasks, deletedSubtasks: state.deletedSubtasks, notificationLogs: state.notificationLogs });
                     const changed = remoteHash !== lastRemoteSnapshotHash;
@@ -2014,8 +2026,14 @@
                     }
                     renderAll();
                     setCloudBadge('Tersinkronisasi', true);
+                    if (!silent) showToast(`Berhasil memuat ${state.tasks.length} tugas dari Sheets.`);
+                } else {
+                    console.warn('Respons cloud tidak memiliki struktur data yang valid:', json);
+                    setCloudBadge('Format Cloud Kosong', false);
+                    if (!silent) showToast('Respons cloud tidak berisi data tugas/PIC.');
                 }
             } catch (e) {
+                console.warn('Gagal memuat dari cloud:', e);
                 setCloudBadge('Mode Lokal', false);
             } finally {
                 isCloudFetching = false;
@@ -2030,6 +2048,7 @@
                 await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(state) });
                 hasPendingLocalSync = false;
                 lastSyncCompletedAt = Date.now();
+                lastRemoteSnapshotHash = computeStateSnapshotHash(state);
                 setCloudBadge('Tersinkronisasi', true);
                 if (!silent) showToast('Data disinkronkan ke Google Sheets.');
             } catch (e) {
@@ -2780,6 +2799,11 @@
         function addSubtaskRow() {
             const today = getTodayDateStr();
             currentSubtasksDraft.push({ id: 'S' + Date.now(), name: '', desc: '', picId: currentUser ? currentUser.id : '', createdById: currentUser ? currentUser.id : '', createdByName: currentUser ? currentUser.name : '', createdAt: new Date().toISOString(), start: today, end: (document.getElementById('taskEnd') && document.getElementById('taskEnd').value) || today, status: 'Belum Mulai', done: false, report: '', resultFileName: '', resultFileData: '' });
+            renderSubtasksDraft();
+        }
+        function removeSubtaskFromDraft(index) {
+            if (!Array.isArray(currentSubtasksDraft)) return;
+            currentSubtasksDraft.splice(index, 1);
             renderSubtasksDraft();
         }
         function handleRabFileChange(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { currentRabDraft = { name: f.name, data: ev.target.result }; document.getElementById('taskRabFileName').textContent = 'File RAB: ' + f.name; }; r.readAsDataURL(f); }
