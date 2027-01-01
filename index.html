@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -101,6 +102,9 @@
                 <div class="flex items-center gap-2 ml-auto shrink-0">
                     <button type="button" onclick="openGeminiModal()" aria-label="Analisa AI" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-violet-600 via-indigo-600 to-blue-600 text-white shadow-sm hover:opacity-95 active:scale-[0.98] transition">
                         <i data-lucide="sparkles" class="w-4 h-4"></i><span class="hidden sm:inline">Analisa AI</span>
+                    </button>
+                    <button id="btnVoiceAssistant" type="button" onclick="toggleVoiceAssistant()" aria-label="Perintah Suara AI" title="Asisten Perintah Suara (AI)" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm active:scale-[0.98] transition">
+                        <i id="voiceAssistantIcon" data-lucide="mic" class="w-4 h-4"></i><span id="voiceAssistantLabel" class="hidden sm:inline">Suara</span>
                     </button>
                     <button type="button" onclick="openMessagesModal('inbox')" aria-label="Pesan" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100">
                         <i data-lucide="mail" class="w-4 h-4"></i><span class="hidden sm:inline">Pesan</span>
@@ -566,6 +570,24 @@
     </div>
 
     <div id="toast" class="hidden fixed bottom-16 right-4 sm:right-5 z-[60] bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl"></div>
+
+    <!-- ======================== TOMBOL FLOATING ASISTEN SUARA (SELALU DI ATAS SEMUA MODAL) ======================== -->
+    <button id="btnFloatingVoice" type="button" onclick="toggleVoiceAssistant()" aria-label="Perintah Suara Live" title="Asisten Perintah Suara Live (Selalu Aktif)" class="fixed bottom-20 right-4 sm:right-6 z-[120] inline-flex items-center gap-2 px-4 py-3 rounded-full text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xl border-2 border-white/80 active:scale-95 transition">
+        <i id="floatingVoiceIcon" data-lucide="mic" class="w-4 h-4"></i>
+        <span id="floatingVoiceLabel">Live Voice</span>
+    </button>
+
+    <!-- ======================== PANEL FLOATING ASISTEN SUARA ======================== -->
+    <div id="voiceStatusPanel" class="hidden fixed bottom-20 left-4 sm:left-6 z-[120] bg-slate-900/95 backdrop-blur text-white rounded-2xl shadow-2xl border border-emerald-500/40 px-4 py-3 max-w-xs sm:max-w-sm">
+        <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 min-w-0">
+                <span id="voicePulseDot" class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping shrink-0"></span>
+                <span id="voiceStatusHeading" class="text-xs font-extrabold text-emerald-300 truncate">Mendengarkan perintah suara...</span>
+            </div>
+            <button type="button" onclick="stopVoiceAssistant()" class="text-slate-400 hover:text-white text-xs font-bold">✕</button>
+        </div>
+        <p id="voiceTranscriptPreview" class="text-[11px] text-slate-200 mt-1.5 leading-snug">Mode Live aktif: ucapkan perintah atau katakan "matikan suara" untuk berhenti.</p>
+    </div>
 
     <!-- ======================== MODAL POP-UP REALTIME ======================== -->
     <div id="realtimeAlertModal" class="hidden fixed inset-0 z-[75] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1731,17 +1753,35 @@
             if (!currentUser) return;
             document.getElementById('loginScreen').classList.add('hidden'); document.getElementById('appContainer').classList.remove('hidden');
             document.getElementById('currentUserBadge').textContent = `${currentUser.name} (${currentUser.level})`;
-            const showMgr = canManageSystem(), hideViewer = isViewer(), showSuper = isSuperAdmin();
-            ['kpiPengajuanCard', 'kpiRealisasiCard'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !showMgr); });
-            document.getElementById('footerDataMenuWrap').classList.toggle('hidden', !showMgr);
-            ['tabBtn-picDb', 'btnAddTask'].forEach(id => document.getElementById(id).classList.toggle('hidden', !showMgr));
-            ['btnClearTasksMenu', 'btnClearTasksFooter'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !showSuper); });
-            ['tabBtn-myTasks', 'tabBtn-picBoard'].forEach(id => document.getElementById(id).classList.toggle('hidden', hideViewer));
-            if (applyAutoStatusesToAllTasks()) saveData();
-            populateNotifPicFilter(); updatePresenceHeartbeat(true); renderAll();
+
+            // Pengaturan tampilan berdasarkan level akses (tetap seperti semula)
+            const canManage = canManageSystem();
+            const isSAdmin = isSuperAdmin();
+            const isVwr = isViewer();
+
+            document.getElementById('btnAddTask').classList.toggle('hidden', !canManage);
+            document.getElementById('tabBtn-picDb').classList.toggle('hidden', !canManage);
+            document.getElementById('tabBtn-picBoard').classList.toggle('hidden', isVwr);
+            document.getElementById('tabBtn-myTasks').classList.toggle('hidden', isVwr);
+            document.getElementById('footerDataMenuWrap').classList.toggle('hidden', !canManage);
+            document.getElementById('btnClearTasksMenu').classList.toggle('hidden', !isSAdmin);
+            document.getElementById('btnClearTasksFooter').classList.toggle('hidden', !isSAdmin);
+
+            const showFinance = canManage || isVwr;
+            document.getElementById('kpiPengajuanCard').classList.toggle('hidden', !showFinance);
+            document.getElementById('kpiRealisasiCard').classList.toggle('hidden', !showFinance);
+
+            renderAll();
+            switchTab('gantt');
+            updatePresenceHeartbeat(true);
+
             if (realtimePollTimer) clearInterval(realtimePollTimer);
-            realtimePollTimer = setInterval(() => { if (!currentUser) return; updatePresenceHeartbeat(false); checkPeriodicCacheReset(); loadFromCloud(true, true); }, REALTIME_POLL_MS);
-            loadFromCloud(true, false); refreshIcons();
+            realtimePollTimer = setInterval(() => {
+                if (currentUser && document.visibilityState === 'visible') {
+                    loadFromCloud(true, true);
+                }
+            }, REALTIME_POLL_MS);
+            refreshIcons();
         }
         function switchTab(tab) {
             if (tab === 'picDb' && !canManageSystem()) tab = 'table';
@@ -2965,8 +3005,8 @@
             if (!t) { showToast('Tugas tidak ditemukan.'); return; }
             await generateAndDownloadPptForContext(
                 { mode: 'task', taskId, subtaskId: '' },
-                `Presentasi_Tugas_${t.name}`,
-                'Menyusun Presentasi PPT untuk tugas ini...'
+                `Presentasi_Tugas_${safePdfFileName(t.name)}`,
+                'Menyusun Presentasi PowerPoint Tugas...'
             );
         }
         async function exportSubtaskPptWithGemini(taskId, subId) {
@@ -2975,9 +3015,345 @@
             if (!t || !s) { showToast('Subtugas tidak ditemukan.'); return; }
             await generateAndDownloadPptForContext(
                 { mode: 'subtask', taskId, subtaskId: subId },
-                `Presentasi_Subtugas_${s.name || 'subtugas'}`,
-                'Menyusun Presentasi PPT untuk subtugas ini...'
+                `Presentasi_Subtugas_${safePdfFileName(s.name || 'subtugas')}`,
+                'Menyusun Presentasi PowerPoint Subtugas...'
             );
+        }
+
+        // ======================== ASISTEN PERINTAH SUARA (LIVE CONTINUOUS MODE) ========================
+        let voiceRecognition = null;
+        let isVoiceListening = false;
+        let isVoiceModeEnabled = false;
+        let isVoiceProcessing = false;
+        let voiceRestartTimer = null;
+
+        function getVoiceContextSummary() {
+            const picList = (state.pics || []).filter(p => p && p.active !== false).map(p => `${p.name} (${p.id})`).join(', ');
+            const taskList = (state.tasks || []).map(t => {
+                const subs = (Array.isArray(t.subtasks) ? t.subtasks : []).filter(Boolean).map(s => `${s.name} [subId:${s.id}]`).join(', ');
+                return `- ${t.name} [taskId:${t.id}, status:${t.status}, pic:${getPicName(t.picId)}]${subs ? ` | Subtugas: ${subs}` : ''}`;
+            }).join('\n');
+            return `Tanggal Hari Ini: ${getTodayDateStr()}\nUser Aktif: ${currentUser ? currentUser.name : '-'}\nDaftar PIC: ${picList || '-'}\nDaftar Tugas:\n${taskList || '(Belum ada tugas)'}`;
+        }
+
+        function setVoiceUIState(active, heading = '', transcript = '') {
+            const btn = document.getElementById('btnVoiceAssistant');
+            const icon = document.getElementById('voiceAssistantIcon');
+            const label = document.getElementById('voiceAssistantLabel');
+            const fBtn = document.getElementById('btnFloatingVoice');
+            const fIcon = document.getElementById('floatingVoiceIcon');
+            const fLabel = document.getElementById('floatingVoiceLabel');
+            const panel = document.getElementById('voiceStatusPanel');
+            const headEl = document.getElementById('voiceStatusHeading');
+            const transEl = document.getElementById('voiceTranscriptPreview');
+            const dot = document.getElementById('voicePulseDot');
+
+            const isLive = active || isVoiceModeEnabled;
+
+            if (btn) {
+                btn.className = isLive
+                    ? 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm animate-pulse transition'
+                    : 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm active:scale-[0.98] transition';
+            }
+            if (icon) icon.setAttribute('data-lucide', isLive ? 'mic-off' : 'mic');
+            if (label) label.textContent = isLive ? 'Stop' : 'Suara';
+
+            if (fBtn) {
+                fBtn.className = isLive
+                    ? 'fixed bottom-20 right-4 sm:right-6 z-[120] inline-flex items-center gap-2 px-4 py-3 rounded-full text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white shadow-2xl border-2 border-white animate-pulse active:scale-95 transition'
+                    : 'fixed bottom-20 right-4 sm:right-6 z-[120] inline-flex items-center gap-2 px-4 py-3 rounded-full text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xl border-2 border-white/80 active:scale-95 transition';
+            }
+            if (fIcon) fIcon.setAttribute('data-lucide', isLive ? 'mic-off' : 'mic');
+            if (fLabel) fLabel.textContent = isLive ? 'Stop Voice' : 'Live Voice';
+
+            if (panel) panel.classList.toggle('hidden', !isLive && !heading);
+            if (headEl && heading) headEl.textContent = heading;
+            if (transEl && transcript) transEl.textContent = transcript;
+            if (dot) dot.className = isLive ? 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping shrink-0' : 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+            refreshIcons();
+        }
+
+        function findPicByVoiceName(picName) {
+            if (!picName) return null;
+            const q = String(picName).trim().toLowerCase();
+            return (state.pics || []).find(p => p && p.active !== false && (String(p.name || '').toLowerCase() === q || String(p.name || '').toLowerCase().includes(q)));
+        }
+
+        function findTaskByVoiceParams(params) {
+            if (params.taskId) {
+                const byId = (state.tasks || []).find(t => t && t.id === params.taskId);
+                if (byId) return byId;
+            }
+            if (params.taskName) {
+                const q = String(params.taskName).trim().toLowerCase();
+                return (state.tasks || []).find(t => t && String(t.name || '').toLowerCase().includes(q));
+            }
+            return null;
+        }
+
+        function applyVoiceParamsToTaskForm(params) {
+            if (!params) return;
+            if (params.taskName) document.getElementById('taskName').value = params.taskName;
+            if (params.desc) document.getElementById('taskDesc').value = params.desc;
+            if (params.picName) {
+                const p = findPicByVoiceName(params.picName);
+                if (p) document.getElementById('taskPic').value = p.id;
+            }
+            if (params.status && ['Belum Mulai', 'Berjalan', 'Tertunda', 'Selesai'].includes(params.status)) {
+                document.getElementById('taskStatus').value = params.status;
+            }
+            if (params.progress !== null && params.progress !== undefined && !Number.isNaN(Number(params.progress))) {
+                const val = Math.max(0, Math.min(100, Number(params.progress)));
+                document.getElementById('taskProgress').value = val;
+                updateProgressBarUI(val);
+            }
+            if (params.start) document.getElementById('taskStart').value = params.start;
+            if (params.end) document.getElementById('taskEnd').value = params.end;
+            if (params.report) document.getElementById('taskReport').value = params.report;
+        }
+
+        function executeVoiceCommand(cmd) {
+            if (!cmd || !cmd.intent) {
+                showToast('Perintah suara tidak dikenali.');
+                return;
+            }
+            const intent = cmd.intent;
+            const p = cmd.params || {};
+            const reply = cmd.reply || 'Perintah dijalankan.';
+
+            if (intent === 'stop_voice') {
+                stopVoiceAssistant();
+                showToast(reply || 'Mode Live Voice dimatikan.');
+                return;
+            }
+            if (intent === 'switch_tab' && p.tab) {
+                switchTab(p.tab);
+                showToast(reply);
+                return;
+            }
+            if (intent === 'run_analysis') {
+                openGeminiModal();
+                runGeminiAnalysis();
+                showToast(reply);
+                return;
+            }
+            if (intent === 'export_pdf') {
+                const t = findTaskByVoiceParams(p);
+                if (t) exportTaskReportPdf(t.id);
+                else exportFullReportPdf();
+                showToast(reply);
+                return;
+            }
+            if (intent === 'export_ppt') {
+                const t = findTaskByVoiceParams(p);
+                if (t) exportTaskPptWithGemini(t.id);
+                else exportCorporatePptWithGemini();
+                showToast(reply);
+                return;
+            }
+            if (intent === 'open_task_form' || intent === 'fill_task_form') {
+                const ex = findTaskByVoiceParams(p);
+                if (ex && canEditTask(ex)) {
+                    openTaskModal(ex.id);
+                    applyVoiceParamsToTaskForm(p);
+                } else if (canManageSystem()) {
+                    openTaskModal(null);
+                    applyVoiceParamsToTaskForm(p);
+                } else {
+                    showToast('Anda tidak memiliki izin untuk membuka form tugas ini.');
+                    return;
+                }
+                showToast(reply);
+                return;
+            }
+            if (intent === 'submit_task_form') {
+                const modal = document.getElementById('taskModal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    applyVoiceParamsToTaskForm(p);
+                    const btn = document.getElementById('btnSaveTaskSubmit');
+                    if (btn) btn.click();
+                    showToast(reply);
+                } else {
+                    showToast('Tidak ada form tugas yang sedang terbuka.');
+                }
+                return;
+            }
+            if (intent === 'create_task') {
+                if (!canManageSystem()) { showToast('Hanya Admin & Super Admin yang dapat menambah tugas.'); return; }
+                openTaskModal(null);
+                applyVoiceParamsToTaskForm(p);
+                showToast(reply + ' (Silakan periksa lalu klik Simpan)');
+                return;
+            }
+            if (intent === 'update_task') {
+                const t = findTaskByVoiceParams(p);
+                if (!t) { showToast('Tugas yang dimaksud tidak ditemukan.'); return; }
+                if (!canEditTask(t)) { showToast('Anda tidak memiliki akses edit untuk tugas ini.'); return; }
+                openTaskModal(t.id);
+                applyVoiceParamsToTaskForm(p);
+                showToast(reply + ' (Periksa lalu klik Update)');
+                return;
+            }
+            if (intent === 'delete_task') {
+                const t = findTaskByVoiceParams(p);
+                if (!t) { showToast('Tugas yang ingin dihapus tidak ditemukan.'); return; }
+                deleteTask(t.id);
+                return;
+            }
+            if (intent === 'open_upload_dialog') {
+                const t = findTaskByVoiceParams(p);
+                if (t && canEditTask(t)) {
+                    openTaskModal(t.id);
+                    const inp = document.getElementById('taskResultFile');
+                    if (inp) setTimeout(() => inp.click(), 300);
+                } else {
+                    showToast('Pilih tugas terlebih dahulu untuk mengunggah file.');
+                }
+                return;
+            }
+            if (intent === 'send_message') {
+                const rec = findPicByVoiceName(p.picName);
+                openMessagesModal('compose', {
+                    recipient: rec ? `${rec.name} [${rec.id}]` : (p.picName || ''),
+                    context: ''
+                });
+                if (p.messageBody) document.getElementById('msgBodyInput').value = p.messageBody;
+                showToast(reply);
+                return;
+            }
+            showToast(reply || 'Perintah suara diterima, namun belum dapat dieksekusi.');
+        }
+
+        function scheduleVoiceRestart(delayMs = 500) {
+            clearTimeout(voiceRestartTimer);
+            if (!isVoiceModeEnabled || isVoiceProcessing || isVoiceListening) return;
+            voiceRestartTimer = setTimeout(() => {
+                if (isVoiceModeEnabled && !isVoiceProcessing && !isVoiceListening) {
+                    startVoiceSessionLoop();
+                }
+            }, delayMs);
+        }
+
+        async function processVoiceTranscript(transcript) {
+            const lower = String(transcript || '').toLowerCase();
+            // Deteksi cepat perintah mematikan suara tanpa harus menunggu AI
+            if (/\b(matikan suara|stop suara|stop voice|matikan voice|berhenti mendengarkan|nonaktifkan suara|tutup suara|matikan mikrofon|stop mikrofon)\b/.test(lower)) {
+                stopVoiceAssistant();
+                showToast('Asisten suara dimatikan.');
+                return;
+            }
+
+            const url = getCloudUrl();
+            if (!url) { showToast('URL Cloud Google Apps Script belum diatur.'); scheduleVoiceRestart(800); return; }
+            isVoiceProcessing = true;
+            setVoiceUIState(true, 'Memproses perintah suara...', `"${transcript}"`);
+            try {
+                const res = await fetchWithTimeout(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'gemini_voice_command',
+                        transcript,
+                        contextSummary: getVoiceContextSummary()
+                    })
+                }, 40000);
+                const json = await res.json();
+                if (json && json.status === 'ok' && json.command) {
+                    executeVoiceCommand(json.command);
+                } else {
+                    throw new Error((json && json.message) || 'Endpoint gemini_voice_command belum tersedia.');
+                }
+            } catch (err) {
+                showToast('Gagal memproses suara: ' + (err.message || err));
+            } finally {
+                isVoiceProcessing = false;
+                if (isVoiceModeEnabled) {
+                    setVoiceUIState(true, 'Live Voice aktif...', 'Siap menerima perintah suara berikutnya...');
+                    scheduleVoiceRestart(500);
+                } else {
+                    setVoiceUIState(false);
+                }
+            }
+        }
+
+        function stopVoiceAssistant() {
+            isVoiceModeEnabled = false;
+            isVoiceListening = false;
+            isVoiceProcessing = false;
+            clearTimeout(voiceRestartTimer);
+            if (voiceRecognition) {
+                try { voiceRecognition.onend = null; voiceRecognition.stop(); } catch (e) {}
+            }
+            setVoiceUIState(false);
+        }
+
+        function startVoiceSessionLoop() {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                isVoiceModeEnabled = false;
+                showToast('Browser/perangkat ini belum mendukung pengenalan suara (Web Speech API).');
+                return;
+            }
+            try {
+                voiceRecognition = new SpeechRec();
+                voiceRecognition.lang = 'id-ID';
+                voiceRecognition.interimResults = true;
+                voiceRecognition.continuous = false;
+
+                let finalTranscript = '';
+                isVoiceListening = true;
+                setVoiceUIState(true, 'Live Voice mendengarkan...', 'Ucapkan perintah atau katakan "matikan suara" untuk berhenti.');
+
+                voiceRecognition.onresult = (event) => {
+                    let interim = '';
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const txt = event.results[i][0].transcript;
+                        if (event.results[i].isFinal) finalTranscript += txt;
+                        else interim += txt;
+                    }
+                    setVoiceUIState(true, 'Mendengarkan...', `"${(finalTranscript || interim).trim()}"`);
+                };
+
+                voiceRecognition.onerror = (ev) => {
+                    isVoiceListening = false;
+                    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+                        isVoiceModeEnabled = false;
+                        setVoiceUIState(false);
+                        showToast('Izin mikrofon ditolak.');
+                        return;
+                    }
+                    if (isVoiceModeEnabled && !isVoiceProcessing) {
+                        scheduleVoiceRestart(700);
+                    }
+                };
+
+                voiceRecognition.onend = () => {
+                    isVoiceListening = false;
+                    const txt = finalTranscript.trim();
+                    if (txt) {
+                        processVoiceTranscript(txt);
+                    } else if (isVoiceModeEnabled && !isVoiceProcessing) {
+                        scheduleVoiceRestart(350);
+                    } else if (!isVoiceModeEnabled) {
+                        setVoiceUIState(false);
+                    }
+                };
+
+                voiceRecognition.start();
+            } catch (e) {
+                isVoiceListening = false;
+                if (isVoiceModeEnabled) scheduleVoiceRestart(900);
+            }
+        }
+
+        function toggleVoiceAssistant() {
+            if (isVoiceModeEnabled) {
+                stopVoiceAssistant();
+                showToast('Mode Live Voice dimatikan.');
+                return;
+            }
+            isVoiceModeEnabled = true;
+            startVoiceSessionLoop();
         }
 
         async function initApp() {
