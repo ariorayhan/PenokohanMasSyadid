@@ -3020,12 +3020,60 @@
             );
         }
 
-        // ======================== ASISTEN PERINTAH SUARA (LIVE CONTINUOUS MODE) ========================
+        // ======================== ASISTEN PERINTAH SUARA (LIVE CONTINUOUS MODE + BALASAN SUARA AI) ========================
         let voiceRecognition = null;
         let isVoiceListening = false;
         let isVoiceModeEnabled = false;
         let isVoiceProcessing = false;
+        let isAiSpeaking = false;
         let voiceRestartTimer = null;
+
+        function speakReply(text, onDone) {
+            const clean = String(text || '').replace(/[*_#`]/g, '').trim();
+            if (!clean || !('speechSynthesis' in window)) {
+                if (typeof onDone === 'function') onDone();
+                return;
+            }
+            let finished = false;
+            const finishOnce = () => {
+                if (finished) return;
+                finished = true;
+                clearTimeout(window._ttsSafetyTimer);
+                isAiSpeaking = false;
+                if (typeof onDone === 'function') onDone();
+            };
+
+            try {
+                window.speechSynthesis.cancel();
+                if (window.speechSynthesis.paused) {
+                    try { window.speechSynthesis.resume(); } catch (e) {}
+                }
+                const utter = new SpeechSynthesisUtterance(clean);
+                utter.lang = 'id-ID';
+                utter.rate = 1.0;
+                utter.pitch = 1.0;
+                utter.volume = 1.0;
+
+                // Pilih suara Bahasa Indonesia jika tersedia di perangkat
+                const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+                const idVoice = voices.find(v => /id[-_]ID/i.test(v.lang)) || voices.find(v => /indonesia/i.test(v.name));
+                if (idVoice) utter.voice = idVoice;
+
+                isAiSpeaking = true;
+                setVoiceUIState(true, 'AI sedang berbicara...', `"${clean}"`);
+
+                utter.onend = finishOnce;
+                utter.onerror = finishOnce;
+
+                // Timeout pengaman agar loop tidak macet jika browser gagal memicu onend
+                const maxWaitMs = Math.min(12000, Math.max(3000, clean.length * 120));
+                window._ttsSafetyTimer = setTimeout(finishOnce, maxWaitMs);
+
+                window.speechSynthesis.speak(utter);
+            } catch (e) {
+                finishOnce();
+            }
+        }
 
         function getVoiceContextSummary() {
             const picList = (state.pics || []).filter(p => p && p.active !== false).map(p => `${p.name} (${p.id})`).join(', ');
@@ -3115,41 +3163,43 @@
         function executeVoiceCommand(cmd) {
             if (!cmd || !cmd.intent) {
                 showToast('Perintah suara tidak dikenali.');
-                return;
+                return 'Maaf, perintah suara tidak dikenali.';
             }
             const intent = cmd.intent;
             const p = cmd.params || {};
             const reply = cmd.reply || 'Perintah dijalankan.';
 
             if (intent === 'stop_voice') {
-                stopVoiceAssistant();
+                speakReply(reply || 'Baik, mode suara dimatikan.', () => {
+                    stopVoiceAssistant();
+                });
                 showToast(reply || 'Mode Live Voice dimatikan.');
-                return;
+                return '__STOPPED__';
             }
             if (intent === 'switch_tab' && p.tab) {
                 switchTab(p.tab);
                 showToast(reply);
-                return;
+                return reply;
             }
             if (intent === 'run_analysis') {
                 openGeminiModal();
                 runGeminiAnalysis();
                 showToast(reply);
-                return;
+                return reply;
             }
             if (intent === 'export_pdf') {
                 const t = findTaskByVoiceParams(p);
                 if (t) exportTaskReportPdf(t.id);
                 else exportFullReportPdf();
                 showToast(reply);
-                return;
+                return reply;
             }
             if (intent === 'export_ppt') {
                 const t = findTaskByVoiceParams(p);
                 if (t) exportTaskPptWithGemini(t.id);
                 else exportCorporatePptWithGemini();
                 showToast(reply);
-                return;
+                return reply;
             }
             if (intent === 'open_task_form' || intent === 'fill_task_form') {
                 const ex = findTaskByVoiceParams(p);
@@ -3160,11 +3210,12 @@
                     openTaskModal(null);
                     applyVoiceParamsToTaskForm(p);
                 } else {
-                    showToast('Anda tidak memiliki izin untuk membuka form tugas ini.');
-                    return;
+                    const msg = 'Anda tidak memiliki izin untuk membuka form tugas ini.';
+                    showToast(msg);
+                    return msg;
                 }
                 showToast(reply);
-                return;
+                return reply;
             }
             if (intent === 'submit_task_form') {
                 const modal = document.getElementById('taskModal');
@@ -3173,32 +3224,38 @@
                     const btn = document.getElementById('btnSaveTaskSubmit');
                     if (btn) btn.click();
                     showToast(reply);
+                    return reply;
                 } else {
-                    showToast('Tidak ada form tugas yang sedang terbuka.');
+                    const msg = 'Tidak ada form tugas yang sedang terbuka.';
+                    showToast(msg);
+                    return msg;
                 }
-                return;
             }
             if (intent === 'create_task') {
-                if (!canManageSystem()) { showToast('Hanya Admin & Super Admin yang dapat menambah tugas.'); return; }
+                if (!canManageSystem()) {
+                    const msg = 'Hanya Admin dan Super Admin yang dapat menambah tugas.';
+                    showToast(msg);
+                    return msg;
+                }
                 openTaskModal(null);
                 applyVoiceParamsToTaskForm(p);
                 showToast(reply + ' (Silakan periksa lalu klik Simpan)');
-                return;
+                return reply;
             }
             if (intent === 'update_task') {
                 const t = findTaskByVoiceParams(p);
-                if (!t) { showToast('Tugas yang dimaksud tidak ditemukan.'); return; }
-                if (!canEditTask(t)) { showToast('Anda tidak memiliki akses edit untuk tugas ini.'); return; }
+                if (!t) { const msg = 'Tugas yang dimaksud tidak ditemukan.'; showToast(msg); return msg; }
+                if (!canEditTask(t)) { const msg = 'Anda tidak memiliki akses edit untuk tugas ini.'; showToast(msg); return msg; }
                 openTaskModal(t.id);
                 applyVoiceParamsToTaskForm(p);
                 showToast(reply + ' (Periksa lalu klik Update)');
-                return;
+                return reply;
             }
             if (intent === 'delete_task') {
                 const t = findTaskByVoiceParams(p);
-                if (!t) { showToast('Tugas yang ingin dihapus tidak ditemukan.'); return; }
+                if (!t) { const msg = 'Tugas yang ingin dihapus tidak ditemukan.'; showToast(msg); return msg; }
                 deleteTask(t.id);
-                return;
+                return reply;
             }
             if (intent === 'open_upload_dialog') {
                 const t = findTaskByVoiceParams(p);
@@ -3206,10 +3263,12 @@
                     openTaskModal(t.id);
                     const inp = document.getElementById('taskResultFile');
                     if (inp) setTimeout(() => inp.click(), 300);
+                    return reply;
                 } else {
-                    showToast('Pilih tugas terlebih dahulu untuk mengunggah file.');
+                    const msg = 'Pilih tugas terlebih dahulu untuk mengunggah file.';
+                    showToast(msg);
+                    return msg;
                 }
-                return;
             }
             if (intent === 'send_message') {
                 const rec = findPicByVoiceName(p.picName);
@@ -3219,16 +3278,17 @@
                 });
                 if (p.messageBody) document.getElementById('msgBodyInput').value = p.messageBody;
                 showToast(reply);
-                return;
+                return reply;
             }
             showToast(reply || 'Perintah suara diterima, namun belum dapat dieksekusi.');
+            return reply;
         }
 
         function scheduleVoiceRestart(delayMs = 500) {
             clearTimeout(voiceRestartTimer);
-            if (!isVoiceModeEnabled || isVoiceProcessing || isVoiceListening) return;
+            if (!isVoiceModeEnabled || isVoiceProcessing || isVoiceListening || isAiSpeaking) return;
             voiceRestartTimer = setTimeout(() => {
-                if (isVoiceModeEnabled && !isVoiceProcessing && !isVoiceListening) {
+                if (isVoiceModeEnabled && !isVoiceProcessing && !isVoiceListening && !isAiSpeaking) {
                     startVoiceSessionLoop();
                 }
             }, delayMs);
@@ -3236,17 +3296,22 @@
 
         async function processVoiceTranscript(transcript) {
             const lower = String(transcript || '').toLowerCase();
-            // Deteksi cepat perintah mematikan suara tanpa harus menunggu AI
             if (/\b(matikan suara|stop suara|stop voice|matikan voice|berhenti mendengarkan|nonaktifkan suara|tutup suara|matikan mikrofon|stop mikrofon)\b/.test(lower)) {
-                stopVoiceAssistant();
+                speakReply('Baik, mode suara dimatikan.', () => stopVoiceAssistant());
                 showToast('Asisten suara dimatikan.');
                 return;
             }
 
             const url = getCloudUrl();
-            if (!url) { showToast('URL Cloud Google Apps Script belum diatur.'); scheduleVoiceRestart(800); return; }
+            if (!url) {
+                const msg = 'URL Cloud Google Apps Script belum diatur.';
+                showToast(msg);
+                speakReply(msg, () => scheduleVoiceRestart(500));
+                return;
+            }
             isVoiceProcessing = true;
             setVoiceUIState(true, 'Memproses perintah suara...', `"${transcript}"`);
+            let replyToSpeak = '';
             try {
                 const res = await fetchWithTimeout(url, {
                     method: 'POST',
@@ -3259,15 +3324,27 @@
                 }, 40000);
                 const json = await res.json();
                 if (json && json.status === 'ok' && json.command) {
-                    executeVoiceCommand(json.command);
+                    replyToSpeak = executeVoiceCommand(json.command);
                 } else {
                     throw new Error((json && json.message) || 'Endpoint gemini_voice_command belum tersedia.');
                 }
             } catch (err) {
-                showToast('Gagal memproses suara: ' + (err.message || err));
+                const errMsg = 'Gagal memproses perintah suara.';
+                showToast(errMsg + ' ' + (err.message || err));
+                replyToSpeak = errMsg;
             } finally {
                 isVoiceProcessing = false;
-                if (isVoiceModeEnabled) {
+                if (replyToSpeak === '__STOPPED__') return;
+                if (replyToSpeak) {
+                    speakReply(replyToSpeak, () => {
+                        if (isVoiceModeEnabled) {
+                            setVoiceUIState(true, 'Live Voice aktif...', 'Siap menerima perintah suara berikutnya...');
+                            scheduleVoiceRestart(350);
+                        } else {
+                            setVoiceUIState(false);
+                        }
+                    });
+                } else if (isVoiceModeEnabled) {
                     setVoiceUIState(true, 'Live Voice aktif...', 'Siap menerima perintah suara berikutnya...');
                     scheduleVoiceRestart(500);
                 } else {
@@ -3280,7 +3357,12 @@
             isVoiceModeEnabled = false;
             isVoiceListening = false;
             isVoiceProcessing = false;
+            isAiSpeaking = false;
             clearTimeout(voiceRestartTimer);
+            clearTimeout(window._ttsSafetyTimer);
+            if ('speechSynthesis' in window) {
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+            }
             if (voiceRecognition) {
                 try { voiceRecognition.onend = null; voiceRecognition.stop(); } catch (e) {}
             }
@@ -3294,6 +3376,7 @@
                 showToast('Browser/perangkat ini belum mendukung pengenalan suara (Web Speech API).');
                 return;
             }
+            if (isAiSpeaking) return;
             try {
                 voiceRecognition = new SpeechRec();
                 voiceRecognition.lang = 'id-ID';
@@ -3322,7 +3405,7 @@
                         showToast('Izin mikrofon ditolak.');
                         return;
                     }
-                    if (isVoiceModeEnabled && !isVoiceProcessing) {
+                    if (isVoiceModeEnabled && !isVoiceProcessing && !isAiSpeaking) {
                         scheduleVoiceRestart(700);
                     }
                 };
@@ -3332,7 +3415,7 @@
                     const txt = finalTranscript.trim();
                     if (txt) {
                         processVoiceTranscript(txt);
-                    } else if (isVoiceModeEnabled && !isVoiceProcessing) {
+                    } else if (isVoiceModeEnabled && !isVoiceProcessing && !isAiSpeaking) {
                         scheduleVoiceRestart(350);
                     } else if (!isVoiceModeEnabled) {
                         setVoiceUIState(false);
@@ -3353,7 +3436,9 @@
                 return;
             }
             isVoiceModeEnabled = true;
-            startVoiceSessionLoop();
+            speakReply('Mode suara aktif. Silakan berikan perintah.', () => {
+                if (isVoiceModeEnabled) startVoiceSessionLoop();
+            });
         }
 
         async function initApp() {
