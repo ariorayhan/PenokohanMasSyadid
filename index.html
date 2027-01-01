@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -403,7 +404,13 @@
                 <div id="officerLockBanner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">Mode Officer: Anda hanya dapat mengubah <b>Status</b>, <b>Progres</b>, <b>Laporan</b>, dan <b>File Hasil/Laporan</b> pada tugas maupun subtugas yang Anda tangani sebagai PIC.</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="sm:col-span-2"><label class="block text-xs font-semibold text-gray-700 mb-1">Nama Tugas *</label><input id="taskName" type="text" required class="w-full px-3 py-2 rounded-xl border border-gray-300"></div>
-                    <div class="sm:col-span-2"><label class="block text-xs font-semibold text-gray-700 mb-1">Deskripsi Tugas</label><textarea id="taskDesc" rows="2" class="w-full px-3 py-2 rounded-xl border border-gray-300"></textarea></div>
+                    <div class="sm:col-span-2">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <label class="block text-xs font-semibold text-gray-700">Deskripsi Tugas</label>
+                            <button type="button" onclick="generateFieldWithGemini('task', 'desc', this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100"><i data-lucide="sparkles" class="w-3 h-3"></i><span>Rapikan / Generate AI</span></button>
+                        </div>
+                        <textarea id="taskDesc" rows="2" class="w-full px-3 py-2 rounded-xl border border-gray-300"></textarea>
+                    </div>
                     <div><label class="block text-xs font-semibold text-gray-700 mb-1">PIC Utama</label><select id="taskPic" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white"></select></div>
                     <div><label class="block text-xs font-semibold text-gray-700 mb-1">Status</label><select id="taskStatus" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white"><option value="Belum Mulai">Belum Mulai</option><option value="Berjalan">Berjalan</option><option value="Selesai">Selesai</option><option value="Tertunda">Tertunda</option></select></div>
                     <div><label class="block text-xs font-semibold text-gray-700 mb-1">Tanggal Mulai *</label><input id="taskStart" type="date" required class="w-full px-3 py-2 rounded-xl border border-gray-300"></div>
@@ -421,7 +428,13 @@
                     <input id="taskRabFile" type="file" onchange="handleRabFileChange(event)" class="w-full text-xs">
                     <p id="taskRabFileName" class="text-[11px] text-orange-800 font-medium">Belum ada file RAB diunggah.</p>
                 </div>
-                <div><label class="block text-xs font-semibold text-gray-700 mb-1">Laporan Tugas</label><textarea id="taskReport" rows="2" class="w-full px-3 py-2 rounded-xl border border-gray-300"></textarea></div>
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <label class="block text-xs font-semibold text-gray-700">Laporan Tugas</label>
+                        <button type="button" onclick="generateFieldWithGemini('task', 'report', this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100"><i data-lucide="sparkles" class="w-3 h-3"></i><span>Rapikan / Generate AI</span></button>
+                    </div>
+                    <textarea id="taskReport" rows="2" class="w-full px-3 py-2 rounded-xl border border-gray-300"></textarea>
+                </div>
                 <div id="resultUploadContainer" class="p-3.5 rounded-xl bg-gray-100 border border-gray-300 space-y-2">
                     <div class="flex items-center justify-between flex-wrap gap-2"><label class="text-xs font-bold text-gray-800">Unggah File Hasil Tugas (Bisa Banyak File)</label><button type="button" onclick="clearResultFiles()" class="text-[11px] font-semibold text-rose-600 hover:underline">Hapus Semua File</button></div>
                     <input id="taskResultFile" type="file" multiple onchange="handleResultFilesChange(event)" class="w-full text-xs">
@@ -453,12 +466,24 @@
                 <div id="subModalOfficerBanner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">Mode Officer: Anda hanya dapat mengubah <b>Status</b>, <b>Laporan</b>, dan <b>File Hasil</b> subtugas yang Anda tangani sebagai PIC.</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="sm:col-span-2"><label class="block text-xs font-semibold text-gray-700 mb-1">Nama Subtugas *</label><input id="subModalName" type="text" required class="w-full px-3 py-2 rounded-xl border border-gray-300"></div>
-                    <div class="sm:col-span-2"><label class="block text-xs font-semibold text-gray-700 mb-1">Deskripsi Subtugas</label><textarea id="subModalDesc" rows="2" class="w-full px-3 py-2 rounded-xl border border-gray-300"></textarea></div>
+                    <div class="sm:col-span-2">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <label class="block text-xs font-semibold text-gray-700">Deskripsi Subtugas</label>
+                            <button type="button" onclick="generateFieldWithGemini('subtask', 'desc', this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100"><i data-lucide="sparkles" class="w-3 h-3"></i><span>Rapikan / Generate AI</span></button>
+                        </div>
+                        <textarea id="subModalDesc" rows="2" class="w-full px-3 py-2 rounded-xl border border-gray-300"></textarea>
+                    </div>
                     <div><label class="block text-xs font-semibold text-gray-700 mb-1">PIC Subtugas</label><select id="subModalPic" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white"></select></div>
                     <div><label class="block text-xs font-semibold text-gray-700 mb-1">Status</label><select id="subModalStatus" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white"><option value="Belum Mulai">Belum Mulai</option><option value="Berjalan">Berjalan</option><option value="Tertunda">Tertunda</option><option value="Selesai">Selesai</option></select></div>
                     <div><label class="block text-xs font-semibold text-gray-700 mb-1">Tanggal Mulai</label><input id="subModalStart" type="date" class="w-full px-3 py-2 rounded-xl border border-gray-300"></div>
                     <div><label class="block text-xs font-semibold text-gray-700 mb-1">Tanggal Selesai</label><input id="subModalEnd" type="date" class="w-full px-3 py-2 rounded-xl border border-gray-300"></div>
-                    <div class="sm:col-span-2"><label class="block text-xs font-semibold text-gray-700 mb-1">Laporan Subtugas</label><textarea id="subModalReport" rows="3" placeholder="Tulis progres atau laporan subtugas..." class="w-full px-3 py-2 rounded-xl border border-gray-300"></textarea></div>
+                    <div class="sm:col-span-2">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <label class="block text-xs font-semibold text-gray-700">Laporan Subtugas</label>
+                            <button type="button" onclick="generateFieldWithGemini('subtask', 'report', this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100"><i data-lucide="sparkles" class="w-3 h-3"></i><span>Rapikan / Generate AI</span></button>
+                        </div>
+                        <textarea id="subModalReport" rows="3" placeholder="Tulis progres atau laporan subtugas..." class="w-full px-3 py-2 rounded-xl border border-gray-300"></textarea>
+                    </div>
                     <div class="sm:col-span-2 p-3 rounded-xl bg-gray-100 border border-gray-300 space-y-1.5">
                         <div class="flex items-center justify-between flex-wrap gap-2"><label class="text-xs font-bold text-gray-800 inline-flex items-center gap-1.5"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i><span>File Hasil Subtugas (Bisa Banyak File)</span></label><button type="button" onclick="clearSubModalFiles()" class="text-[11px] font-semibold text-rose-600 hover:underline">Hapus Semua File</button></div>
                         <input id="subModalFile" type="file" multiple onchange="handleSubModalFilesChange(event)" class="w-full text-xs">
@@ -2330,6 +2355,75 @@
                 navigator.clipboard.writeText(lastGeminiRawText).then(() => showToast('Hasil analisa disalin ke clipboard.'));
             } else {
                 showToast('Browser tidak mendukung salin otomatis.');
+            }
+        }
+
+        async function generateFieldWithGemini(scope, fieldType, btnEl) {
+            const url = getCloudUrl();
+            if (!url) { showToast('URL Cloud belum diatur.'); return; }
+
+            const targetId = scope === 'task'
+                ? (fieldType === 'report' ? 'taskReport' : 'taskDesc')
+                : (fieldType === 'report' ? 'subModalReport' : 'subModalDesc');
+            const targetEl = document.getElementById(targetId);
+            if (!targetEl || targetEl.readOnly || targetEl.disabled) {
+                showToast('Kolom ini sedang terkunci untuk level akun Anda.');
+                return;
+            }
+
+            const currentText = (targetEl.value || '').trim();
+            let contextInfo = '';
+            if (scope === 'task') {
+                const name = (document.getElementById('taskName').value || '').trim();
+                const status = document.getElementById('taskStatus').value || 'Belum Mulai';
+                const progress = document.getElementById('taskProgress').value || 0;
+                const start = document.getElementById('taskStart').value || '';
+                const end = document.getElementById('taskEnd').value || '';
+                contextInfo = `Tugas: ${name || '-'} | Status: ${status} | Progres: ${progress}% | Jadwal: ${start} s/d ${end}`;
+            } else {
+                const parentId = document.getElementById('subModalTaskId').value;
+                const parentTask = state.tasks.find(t => t && t.id === parentId);
+                const name = (document.getElementById('subModalName').value || '').trim();
+                const status = document.getElementById('subModalStatus').value || 'Belum Mulai';
+                const start = document.getElementById('subModalStart').value || '';
+                const end = document.getElementById('subModalEnd').value || '';
+                contextInfo = `Grup Tugas Utama: ${parentTask ? parentTask.name : '-'} | Subtugas: ${name || '-'} | Status: ${status} | Jadwal: ${start} s/d ${end}`;
+            }
+
+            const origHtml = btnEl ? btnEl.innerHTML : '';
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.innerHTML = '<i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i><span>Memproses...</span>';
+                refreshIcons();
+            }
+
+            try {
+                const res = await fetchWithTimeout(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'gemini_generate',
+                        fieldType,
+                        currentText,
+                        contextInfo
+                    })
+                }, 25000);
+                const json = await res.json();
+                if (json && json.status === 'ok' && json.text) {
+                    targetEl.value = json.text;
+                    targetEl.focus();
+                    showToast(currentText ? 'Teks berhasil dirapikan oleh Gemini AI.' : 'Draf berhasil dibuat oleh Gemini AI.');
+                } else {
+                    throw new Error((json && json.message) || 'Gagal menerima hasil dari Gemini.');
+                }
+            } catch (err) {
+                showToast('Gagal: ' + (err.message || String(err)));
+            } finally {
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.innerHTML = origHtml;
+                    refreshIcons();
+                }
             }
         }
 
