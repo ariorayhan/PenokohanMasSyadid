@@ -2171,22 +2171,18 @@
         function startRealtimePolling() {
             if (realtimePollTimer) clearInterval(realtimePollTimer);
             updatePresenceHeartbeat();
-            flushPresenceToCloud(true, true);
+            // Upload hanya dilakukan saat tambah/update/hapus data (saveData).
+            // Polling hanya melakukan pengambilan data realtime dari database.
             realtimePollTimer = setInterval(async () => {
                 if (!currentUser) return;
                 updatePresenceHeartbeat();
-                await flushPresenceToCloud(true, false);
                 await loadFromCloud(true, true);
             }, REALTIME_POLL_MS);
         }
 
         async function flushPresenceToCloud(silent = true, force = false) {
-            if (!currentUser || (!force && !presenceDirty)) return;
-            const now = Date.now();
-            if (!force && now - lastPresenceFlushAt < 10000) return;
-            lastPresenceFlushAt = now;
-            presenceDirty = false;
-            await syncToCloud(silent);
+            // Dinonaktifkan agar tidak melakukan upload otomatis selain saat tambah/update data.
+            return;
         }
 
         function markCurrentUserOffline() {
@@ -3117,7 +3113,6 @@
                 if (document.visibilityState === 'visible' && currentUser) {
                     flushQueuedBgAlert();
                     updatePresenceHeartbeat();
-                    flushPresenceToCloud(true, true);
                     lastPresencePollAt = 0;
                     loadFromCloud(true, true);
                 }
