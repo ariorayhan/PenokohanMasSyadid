@@ -665,6 +665,26 @@
                     <p class="text-xs text-slate-500">Klik tombol <b>Mulai Analisa</b> untuk mendapatkan evaluasi.</p>
                 </div>
             </div>
+            <!-- Panel Diskusi Interaktif dengan Gemini AI -->
+            <div class="border-t border-indigo-100 bg-white px-4 sm:px-6 py-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="text-xs font-extrabold text-indigo-900 inline-flex items-center gap-1.5">
+                        <i data-lucide="message-circle" class="w-4 h-4 text-indigo-600"></i>
+                        <span>Diskusi dengan Gemini AI</span>
+                    </div>
+                    <button type="button" onclick="clearGeminiChat()" class="text-[10px] font-semibold text-slate-400 hover:text-rose-600">Bersihkan Chat</button>
+                </div>
+                <div id="geminiChatHistory" class="max-h-40 overflow-y-auto custom-scrollbar space-y-2 pr-1 text-xs">
+                    <div class="text-[11px] text-slate-400 italic">Tanyakan apa saja seputar progres, prioritas, risiko deadline, atau rekomendasi tugas...</div>
+                </div>
+                <form id="geminiChatForm" onsubmit="return sendGeminiChatMessage(event)" class="flex items-center gap-2">
+                    <input id="geminiChatInput" type="text" placeholder="Ketik pertanyaan untuk Gemini AI..." autocomplete="off" class="flex-1 px-3.5 py-2 text-xs rounded-xl border border-indigo-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <button id="btnSendGeminiChat" type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs shrink-0">
+                        <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                        <span>Kirim</span>
+                    </button>
+                </form>
+            </div>
             <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
                 <span class="text-[10px] text-slate-500 font-medium">Hanya mengirim teks ringkasan (tanpa file lampiran)</span>
                 <div class="flex flex-wrap items-center gap-2">
@@ -2611,6 +2631,81 @@
         // ======================== INTEGRASI ANALISA AI (GLOBAL, TUGAS, & SUBTUGAS) ========================
         let lastGeminiAnalysisText = '';
         let currentGeminiContext = { mode: 'all', taskId: '', subtaskId: '' };
+        let geminiChatHistory = [];
+
+        function renderGeminiChatHistory() {
+            const container = document.getElementById('geminiChatHistory');
+            if (!container) return;
+            if (!geminiChatHistory.length) {
+                container.innerHTML = '<div class="text-[11px] text-slate-400 italic">Tanyakan apa saja seputar progres, prioritas, risiko deadline, atau rekomendasi tugas...</div>';
+                return;
+            }
+            container.innerHTML = geminiChatHistory.map(item => {
+                const isUser = item.role === 'user';
+                const bubbleCls = isUser
+                    ? 'bg-indigo-600 text-white ml-8 rounded-2xl rounded-tr-sm'
+                    : 'bg-indigo-50 border border-indigo-100 text-slate-800 mr-8 rounded-2xl rounded-tl-sm';
+                const body = isUser ? escapeHtmlAttr(item.text) : formatGeminiMarkdown(item.text);
+                return `<div class="p-2.5 px-3 leading-relaxed ${bubbleCls}"><div class="text-[9px] font-bold opacity-75 mb-0.5">${isUser ? 'Anda' : 'Gemini AI'}</div><div>${body}</div></div>`;
+            }).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+        function clearGeminiChat() {
+            geminiChatHistory = [];
+            renderGeminiChatHistory();
+        }
+        async function sendGeminiChatMessage(e) {
+            if (e) e.preventDefault();
+            const inputEl = document.getElementById('geminiChatInput');
+            const btnEl = document.getElementById('btnSendGeminiChat');
+            if (!inputEl) return false;
+            const message = inputEl.value.trim();
+            if (!message) return false;
+
+            const url = getCloudUrl();
+            if (!url) { showToast('URL Cloud Google Apps Script belum diatur.'); return false; }
+
+            geminiChatHistory.push({ role: 'user', text: message });
+            inputEl.value = '';
+            renderGeminiChatHistory();
+
+            const oldHtml = btnEl ? btnEl.innerHTML : '';
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>';
+                refreshIcons();
+            }
+
+            try {
+                const summary = buildGeminiSummaryText();
+                const res = await fetchWithTimeout(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'gemini_chat',
+                        message,
+                        history: geminiChatHistory.slice(0, -1),
+                        summary
+                    })
+                }, 45000);
+                const json = await res.json();
+                if (json && json.status === 'ok' && json.reply) {
+                    geminiChatHistory.push({ role: 'model', text: json.reply });
+                } else {
+                    throw new Error((json && json.message) || 'Endpoint gemini_chat belum tersedia. Pastikan Code.gs terbaru sudah di-deploy.');
+                }
+            } catch (err) {
+                geminiChatHistory.push({ role: 'model', text: 'Maaf, gagal mendapatkan balasan: ' + (err.message || err) });
+            } finally {
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.innerHTML = oldHtml;
+                    refreshIcons();
+                }
+                renderGeminiChatHistory();
+            }
+            return false;
+        }
 
         function openGeminiModal() {
             currentGeminiContext = { mode: 'all', taskId: '', subtaskId: '' };
