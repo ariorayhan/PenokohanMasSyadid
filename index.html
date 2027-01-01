@@ -447,9 +447,15 @@
                     <div class="flex items-center justify-between"><h3 class="text-xs sm:text-sm font-extrabold text-gray-900 inline-flex items-center gap-1.5"><i data-lucide="list-tree" class="w-4 h-4 text-orange-600"></i><span>Daftar Subtugas</span></h3><button id="btnAddSubtaskRow" type="button" onclick="addSubtaskRow()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white"><i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Tambah Subtugas</span></button></div>
                     <div id="subtaskListContainer" class="space-y-3"></div>
                 </div>
-                <div class="flex justify-end gap-2 pt-3 border-t border-gray-200">
-                    <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gray-200 text-gray-700">Batal</button>
-                    <button id="btnSaveTaskSubmit" type="submit" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white"><i data-lucide="save" class="w-3.5 h-3.5"></i><span id="btnSaveTaskSubmitLabel">Simpan Tugas</span></button>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-gray-200">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="exportTaskReportPdfFromModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm"><i data-lucide="file-down" class="w-3.5 h-3.5"></i><span>PDF + Analisa AI</span></button>
+                        <button type="button" onclick="exportTaskPptFromModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white shadow-sm"><i data-lucide="presentation" class="w-3.5 h-3.5"></i><span>PPT AI Tugas</span></button>
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gray-200 text-gray-700">Batal</button>
+                        <button id="btnSaveTaskSubmit" type="submit" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white"><i data-lucide="save" class="w-3.5 h-3.5"></i><span id="btnSaveTaskSubmitLabel">Simpan Tugas</span></button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -495,8 +501,9 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-gray-200">
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <button type="button" onclick="openGeminiSubtaskAnalysisFromModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 text-white shadow-sm"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Analisa AI Subtugas</span></button>
-                        <button type="button" onclick="exportSubtaskReportPdfFromModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm"><i data-lucide="file-down" class="w-3.5 h-3.5"></i><span>Laporan PDF</span></button>
+                        <button type="button" onclick="openGeminiSubtaskAnalysisFromModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 text-white shadow-sm"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Analisa AI</span></button>
+                        <button type="button" onclick="exportSubtaskReportPdfFromModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm"><i data-lucide="file-down" class="w-3.5 h-3.5"></i><span>PDF + AI</span></button>
+                        <button type="button" onclick="exportSubtaskPptFromModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-sm"><i data-lucide="presentation" class="w-3.5 h-3.5"></i><span>PPT AI</span></button>
                     </div>
                     <div class="flex justify-end gap-2">
                         <button type="button" onclick="closeSubtaskModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gray-200 text-gray-700">Batal</button>
@@ -645,11 +652,11 @@
             <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
                 <span class="text-[10px] text-slate-500 font-medium">Hanya mengirim teks ringkasan (tanpa file lampiran)</span>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" id="btnExportPdfGemini" onclick="exportFullReportPdf()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm">
-                        <i data-lucide="file-down" class="w-3.5 h-3.5"></i><span>Laporan Lengkap (.pdf)</span>
+                    <button type="button" id="btnExportPdfGemini" onclick="exportPdfFromCurrentGeminiContext()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm">
+                        <i data-lucide="file-down" class="w-3.5 h-3.5"></i><span>PDF + Analisa AI</span>
                     </button>
-                    <button type="button" id="btnExportPptGemini" onclick="exportCorporatePptWithGemini()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-sm">
-                        <i data-lucide="presentation" class="w-3.5 h-3.5"></i><span>Unduh Presentasi (.pptx)</span>
+                    <button type="button" id="btnExportPptGemini" onclick="exportPptFromCurrentGeminiContext()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-sm">
+                        <i data-lucide="presentation" class="w-3.5 h-3.5"></i><span>PPT AI (.pptx)</span>
                     </button>
                     <button type="button" id="btnCopyGemini" onclick="copyGeminiAnalysis()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">
                         <i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Salin</span>
@@ -681,7 +688,7 @@
         const AUTO_CACHE_RESET_KEY = 'komdigi_jatimers_last_cache_reset';
         const AUTO_CACHE_RESET_INTERVAL_MS = 1000 * 60 * 60 * 12;
         const CACHE_APP_VERSION_KEY = 'komdigi_jatimers_app_version';
-        const CACHE_APP_VERSION = '2.9.3';
+        const CACHE_APP_VERSION = '2.9.4';
 
         let state = {
             title: 'KOMDIGI JATIMers WORKPLAN',
@@ -936,7 +943,7 @@
         }
         function renderStatusBadge(status) { const st = status || 'Belum Mulai'; const m = getStatusStyle(st); return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${m.badgeCls}"><i data-lucide="${m.icon}" class="w-3 h-3"></i>${escapeHtmlAttr(st)}</span>`; }
 
-        // ======================== SORTING: 1) TERTUNDA 2) BERJALAN 3) BELUM MULAI 4) SELESAI ========================
+        // ======================== SORTING ========================
         function getStatusRank(st) {
             if (st === 'Tertunda') return 0;
             if (st === 'Berjalan') return 1;
@@ -981,7 +988,7 @@
             </div>`;
         }
 
-        // ======================== COUNTDOWN & PENANDA MELEWATI DEADLINE ========================
+        // ======================== COUNTDOWN & PENANDA DEADLINE ========================
         function getCountdownInfo(startDateStr, endDateStr, status) {
             const st = status || 'Belum Mulai';
             if (st === 'Selesai') return null;
@@ -1301,7 +1308,7 @@
             return false;
         }
 
-        // ======================== NOTIFIKASI & POP-UP (PERSISTEN CLOUD) ========================
+        // ======================== NOTIFIKASI & POP-UP ========================
         function getReadNotifSet() { return new Set(currentUser && state.readNotifs && Array.isArray(state.readNotifs[currentUser.id]) ? state.readNotifs[currentUser.id] : []); }
         function saveReadNotifSet(s) { if (!currentUser) return; if (!state.readNotifs) state.readNotifs = {}; state.readNotifs[currentUser.id] = Array.from(s).slice(-400); }
         function getPopupSeenSet() { return new Set(currentUser && state.seenPopups && Array.isArray(state.seenPopups[currentUser.id]) ? state.seenPopups[currentUser.id] : []); }
@@ -1785,8 +1792,8 @@
             tbody.innerHTML = rows.map(t => {
                 const isExp = Boolean(expandedTaskRows[t.id]), subs = Array.isArray(t.subtasks) ? t.subtasks.filter(Boolean) : [], st = getStatusStyle(t.status);
                 const tFiles = normalizeFilesList(t.resultFiles, t.resultFileName, t.resultFileData);
-                const detailRow = isExp ? `<tr class="bg-slate-50/90"><td colspan="5" class="px-4 py-3.5 border-t border-dashed border-slate-200 space-y-3"><div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-white p-3.5 rounded-xl border border-slate-200"><div class="md:col-span-2 space-y-1"><div class="text-[11px] font-bold text-slate-500 uppercase">Deskripsi & Laporan</div><p class="text-slate-800">${escapeHtmlAttr(t.desc || '-')}</p>${t.report ? `<p class="text-[11px] text-slate-600 italic">"${escapeHtmlAttr(t.report)}"</p>` : ''}<div class="text-[10px] text-slate-400">Oleh: <b>${escapeHtmlAttr(t.createdByName || getPicName(t.createdById) || '-')}</b> • Jadwal: <b>${t.start} s/d ${t.end}</b></div></div><div class="space-y-1.5"><div class="text-[11px] font-bold text-slate-500 uppercase">Progres & Lampiran</div><div class="flex items-center gap-2"><div class="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden"><div class="h-full ${st.barCls}" style="width:${Number(t.progress) || 0}%"></div></div><span class="font-extrabold">${t.progress || 0}%</span></div>${showRab && t.rabFileName ? `<button type="button" onclick="downloadTaskRabFile('${t.id}')" class="inline-flex items-center gap-1 text-[11px] text-orange-700 hover:underline font-semibold mr-2"><i data-lucide="download" class="w-3 h-3"></i>RAB: ${escapeHtmlAttr(t.rabFileName)}</button>` : ''}${tFiles.map((f, fi) => `<button type="button" onclick="downloadTaskResultFile('${t.id}', ${fi})" class="inline-flex items-center gap-1 text-[11px] text-slate-700 hover:underline font-semibold mr-2"><i data-lucide="download" class="w-3 h-3"></i>Hasil: ${escapeHtmlAttr(f.name)}</button>`).join('')}</div></div>${subs.length ? `<div class="flex gap-2.5 overflow-x-auto custom-scrollbar pb-1">${subs.map(s => { const sFiles = normalizeFilesList(s.resultFiles, s.resultFileName, s.resultFileData); return `<div class="min-w-[270px] max-w-[320px] shrink-0 p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] space-y-1.5"><div class="flex flex-wrap items-center gap-1"><span class="font-bold text-slate-900">${escapeHtmlAttr(s.name || 'Subtugas')}</span>${renderNewBadge(s.createdAt)}${renderUpdateBadge(s)}${renderPicOpenedBadge(s)}${renderDeadlineBadge(s.start || t.start, s.end || t.end, s.status || 'Belum Mulai')}</div>${s.desc ? `<div class="text-[11px] text-slate-600 line-clamp-2">${escapeHtmlAttr(s.desc)}</div>` : ''}<div class="text-[10px] text-slate-500">PIC: <b>${escapeHtmlAttr(getPicName(s.picId || t.picId))}</b> • ${escapeHtmlAttr(s.status || 'Belum Mulai')} • ${escapeHtmlAttr(s.start || t.start)} s/d ${escapeHtmlAttr(s.end || t.end)}</div>${sFiles.map((f, fi) => `<button type="button" onclick="downloadSubtaskResultFile('${t.id}', '${escapeHtmlAttr(s.id || '')}', ${fi})" class="inline-flex items-center gap-1 text-[10px] text-emerald-700 hover:underline font-semibold mr-2"><i data-lucide="download" class="w-3 h-3"></i>Unduh: ${escapeHtmlAttr(f.name)}</button>`).join('')}<div class="flex justify-end gap-1 pt-0.5"><button type="button" onclick="exportSubtaskReportPdf('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-rose-600 hover:bg-rose-50" title="Laporan PDF Subtugas"><i data-lucide="file-down" class="w-3.5 h-3.5"></i></button><button type="button" onclick="openSubtaskModal('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-orange-50 hover:text-orange-700" title="Lihat Subtugas"><i data-lucide="external-link" class="w-3 h-3"></i>Lihat Subtugas</button>${canEditTask(t) ? `<button type="button" onclick="openSubtaskModal('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-orange-600 hover:bg-orange-50" title="Update Subtugas"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}${!isViewer() ? `<button type="button" onclick="sendMessageForTask('${t.id}', '${escapeHtmlAttr(s.name || 'Subtugas')}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="message-square" class="w-3.5 h-3.5"></i></button>` : ''}${canManageSystem() ? `<button type="button" onclick="deleteSubtask('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}</div></div>`; }).join('')}</div>` : ''}</td></tr>` : '';
-                return `<tr class="${st.rowCls} align-middle"><td class="py-3 px-4"><div class="flex items-center gap-2"><button type="button" onclick="toggleTaskRowExpand('${t.id}')" class="p-1 rounded-lg border border-slate-200 bg-white hover:bg-orange-50"><i data-lucide="${isExp ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i></button><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-gray-900">${escapeHtmlAttr(t.name)}</span>${renderNewBadge(t.createdAt)}${renderUpdateBadge(t)}${renderPicOpenedBadge(t)}${renderDeadlineBadge(t.start, t.end, t.status)}</div></div></td><td class="py-3 px-4 text-xs font-medium">${escapeHtmlAttr(getPicName(t.picId))}</td><td class="py-3 px-4">${renderStatusBadge(t.status)}</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 border border-slate-200">${subs.length}</span></td><td class="py-3 px-4 text-right whitespace-nowrap"><div class="inline-flex gap-1"><button type="button" onclick="exportTaskReportPdf('${t.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Laporan PDF Tugas"><i data-lucide="file-down" class="w-4 h-4"></i></button><button type="button" onclick="openGeminiForTask('${t.id}')" class="p-1.5 rounded-lg text-violet-600 hover:bg-violet-50" title="Analisa AI"><i data-lucide="sparkles" class="w-4 h-4"></i></button><button type="button" onclick="openTaskDetailModal('${t.id}')" class="p-1.5 rounded-lg hover:bg-gray-100" title="Lihat Detail"><i data-lucide="eye" class="w-4 h-4"></i></button>${canEditTask(t) ? `<button type="button" onclick="openTaskModal('${t.id}')" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50" title="Edit Tugas"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : ''}${!isViewer() ? `<button type="button" onclick="sendMessageForTask('${t.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50" title="Kirim Pesan"><i data-lucide="message-square" class="w-4 h-4"></i></button>` : ''}${canManageSystem() ? `<button type="button" onclick="deleteTask('${t.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus Tugas"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}</div></td></tr>${detailRow}`;
+                const detailRow = isExp ? `<tr class="bg-slate-50/90"><td colspan="5" class="px-4 py-3.5 border-t border-dashed border-slate-200 space-y-3"><div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-white p-3.5 rounded-xl border border-slate-200"><div class="md:col-span-2 space-y-1"><div class="text-[11px] font-bold text-slate-500 uppercase">Deskripsi & Laporan</div><p class="text-slate-800">${escapeHtmlAttr(t.desc || '-')}</p>${t.report ? `<p class="text-[11px] text-slate-600 italic">"${escapeHtmlAttr(t.report)}"</p>` : ''}<div class="text-[10px] text-slate-400">Oleh: <b>${escapeHtmlAttr(t.createdByName || getPicName(t.createdById) || '-')}</b> • Jadwal: <b>${t.start} s/d ${t.end}</b></div></div><div class="space-y-1.5"><div class="text-[11px] font-bold text-slate-500 uppercase">Progres & Lampiran</div><div class="flex items-center gap-2"><div class="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden"><div class="h-full ${st.barCls}" style="width:${Number(t.progress) || 0}%"></div></div><span class="font-extrabold">${t.progress || 0}%</span></div>${showRab && t.rabFileName ? `<button type="button" onclick="downloadTaskRabFile('${t.id}')" class="inline-flex items-center gap-1 text-[11px] text-orange-700 hover:underline font-semibold mr-2"><i data-lucide="download" class="w-3 h-3"></i>RAB: ${escapeHtmlAttr(t.rabFileName)}</button>` : ''}${tFiles.map((f, fi) => `<button type="button" onclick="downloadTaskResultFile('${t.id}', ${fi})" class="inline-flex items-center gap-1 text-[11px] text-slate-700 hover:underline font-semibold mr-2"><i data-lucide="download" class="w-3 h-3"></i>Hasil: ${escapeHtmlAttr(f.name)}</button>`).join('')}</div></div>${subs.length ? `<div class="flex gap-2.5 overflow-x-auto custom-scrollbar pb-1">${subs.map(s => { const sFiles = normalizeFilesList(s.resultFiles, s.resultFileName, s.resultFileData); return `<div class="min-w-[270px] max-w-[320px] shrink-0 p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] space-y-1.5"><div class="flex flex-wrap items-center gap-1"><span class="font-bold text-slate-900">${escapeHtmlAttr(s.name || 'Subtugas')}</span>${renderNewBadge(s.createdAt)}${renderUpdateBadge(s)}${renderPicOpenedBadge(s)}${renderDeadlineBadge(s.start || t.start, s.end || t.end, s.status || 'Belum Mulai')}</div>${s.desc ? `<div class="text-[11px] text-slate-600 line-clamp-2">${escapeHtmlAttr(s.desc)}</div>` : ''}<div class="text-[10px] text-slate-500">PIC: <b>${escapeHtmlAttr(getPicName(s.picId || t.picId))}</b> • ${escapeHtmlAttr(s.status || 'Belum Mulai')} • ${escapeHtmlAttr(s.start || t.start)} s/d ${escapeHtmlAttr(s.end || t.end)}</div>${sFiles.map((f, fi) => `<button type="button" onclick="downloadSubtaskResultFile('${t.id}', '${escapeHtmlAttr(s.id || '')}', ${fi})" class="inline-flex items-center gap-1 text-[10px] text-emerald-700 hover:underline font-semibold mr-2"><i data-lucide="download" class="w-3 h-3"></i>Unduh: ${escapeHtmlAttr(f.name)}</button>`).join('')}<div class="flex justify-end gap-1 pt-0.5"><button type="button" onclick="exportSubtaskReportPdf('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-rose-600 hover:bg-rose-50" title="PDF + Analisa AI Subtugas"><i data-lucide="file-down" class="w-3.5 h-3.5"></i></button><button type="button" onclick="exportSubtaskPptWithGemini('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-violet-600 hover:bg-violet-50" title="Buat PPT AI Subtugas"><i data-lucide="presentation" class="w-3.5 h-3.5"></i></button><button type="button" onclick="openSubtaskModal('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-orange-50 hover:text-orange-700" title="Lihat Subtugas"><i data-lucide="external-link" class="w-3 h-3"></i>Lihat</button>${canEditTask(t) ? `<button type="button" onclick="openSubtaskModal('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-orange-600 hover:bg-orange-50" title="Update Subtugas"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}${!isViewer() ? `<button type="button" onclick="sendMessageForTask('${t.id}', '${escapeHtmlAttr(s.name || 'Subtugas')}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="message-square" class="w-3.5 h-3.5"></i></button>` : ''}${canManageSystem() ? `<button type="button" onclick="deleteSubtask('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}</div></div>`; }).join('')}</div>` : ''}</td></tr>` : '';
+                return `<tr class="${st.rowCls} align-middle"><td class="py-3 px-4"><div class="flex items-center gap-2"><button type="button" onclick="toggleTaskRowExpand('${t.id}')" class="p-1 rounded-lg border border-slate-200 bg-white hover:bg-orange-50"><i data-lucide="${isExp ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i></button><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-gray-900">${escapeHtmlAttr(t.name)}</span>${renderNewBadge(t.createdAt)}${renderUpdateBadge(t)}${renderPicOpenedBadge(t)}${renderDeadlineBadge(t.start, t.end, t.status)}</div></div></td><td class="py-3 px-4 text-xs font-medium">${escapeHtmlAttr(getPicName(t.picId))}</td><td class="py-3 px-4">${renderStatusBadge(t.status)}</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 border border-slate-200">${subs.length}</span></td><td class="py-3 px-4 text-right whitespace-nowrap"><div class="inline-flex gap-1"><button type="button" onclick="exportTaskReportPdf('${t.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="PDF + Analisa AI Tugas"><i data-lucide="file-down" class="w-4 h-4"></i></button><button type="button" onclick="exportTaskPptWithGemini('${t.id}')" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50" title="Buat PPT AI Tugas"><i data-lucide="presentation" class="w-4 h-4"></i></button><button type="button" onclick="openGeminiForTask('${t.id}')" class="p-1.5 rounded-lg text-violet-600 hover:bg-violet-50" title="Analisa AI"><i data-lucide="sparkles" class="w-4 h-4"></i></button><button type="button" onclick="openTaskDetailModal('${t.id}')" class="p-1.5 rounded-lg hover:bg-gray-100" title="Lihat Detail"><i data-lucide="eye" class="w-4 h-4"></i></button>${canEditTask(t) ? `<button type="button" onclick="openTaskModal('${t.id}')" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50" title="Edit Tugas"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : ''}${!isViewer() ? `<button type="button" onclick="sendMessageForTask('${t.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50" title="Kirim Pesan"><i data-lucide="message-square" class="w-4 h-4"></i></button>` : ''}${canManageSystem() ? `<button type="button" onclick="deleteTask('${t.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus Tugas"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}</div></td></tr>${detailRow}`;
             }).join(''); refreshIcons();
         }
         function renderMyTasks() {
@@ -1795,8 +1802,8 @@
             const sortBar = `<div class="bg-white rounded-2xl border border-gray-200 px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2">${renderSortControlsBar('my')}<span class="text-[11px] text-gray-500 font-semibold">${mine.length} Tugas</span></div>`;
             const listHtml = mine.length ? mine.map(t => {
                 const mySubs = (t.subtasks || []).filter(s => s && s.picId === currentUser.id);
-                const mySubsHtml = mySubs.length ? `<div class="mt-2 pt-2 border-t border-gray-100 space-y-1.5">${mySubs.map(s => `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-orange-50/40 px-2.5 py-1.5 rounded-lg border border-orange-100"><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-gray-800">${escapeHtmlAttr(s.name || 'Subtugas')}</span>${renderNewBadge(s.createdAt)}${renderUpdateBadge(s)}${renderPicOpenedBadge(s)}${renderDeadlineBadge(s.start || t.start, s.end || t.end, s.status || 'Belum Mulai')}</div><div class="flex items-center gap-1.5"><span class="text-gray-500">${escapeHtmlAttr(s.status || 'Belum Mulai')}</span><button type="button" onclick="exportSubtaskReportPdf('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="px-2 py-0.5 rounded bg-rose-600 text-white font-bold text-[10px]">PDF</button><button type="button" onclick="openSubtaskModal('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="px-2 py-0.5 rounded bg-orange-600 text-white font-bold text-[10px]">${canEditTask(t) ? 'Lihat / Update' : 'Lihat Subtugas'}</button></div></div>`).join('')}</div>` : '';
-                return `<div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-2"><div class="flex flex-wrap items-center justify-between gap-3"><div><div class="flex flex-wrap items-center gap-2"><span class="font-bold text-sm text-gray-900">${escapeHtmlAttr(t.name)}</span>${renderNewBadge(t.createdAt)}${renderUpdateBadge(t)}${renderPicOpenedBadge(t)}${renderDeadlineBadge(t.start, t.end, t.status)}</div><div class="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-1.5">${renderStatusBadge(t.status)} <span>• Progres: <b>${t.progress || 0}%</b> • ${t.start} s/d ${t.end}</span></div></div><div class="flex items-center gap-2"><button type="button" onclick="exportTaskReportPdf('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white">PDF</button><button type="button" onclick="openTaskDetailModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100">Detail</button>${canEditTask(t) ? `<button type="button" onclick="openTaskModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white">Update</button>` : ''}</div></div>${mySubsHtml}</div>`;
+                const mySubsHtml = mySubs.length ? `<div class="mt-2 pt-2 border-t border-gray-100 space-y-1.5">${mySubs.map(s => `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-orange-50/40 px-2.5 py-1.5 rounded-lg border border-orange-100"><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-gray-800">${escapeHtmlAttr(s.name || 'Subtugas')}</span>${renderNewBadge(s.createdAt)}${renderUpdateBadge(s)}${renderPicOpenedBadge(s)}${renderDeadlineBadge(s.start || t.start, s.end || t.end, s.status || 'Belum Mulai')}</div><div class="flex items-center gap-1.5"><span class="text-gray-500">${escapeHtmlAttr(s.status || 'Belum Mulai')}</span><button type="button" onclick="exportSubtaskReportPdf('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="px-2 py-0.5 rounded bg-rose-600 text-white font-bold text-[10px]" title="PDF + AI">PDF</button><button type="button" onclick="exportSubtaskPptWithGemini('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="px-2 py-0.5 rounded bg-violet-600 text-white font-bold text-[10px]" title="PPT AI">PPT</button><button type="button" onclick="openSubtaskModal('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="px-2 py-0.5 rounded bg-orange-600 text-white font-bold text-[10px]">${canEditTask(t) ? 'Lihat / Update' : 'Lihat Subtugas'}</button></div></div>`).join('')}</div>` : '';
+                return `<div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-2"><div class="flex flex-wrap items-center justify-between gap-3"><div><div class="flex flex-wrap items-center gap-2"><span class="font-bold text-sm text-gray-900">${escapeHtmlAttr(t.name)}</span>${renderNewBadge(t.createdAt)}${renderUpdateBadge(t)}${renderPicOpenedBadge(t)}${renderDeadlineBadge(t.start, t.end, t.status)}</div><div class="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-1.5">${renderStatusBadge(t.status)} <span>• Progres: <b>${t.progress || 0}%</b> • ${t.start} s/d ${t.end}</span></div></div><div class="flex flex-wrap items-center gap-1.5"><button type="button" onclick="exportTaskReportPdf('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white">PDF + AI</button><button type="button" onclick="exportTaskPptWithGemini('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white">PPT AI</button><button type="button" onclick="openTaskDetailModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100">Detail</button>${canEditTask(t) ? `<button type="button" onclick="openTaskModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white">Update</button>` : ''}</div></div>${mySubsHtml}</div>`;
             }).join('') : '<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center text-xs text-gray-400">Belum ada tugas yang ditangani oleh PIC Anda.</div>';
             c.innerHTML = sortBar + listHtml;
             refreshIcons();
@@ -1829,7 +1836,7 @@
             refreshIcons();
         }
 
-        // ======================== PROGRES PIC (RINGKASAN SAJA, TANPA DETAIL TUGAS & SUBTUGAS) ========================
+        // ======================== PROGRES PIC ========================
         function getPicWorkloadStats(picId) {
             const tasks = (state.tasks || []).filter(t => t && t.picId === picId);
             const subtasks = [];
@@ -1890,14 +1897,15 @@
                             ${renderStatusBadge(t.status)}
                             ${renderDeadlineBadge(t.start, t.end, t.status)}
                         </div>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="exportTaskReportPdf('${t.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white">PDF</button>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="exportTaskReportPdf('${t.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white">PDF + AI</button>
+                            <button type="button" onclick="exportTaskPptWithGemini('${t.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-violet-600 hover:bg-violet-700 text-white">PPT AI</button>
                             <button type="button" onclick="openTaskDetailModal('${t.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800">Detail</button>
                             <button type="button" onclick="openTaskModal('${t.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-orange-600 hover:bg-orange-700 text-white">Edit Tugas</button>
                         </div>
                     </div>
                     <div class="text-xs text-gray-500">Jadwal: <b>${t.start} s/d ${t.end}</b> • Progres: <b>${t.progress || 0}%</b> • ${tSubs.length} Subtugas</div>
-                    ${tSubs.length ? `<div class="pl-3 border-l-2 border-orange-200 space-y-1.5">${tSubs.map(s => `<div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-slate-900">${escapeHtmlAttr(s.name || 'Subtugas')}</span>${renderStatusBadge(s.status || 'Belum Mulai')}${renderDeadlineBadge(s.start || t.start, s.end || t.end, s.status || 'Belum Mulai')}</div><div class="flex items-center gap-1.5"><button type="button" onclick="exportSubtaskReportPdf('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white">PDF</button><button type="button" onclick="openSubtaskModal('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-orange-600 hover:bg-orange-700 text-white">Edit Subtugas</button></div></div>`).join('')}</div>` : ''}
+                    ${tSubs.length ? `<div class="pl-3 border-l-2 border-orange-200 space-y-1.5">${tSubs.map(s => `<div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-slate-900">${escapeHtmlAttr(s.name || 'Subtugas')}</span>${renderStatusBadge(s.status || 'Belum Mulai')}${renderDeadlineBadge(s.start || t.start, s.end || t.end, s.status || 'Belum Mulai')}</div><div class="flex flex-wrap items-center gap-1.5"><button type="button" onclick="exportSubtaskReportPdf('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white">PDF + AI</button><button type="button" onclick="exportSubtaskPptWithGemini('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-violet-600 hover:bg-violet-700 text-white">PPT AI</button><button type="button" onclick="openSubtaskModal('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-orange-600 hover:bg-orange-700 text-white">Edit Subtugas</button></div></div>`).join('')}</div>` : ''}
                 </div>`;
             });
             const extraSubCards = subtasks
@@ -1907,8 +1915,9 @@
                         <div class="flex flex-wrap items-center gap-1.5"><span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-extrabold">SUBTUGAS</span><span class="font-bold text-sm text-gray-900">${escapeHtmlAttr(sub.name || 'Subtugas')}</span>${renderStatusBadge(sub.status || 'Belum Mulai')}${renderDeadlineBadge(sub.start || task.start, sub.end || task.end, sub.status || 'Belum Mulai')}</div>
                         <div class="text-xs text-gray-500">Grup Tugas Utama: <b>${escapeHtmlAttr(task.name)}</b> • ${sub.start || task.start} s/d ${sub.end || task.end}</div>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="exportSubtaskReportPdf('${task.id}', '${escapeHtmlAttr(sub.id || '')}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">PDF</button>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="exportSubtaskReportPdf('${task.id}', '${escapeHtmlAttr(sub.id || '')}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">PDF + AI</button>
+                        <button type="button" onclick="exportSubtaskPptWithGemini('${task.id}', '${escapeHtmlAttr(sub.id || '')}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white">PPT AI</button>
                         <button type="button" onclick="openSubtaskModal('${task.id}', '${escapeHtmlAttr(sub.id || '')}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white">Edit Subtugas</button>
                     </div>
                 </div>`);
@@ -1973,7 +1982,7 @@
             showToast(`PIC "${p.name}" telah ${p.active ? 'diaktifkan' : 'dinonaktifkan'}.`);
         }
 
-        // ======================== FORM TUGAS & SUBTUGAS (MULTI-FILE) ========================
+        // ======================== FORM TUGAS & SUBTUGAS ========================
         function updateProgressBarUI(v) { document.getElementById('taskProgressLabel').textContent = v + '%'; document.getElementById('taskProgressBarFill').style.width = v + '%'; }
         function renderSubtasksDraft() {
             const ro = isOfficer() && !canManageSystem(), picOpts = state.pics.filter(p => p.level !== 'viewer');
@@ -2150,8 +2159,9 @@
                 return `<div class="p-3 rounded-xl border ${focusSubId === s.id ? 'bg-orange-50 border-orange-400' : 'bg-white border-gray-200'} text-xs space-y-1.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="font-bold flex flex-wrap items-center gap-1.5">${escapeHtmlAttr(s.name)} ${renderNewBadge(s.createdAt)} ${renderStatusBadge(s.status)} ${renderDeadlineBadge(s.start || t.start, s.end || t.end, s.status || 'Belum Mulai')}</div>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="exportSubtaskReportPdf('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold"><i data-lucide="file-down" class="w-3 h-3"></i>PDF</button>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="exportSubtaskReportPdf('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold"><i data-lucide="file-down" class="w-3 h-3"></i>PDF + AI</button>
+                        <button type="button" onclick="exportSubtaskPptWithGemini('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold"><i data-lucide="presentation" class="w-3 h-3"></i>PPT AI</button>
                         <button type="button" onclick="openGeminiForSubtask('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-[11px] font-bold hover:opacity-95"><i data-lucide="sparkles" class="w-3 h-3"></i>Analisa AI</button>
                         <button type="button" onclick="closeTaskDetailModal(); openSubtaskModal('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 text-slate-800 hover:text-orange-800 text-[11px] font-bold"><i data-lucide="external-link" class="w-3 h-3"></i>Lihat Subtugas</button>
                     </div>
@@ -2162,7 +2172,7 @@
                 ${sFiles.length ? `<div class="flex flex-wrap gap-1.5">${sFiles.map((f, fi) => f.data ? `<button type="button" onclick="downloadSubtaskResultFile('${t.id}', '${escapeHtmlAttr(s.id || '')}', ${fi})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"><i data-lucide="download" class="w-3 h-3"></i>Unduh (${escapeHtmlAttr(f.name)})</button>` : '').join('')}</div>` : ''}
             </div>`;
             }).join('');
-            document.getElementById('taskDetailBody').innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-base font-extrabold">${escapeHtmlAttr(t.name)}</h3><div class="flex flex-wrap items-center gap-1.5"><button type="button" onclick="exportTaskReportPdf('${t.id}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-xs"><i data-lucide="file-down" class="w-3 h-3"></i>Laporan PDF</button><button type="button" onclick="openGeminiForTask('${t.id}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-[11px] font-bold shadow-xs hover:opacity-95"><i data-lucide="sparkles" class="w-3 h-3"></i>Analisa AI Tugas</button>${renderNewBadge(t.createdAt)}${renderStatusBadge(t.status)}${renderDeadlineBadge(t.start, t.end, t.status)}</div></div><p class="text-gray-600">${escapeHtmlAttr(t.desc || '-')}</p><div class="text-xs text-gray-600">PIC: <b>${escapeHtmlAttr(getPicName(t.picId))}</b> • Jadwal: <b>${t.start} s/d ${t.end}</b> • Progres: <b>${t.progress || 0}%</b></div><div class="p-3 bg-white rounded-xl border space-y-1"><div class="text-[10px] font-bold text-slate-500 uppercase">Laporan Tugas</div><div class="text-gray-800 whitespace-pre-wrap">${escapeHtmlAttr(t.report || '-')}</div>${taskFilesHtml}</div>${subs ? `<div class="space-y-2"><div class="text-xs font-bold">Daftar Subtugas:</div>${subs}</div>` : ''}`;
+            document.getElementById('taskDetailBody').innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-base font-extrabold">${escapeHtmlAttr(t.name)}</h3><div class="flex flex-wrap items-center gap-1.5"><button type="button" onclick="exportTaskReportPdf('${t.id}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-xs"><i data-lucide="file-down" class="w-3 h-3"></i>PDF + AI</button><button type="button" onclick="exportTaskPptWithGemini('${t.id}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold shadow-xs"><i data-lucide="presentation" class="w-3 h-3"></i>PPT AI</button><button type="button" onclick="openGeminiForTask('${t.id}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-[11px] font-bold shadow-xs hover:opacity-95"><i data-lucide="sparkles" class="w-3 h-3"></i>Analisa AI</button>${renderNewBadge(t.createdAt)}${renderStatusBadge(t.status)}${renderDeadlineBadge(t.start, t.end, t.status)}</div></div><p class="text-gray-600">${escapeHtmlAttr(t.desc || '-')}</p><div class="text-xs text-gray-600">PIC: <b>${escapeHtmlAttr(getPicName(t.picId))}</b> • Jadwal: <b>${t.start} s/d ${t.end}</b> • Progres: <b>${t.progress || 0}%</b></div><div class="p-3 bg-white rounded-xl border space-y-1"><div class="text-[10px] font-bold text-slate-500 uppercase">Laporan Tugas</div><div class="text-gray-800 whitespace-pre-wrap">${escapeHtmlAttr(t.report || '-')}</div>${taskFilesHtml}</div>${subs ? `<div class="space-y-2"><div class="text-xs font-bold">Daftar Subtugas:</div>${subs}</div>` : ''}`;
             document.getElementById('taskDetailModal').classList.remove('hidden'); refreshIcons();
         }
         function closeTaskDetailModal() { document.getElementById('taskDetailModal').classList.add('hidden'); }
@@ -2198,7 +2208,7 @@
         function exportToExcel() { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.tasks.map(t => ({ ID: t.id, Nama: t.name, Status: t.status, Progres: t.progress, PIC: getPicName(t.picId) }))), 'Tugas'); XLSX.writeFile(wb, 'Workplan_KOMDIGI.xlsx'); }
         function exportToWord() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['<html><body><h1>Laporan Workplan</h1></body></html>'], { type: 'application/msword' })); a.download = 'Workplan_KOMDIGI.doc'; a.click(); }
 
-        // ======================== LAPORAN PDF (LENGKAP, TUGAS, SUBTUGAS) ========================
+        // ======================== LAPORAN PDF + ANALISA GEMINI AI (LENGKAP, TUGAS, SUBTUGAS) ========================
         function safePdfFileName(str) {
             return String(str || 'laporan').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/_+/g, '_').slice(0, 60);
         }
@@ -2216,27 +2226,32 @@
             overlay.style.alignItems = 'flex-start';
             overlay.style.justifyContent = 'center';
             overlay.style.overflow = 'auto';
-            overlay.style.padding = '20px';
+            overlay.style.padding = '16px';
 
             const wrapper = document.createElement('div');
-            wrapper.style.width = '794px';
+            wrapper.style.width = '700px';
+            wrapper.style.maxWidth = '700px';
+            wrapper.style.boxSizing = 'border-box';
+            wrapper.style.padding = '4px';
             wrapper.style.background = '#ffffff';
             wrapper.style.color = '#111827';
             wrapper.style.fontFamily = "'Inter', Arial, sans-serif";
+            wrapper.style.wordBreak = 'break-word';
+            wrapper.style.overflowWrap = 'anywhere';
             wrapper.style.boxShadow = '0 10px 30px rgba(0,0,0,0.25)';
-            wrapper.innerHTML = htmlContent;
+            wrapper.innerHTML = `<div style="box-sizing:border-box;width:100%;max-width:100%;">${htmlContent}</div>`;
 
             overlay.appendChild(wrapper);
             document.body.appendChild(overlay);
 
             showToast('Menyiapkan dokumen PDF...');
             const opt = {
-                margin: [8, 8, 10, 8],
+                margin: [10, 10, 12, 10],
                 filename: fileName,
                 image: { type: 'jpeg', quality: 0.96 },
-                html2canvas: { scale: 2, useCORS: true, logging: false, scrollY: 0 },
+                html2canvas: { scale: 2, useCORS: true, logging: false, scrollY: 0, windowWidth: 740 },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+                pagebreak: { mode: ['css', 'legacy'] }
             };
 
             setTimeout(() => {
@@ -2247,7 +2262,7 @@
                     document.body.removeChild(overlay);
                     showToast('Gagal membuat PDF: ' + (err.message || err));
                 });
-            }, 150);
+            }, 200);
         }
         function getPdfStatusColor(st) {
             if (st === 'Selesai') return '#059669';
@@ -2258,14 +2273,69 @@
         function buildPdfHeader(title, subtitle) {
             const nowStr = new Date().toLocaleString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             return `
-                <div style="background:linear-gradient(135deg,#0F172A,#1E293B);color:#ffffff;padding:18px 22px;border-radius:10px;border-bottom:4px solid #EA580C;margin-bottom:14px;">
-                    <div style="font-size:10px;font-weight:700;color:#FDBA74;letter-spacing:1.2px;text-transform:uppercase;">KOMDIGI JATIM • WORKPLAN &amp; TIMELINE KERJA</div>
-                    <div style="font-size:18px;font-weight:800;margin-top:4px;line-height:1.25;">${escapeHtmlAttr(title)}</div>
-                    <div style="font-size:11px;color:#CBD5E1;margin-top:4px;">${escapeHtmlAttr(subtitle)} • Dicetak: ${nowStr} WIB</div>
+                <div style="box-sizing:border-box;width:100%;background:#0F172A;color:#ffffff;padding:16px 20px;border-radius:8px;border-bottom:4px solid #EA580C;margin-bottom:12px;">
+                    <div style="font-size:9px;font-weight:700;color:#FDBA74;letter-spacing:1.1px;text-transform:uppercase;">KOMDIGI JATIM • WORKPLAN &amp; TIMELINE KERJA</div>
+                    <div style="font-size:17px;font-weight:800;margin-top:4px;line-height:1.25;">${escapeHtmlAttr(title)}</div>
+                    <div style="font-size:10px;color:#CBD5E1;margin-top:4px;">${escapeHtmlAttr(subtitle)} • Dicetak: ${nowStr} WIB</div>
                 </div>
             `;
         }
-        function exportFullReportPdf() {
+        function formatAiTextForPdf(text) {
+            const safe = escapeHtmlAttr(text || '');
+            return safe
+                .replace(/^###\s+(.+)$/gm, '<div style="font-size:11px;font-weight:800;color:#312E81;margin:9px 0 3px 0;padding-bottom:2px;border-bottom:1px solid #E0E7FF;">$1</div>')
+                .replace(/^##\s+(.+)$/gm, '<div style="font-size:11.5px;font-weight:800;color:#0F172A;margin:10px 0 3px 0;">$1</div>')
+                .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                .replace(/^\s*[-*]\s+(.+)$/gm, '<div style="padding-left:10px;margin:2px 0;">• $1</div>')
+                .replace(/\n/g, '<br>');
+        }
+        function buildAiSectionHtmlForPdf(aiAnalysis, title = 'Analisa & Rekomendasi Gemini AI') {
+            if (!aiAnalysis) return '';
+            return `
+                <div style="box-sizing:border-box;width:100%;border:1px solid #C7D2FE;border-left:4px solid #4F46E5;border-radius:6px;padding:10px 12px;margin:12px 0;background:#F5F7FF;font-size:9.5px;line-height:1.45;color:#1E293B;page-break-inside:avoid;">
+                    <div style="font-size:11px;font-weight:800;color:#312E81;text-transform:uppercase;margin-bottom:4px;">${escapeHtmlAttr(title)}</div>
+                    <div>${formatAiTextForPdf(aiAnalysis)}</div>
+                </div>
+            `;
+        }
+        async function fetchGeminiAnalysisForContext(ctx) {
+            const targetCtx = ctx || { mode: 'all', taskId: '', subtaskId: '' };
+            if (
+                lastGeminiAnalysisText &&
+                currentGeminiContext.mode === targetCtx.mode &&
+                currentGeminiContext.taskId === (targetCtx.taskId || '') &&
+                currentGeminiContext.subtaskId === (targetCtx.subtaskId || '')
+            ) {
+                return lastGeminiAnalysisText;
+            }
+            const url = getCloudUrl();
+            if (!url) return '';
+            try {
+                const summary = buildGeminiSummaryTextForContext(targetCtx);
+                const res = await fetchWithTimeout(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'gemini_analyze', summary })
+                }, 40000);
+                const json = await res.json();
+                if (json && json.status === 'ok' && json.analysis) {
+                    if (
+                        currentGeminiContext.mode === targetCtx.mode &&
+                        currentGeminiContext.taskId === (targetCtx.taskId || '') &&
+                        currentGeminiContext.subtaskId === (targetCtx.subtaskId || '')
+                    ) {
+                        lastGeminiAnalysisText = json.analysis;
+                    }
+                    return json.analysis;
+                }
+            } catch (e) {}
+            return '';
+        }
+
+        async function exportFullReportPdf() {
+            showToast('Mengambil Analisa Gemini AI & menyiapkan PDF lengkap...');
+            const aiAnalysis = await fetchGeminiAnalysisForContext({ mode: 'all', taskId: '', subtaskId: '' });
+
             const tasks = sortTasksForTable(state.tasks || []);
             const total = tasks.length;
             const avgProg = total ? Math.round(tasks.reduce((a, t) => a + (Number(t.progress) || 0), 0) / total) : 0;
@@ -2283,71 +2353,79 @@
             });
 
             const kpiHtml = `
-                <div style="display:table;width:100%;border-collapse:separate;border-spacing:6px 0;margin:0 -6px 14px -6px;">
-                    <div style="display:table-cell;width:25%;background:#F8FAFC;border:1px solid #E2E8F0;border-top:3px solid #EA580C;border-radius:8px;padding:10px;">
-                        <div style="font-size:9px;color:#64748B;font-weight:700;text-transform:uppercase;">Total Tugas</div>
-                        <div style="font-size:18px;font-weight:800;color:#0F172A;margin-top:2px;">${total} <span style="font-size:10px;color:#64748B;font-weight:600;">(${totalSubs} sub)</span></div>
-                    </div>
-                    <div style="display:table-cell;width:25%;background:#F8FAFC;border:1px solid #E2E8F0;border-top:3px solid #059669;border-radius:8px;padding:10px;">
-                        <div style="font-size:9px;color:#64748B;font-weight:700;text-transform:uppercase;">Rata-rata Progres</div>
-                        <div style="font-size:18px;font-weight:800;color:#059669;margin-top:2px;">${avgProg}%</div>
-                    </div>
-                    <div style="display:table-cell;width:25%;background:#F8FAFC;border:1px solid #E2E8F0;border-top:3px solid #1D4ED8;border-radius:8px;padding:10px;">
-                        <div style="font-size:9px;color:#64748B;font-weight:700;text-transform:uppercase;">Biaya Pengajuan</div>
-                        <div style="font-size:13px;font-weight:800;color:#0F172A;margin-top:5px;">${showBudget ? formatRupiah(sumPlan) : '-'}</div>
-                    </div>
-                    <div style="display:table-cell;width:25%;background:#F8FAFC;border:1px solid #E2E8F0;border-top:3px solid #7C3AED;border-radius:8px;padding:10px;">
-                        <div style="font-size:9px;color:#64748B;font-weight:700;text-transform:uppercase;">Biaya Realisasi</div>
-                        <div style="font-size:13px;font-weight:800;color:#EA580C;margin-top:5px;">${showBudget ? formatRupiah(sumActual) : '-'}</div>
-                    </div>
-                </div>
-                <div style="font-size:10px;color:#334155;background:#FFF7ED;border:1px solid #FED7AA;border-radius:6px;padding:7px 10px;margin-bottom:14px;">
+                <table style="width:100%;border-collapse:separate;border-spacing:5px 0;margin:0 0 10px 0;table-layout:fixed;">
+                    <tr>
+                        <td style="width:25%;background:#F8FAFC;border:1px solid #E2E8F0;border-top:3px solid #EA580C;border-radius:6px;padding:8px;vertical-align:top;">
+                            <div style="font-size:8.5px;color:#64748B;font-weight:700;text-transform:uppercase;">Total Tugas</div>
+                            <div style="font-size:15px;font-weight:800;color:#0F172A;margin-top:2px;">${total} <span style="font-size:9px;color:#64748B;font-weight:600;">(${totalSubs} sub)</span></div>
+                        </td>
+                        <td style="width:25%;background:#F8FAFC;border:1px solid #E2E8F0;border-top:3px solid #059669;border-radius:6px;padding:8px;vertical-align:top;">
+                            <div style="font-size:8.5px;color:#64748B;font-weight:700;text-transform:uppercase;">Rata-rata Progres</div>
+                            <div style="font-size:15px;font-weight:800;color:#059669;margin-top:2px;">${avgProg}%</div>
+                        </td>
+                        <td style="width:25%;background:#F8FAFC;border:1px solid #E2E8F0;border-top:3px solid #1D4ED8;border-radius:6px;padding:8px;vertical-align:top;">
+                            <div style="font-size:8.5px;color:#64748B;font-weight:700;text-transform:uppercase;">Biaya Pengajuan</div>
+                            <div style="font-size:11px;font-weight:800;color:#0F172A;margin-top:4px;">${showBudget ? formatRupiah(sumPlan) : '-'}</div>
+                        </td>
+                        <td style="width:25%;background:#F8FAFC;border:1px solid #E2E8F0;border-top:3px solid #7C3AED;border-radius:6px;padding:8px;vertical-align:top;">
+                            <div style="font-size:8.5px;color:#64748B;font-weight:700;text-transform:uppercase;">Biaya Realisasi</div>
+                            <div style="font-size:11px;font-weight:800;color:#EA580C;margin-top:4px;">${showBudget ? formatRupiah(sumActual) : '-'}</div>
+                        </td>
+                    </tr>
+                </table>
+                <div style="box-sizing:border-box;width:100%;font-size:9.5px;color:#334155;background:#FFF7ED;border:1px solid #FED7AA;border-radius:6px;padding:6px 10px;margin-bottom:12px;">
                     <strong>Rekap Status Tugas:</strong> Selesai: <b>${countDone}</b> &nbsp;|&nbsp; Berjalan: <b>${countRun}</b> &nbsp;|&nbsp; Belum Mulai: <b>${countTodo}</b> &nbsp;|&nbsp; Tertunda: <b>${countLate}</b>
                 </div>
             `;
+
+            const aiSectionHtml = buildAiSectionHtmlForPdf(aiAnalysis, 'Analisa & Rekomendasi Gemini AI');
 
             const tasksHtml = tasks.length ? tasks.map((t, idx) => {
                 const tFiles = normalizeFilesList(t.resultFiles, t.resultFileName, t.resultFileData);
                 const subs = Array.isArray(t.subtasks) ? t.subtasks.filter(Boolean) : [];
                 const stCol = getPdfStatusColor(t.status);
                 const subsHtml = subs.length ? `
-                    <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:9.5px;">
+                    <table style="width:100%;border-collapse:collapse;margin-top:7px;font-size:8.5px;table-layout:fixed;word-wrap:break-word;">
                         <thead>
                             <tr style="background:#F1F5F9;color:#334155;text-align:left;">
-                                <th style="padding:5px 6px;border:1px solid #CBD5E1;width:22%;">Subtugas &amp; Deskripsi</th>
-                                <th style="padding:5px 6px;border:1px solid #CBD5E1;width:13%;">PIC</th>
-                                <th style="padding:5px 6px;border:1px solid #CBD5E1;width:13%;">Jadwal</th>
-                                <th style="padding:5px 6px;border:1px solid #CBD5E1;width:11%;">Status</th>
-                                <th style="padding:5px 6px;border:1px solid #CBD5E1;width:24%;">Laporan Subtugas</th>
-                                <th style="padding:5px 6px;border:1px solid #CBD5E1;width:17%;">File Laporan</th>
+                                <th style="padding:4px 5px;border:1px solid #CBD5E1;width:23%;">Subtugas &amp; Deskripsi</th>
+                                <th style="padding:4px 5px;border:1px solid #CBD5E1;width:13%;">PIC</th>
+                                <th style="padding:4px 5px;border:1px solid #CBD5E1;width:14%;">Jadwal</th>
+                                <th style="padding:4px 5px;border:1px solid #CBD5E1;width:11%;">Status</th>
+                                <th style="padding:4px 5px;border:1px solid #CBD5E1;width:23%;">Laporan</th>
+                                <th style="padding:4px 5px;border:1px solid #CBD5E1;width:16%;">File</th>
                             </tr>
                         </thead>
                         <tbody>
                             ${subs.map(s => {
                                 const sFiles = normalizeFilesList(s.resultFiles, s.resultFileName, s.resultFileData);
-                                return `<tr>
-                                    <td style="padding:5px 6px;border:1px solid #E2E8F0;vertical-align:top;"><strong>${escapeHtmlAttr(s.name || 'Subtugas')}</strong>${s.desc ? `<div style="color:#64748B;margin-top:2px;">${escapeHtmlAttr(s.desc)}</div>` : ''}</td>
-                                    <td style="padding:5px 6px;border:1px solid #E2E8F0;vertical-align:top;">${escapeHtmlAttr(getPicName(s.picId || t.picId))}</td>
-                                    <td style="padding:5px 6px;border:1px solid #E2E8F0;vertical-align:top;">${escapeHtmlAttr(s.start || t.start)}<br>s/d ${escapeHtmlAttr(s.end || t.end)}</td>
-                                    <td style="padding:5px 6px;border:1px solid #E2E8F0;vertical-align:top;font-weight:700;color:${getPdfStatusColor(s.status || 'Belum Mulai')};">${escapeHtmlAttr(s.status || 'Belum Mulai')}</td>
-                                    <td style="padding:5px 6px;border:1px solid #E2E8F0;vertical-align:top;">${escapeHtmlAttr(s.report || '-')}</td>
-                                    <td style="padding:5px 6px;border:1px solid #E2E8F0;vertical-align:top;">${sFiles.length ? sFiles.map(f => `• ${escapeHtmlAttr(f.name)}`).join('<br>') : '-'}</td>
+                                return `<tr style="page-break-inside:avoid;">
+                                    <td style="padding:4px 5px;border:1px solid #E2E8F0;vertical-align:top;"><strong>${escapeHtmlAttr(s.name || 'Subtugas')}</strong>${s.desc ? `<div style="color:#64748B;margin-top:2px;">${escapeHtmlAttr(s.desc)}</div>` : ''}</td>
+                                    <td style="padding:4px 5px;border:1px solid #E2E8F0;vertical-align:top;">${escapeHtmlAttr(getPicName(s.picId || t.picId))}</td>
+                                    <td style="padding:4px 5px;border:1px solid #E2E8F0;vertical-align:top;">${escapeHtmlAttr(s.start || t.start)}<br>s/d ${escapeHtmlAttr(s.end || t.end)}</td>
+                                    <td style="padding:4px 5px;border:1px solid #E2E8F0;vertical-align:top;font-weight:700;color:${getPdfStatusColor(s.status || 'Belum Mulai')};">${escapeHtmlAttr(s.status || 'Belum Mulai')}</td>
+                                    <td style="padding:4px 5px;border:1px solid #E2E8F0;vertical-align:top;">${escapeHtmlAttr(s.report || '-')}</td>
+                                    <td style="padding:4px 5px;border:1px solid #E2E8F0;vertical-align:top;">${sFiles.length ? sFiles.map(f => `• ${escapeHtmlAttr(f.name)}`).join('<br>') : '-'}</td>
                                 </tr>`;
                             }).join('')}
                         </tbody>
                     </table>
-                ` : `<div style="font-size:9.5px;color:#64748B;font-style:italic;margin-top:6px;">Tidak ada subtugas.</div>`;
+                ` : `<div style="font-size:8.5px;color:#64748B;font-style:italic;margin-top:5px;">Tidak ada subtugas.</div>`;
 
                 return `
-                    <div style="border:1px solid #CBD5E1;border-left:4px solid ${stCol};border-radius:8px;padding:11px 13px;margin-bottom:12px;page-break-inside:avoid;background:#FFFFFF;">
-                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1px solid #E2E8F0;padding-bottom:6px;">
-                            <div>
-                                <div style="font-size:12.5px;font-weight:800;color:#0F172A;">${idx + 1}. ${escapeHtmlAttr(t.name)}</div>
-                                <div style="font-size:9.5px;color:#475569;margin-top:2px;">PIC: <strong>${escapeHtmlAttr(getPicName(t.picId))}</strong> &nbsp;|&nbsp; Jadwal: <strong>${escapeHtmlAttr(t.start)} s/d ${escapeHtmlAttr(t.end)}</strong> &nbsp;|&nbsp; Progres: <strong>${Number(t.progress) || 0}%</strong></div>
-                            </div>
-                            <span style="font-size:9.5px;font-weight:800;color:#FFFFFF;background:${stCol};padding:3px 9px;border-radius:99px;white-space:nowrap;">${escapeHtmlAttr(t.status || 'Belum Mulai')}</span>
-                        </div>
-                        <div style="font-size:10px;color:#1E293B;margin-top:7px;line-height:1.45;">
+                    <div style="box-sizing:border-box;width:100%;border:1px solid #CBD5E1;border-left:4px solid ${stCol};border-radius:6px;padding:10px 11px;margin-bottom:10px;page-break-inside:avoid;background:#FFFFFF;">
+                        <table style="width:100%;border-collapse:collapse;border-bottom:1px solid #E2E8F0;padding-bottom:5px;">
+                            <tr>
+                                <td style="vertical-align:top;padding-bottom:5px;">
+                                    <div style="font-size:11.5px;font-weight:800;color:#0F172A;">${idx + 1}. ${escapeHtmlAttr(t.name)}</div>
+                                    <div style="font-size:8.8px;color:#475569;margin-top:2px;">PIC: <strong>${escapeHtmlAttr(getPicName(t.picId))}</strong> &nbsp;|&nbsp; Jadwal: <strong>${escapeHtmlAttr(t.start)} s/d ${escapeHtmlAttr(t.end)}</strong> &nbsp;|&nbsp; Progres: <strong>${Number(t.progress) || 0}%</strong></div>
+                                </td>
+                                <td style="width:90px;text-align:right;vertical-align:top;padding-bottom:5px;">
+                                    <span style="display:inline-block;font-size:8.5px;font-weight:800;color:#FFFFFF;background:${stCol};padding:2px 8px;border-radius:99px;">${escapeHtmlAttr(t.status || 'Belum Mulai')}</span>
+                                </td>
+                            </tr>
+                        </table>
+                        <div style="font-size:9.2px;color:#1E293B;margin-top:6px;line-height:1.42;">
                             <div><strong>Deskripsi:</strong> ${escapeHtmlAttr(t.desc || '-')}</div>
                             <div style="margin-top:3px;"><strong>Laporan Tugas:</strong> ${escapeHtmlAttr(t.report || '-')}</div>
                             <div style="margin-top:3px;"><strong>Lampiran File Laporan:</strong> ${tFiles.length ? tFiles.map(f => escapeHtmlAttr(f.name)).join(', ') : '-'}</div>
@@ -2358,122 +2436,148 @@
                 `;
             }).join('') : `<div style="text-align:center;color:#64748B;padding:24px;">Belum ada data tugas.</div>`;
 
-            const html = `<div>${buildPdfHeader('Laporan Lengkap Workplan & Timeline Kerja', state.title || 'KOMDIGI JATIM PENOKOHAN MAS SYADID')}${kpiHtml}${tasksHtml}</div>`;
+            const html = `<div>${buildPdfHeader('Laporan Lengkap Workplan & Timeline Kerja', state.title || 'KOMDIGI JATIM PENOKOHAN MAS SYADID')}${kpiHtml}${aiSectionHtml}${tasksHtml}</div>`;
             generatePdfFromHtml(html, `Laporan_Lengkap_${safePdfFileName(getTodayDateStr())}.pdf`);
         }
 
-        function exportTaskReportPdf(taskId) {
+        async function exportTaskReportPdf(taskId) {
             const t = (state.tasks || []).find(x => x && x.id === taskId);
             if (!t) { showToast('Tugas tidak ditemukan.'); return; }
+            showToast('Mengambil Analisa Gemini AI untuk tugas ini...');
+            const aiAnalysis = await fetchGeminiAnalysisForContext({ mode: 'task', taskId, subtaskId: '' });
+
             const tFiles = normalizeFilesList(t.resultFiles, t.resultFileName, t.resultFileData);
             const subs = Array.isArray(t.subtasks) ? t.subtasks.filter(Boolean) : [];
             const showBudget = canViewRab();
             const stCol = getPdfStatusColor(t.status);
 
             const subsHtml = subs.length ? `
-                <div style="font-size:11.5px;font-weight:800;color:#0F172A;margin:14px 0 6px 0;">Daftar Subtugas (${subs.length})</div>
-                <table style="width:100%;border-collapse:collapse;font-size:10px;">
+                <div style="font-size:11px;font-weight:800;color:#0F172A;margin:12px 0 5px 0;">Daftar Subtugas (${subs.length})</div>
+                <table style="width:100%;border-collapse:collapse;font-size:9px;table-layout:fixed;word-wrap:break-word;">
                     <thead>
                         <tr style="background:#0F172A;color:#FFFFFF;text-align:left;">
-                            <th style="padding:6px 7px;border:1px solid #334155;width:22%;">Subtugas &amp; Deskripsi</th>
-                            <th style="padding:6px 7px;border:1px solid #334155;width:13%;">PIC</th>
-                            <th style="padding:6px 7px;border:1px solid #334155;width:14%;">Jadwal</th>
-                            <th style="padding:6px 7px;border:1px solid #334155;width:11%;">Status</th>
-                            <th style="padding:6px 7px;border:1px solid #334155;width:23%;">Laporan</th>
-                            <th style="padding:6px 7px;border:1px solid #334155;width:17%;">File Laporan</th>
+                            <th style="padding:5px 6px;border:1px solid #334155;width:23%;">Subtugas &amp; Deskripsi</th>
+                            <th style="padding:5px 6px;border:1px solid #334155;width:13%;">PIC</th>
+                            <th style="padding:5px 6px;border:1px solid #334155;width:14%;">Jadwal</th>
+                            <th style="padding:5px 6px;border:1px solid #334155;width:11%;">Status</th>
+                            <th style="padding:5px 6px;border:1px solid #334155;width:23%;">Laporan</th>
+                            <th style="padding:5px 6px;border:1px solid #334155;width:16%;">File</th>
                         </tr>
                     </thead>
                     <tbody>
                         ${subs.map((s, i) => {
                             const sFiles = normalizeFilesList(s.resultFiles, s.resultFileName, s.resultFileData);
-                            return `<tr style="background:${i % 2 === 0 ? '#FFFFFF' : '#F8FAFC'};">
-                                <td style="padding:6px 7px;border:1px solid #CBD5E1;vertical-align:top;"><strong>${escapeHtmlAttr(s.name || 'Subtugas')}</strong>${s.desc ? `<div style="color:#475569;margin-top:2px;">${escapeHtmlAttr(s.desc)}</div>` : ''}</td>
-                                <td style="padding:6px 7px;border:1px solid #CBD5E1;vertical-align:top;">${escapeHtmlAttr(getPicName(s.picId || t.picId))}</td>
-                                <td style="padding:6px 7px;border:1px solid #CBD5E1;vertical-align:top;">${escapeHtmlAttr(s.start || t.start)}<br>s/d ${escapeHtmlAttr(s.end || t.end)}</td>
-                                <td style="padding:6px 7px;border:1px solid #CBD5E1;vertical-align:top;font-weight:700;color:${getPdfStatusColor(s.status || 'Belum Mulai')};">${escapeHtmlAttr(s.status || 'Belum Mulai')}</td>
-                                <td style="padding:6px 7px;border:1px solid #CBD5E1;vertical-align:top;">${escapeHtmlAttr(s.report || '-')}</td>
-                                <td style="padding:6px 7px;border:1px solid #CBD5E1;vertical-align:top;">${sFiles.length ? sFiles.map(f => `• ${escapeHtmlAttr(f.name)}`).join('<br>') : '-'}</td>
+                            return `<tr style="background:${i % 2 === 0 ? '#FFFFFF' : '#F8FAFC'};page-break-inside:avoid;">
+                                <td style="padding:5px 6px;border:1px solid #CBD5E1;vertical-align:top;"><strong>${escapeHtmlAttr(s.name || 'Subtugas')}</strong>${s.desc ? `<div style="color:#475569;margin-top:2px;">${escapeHtmlAttr(s.desc)}</div>` : ''}</td>
+                                <td style="padding:5px 6px;border:1px solid #CBD5E1;vertical-align:top;">${escapeHtmlAttr(getPicName(s.picId || t.picId))}</td>
+                                <td style="padding:5px 6px;border:1px solid #CBD5E1;vertical-align:top;">${escapeHtmlAttr(s.start || t.start)}<br>s/d ${escapeHtmlAttr(s.end || t.end)}</td>
+                                <td style="padding:5px 6px;border:1px solid #CBD5E1;vertical-align:top;font-weight:700;color:${getPdfStatusColor(s.status || 'Belum Mulai')};">${escapeHtmlAttr(s.status || 'Belum Mulai')}</td>
+                                <td style="padding:5px 6px;border:1px solid #CBD5E1;vertical-align:top;">${escapeHtmlAttr(s.report || '-')}</td>
+                                <td style="padding:5px 6px;border:1px solid #CBD5E1;vertical-align:top;">${sFiles.length ? sFiles.map(f => `• ${escapeHtmlAttr(f.name)}`).join('<br>') : '-'}</td>
                             </tr>`;
                         }).join('')}
                     </tbody>
                 </table>
-            ` : `<div style="font-size:10.5px;color:#64748B;margin-top:12px;font-style:italic;">Belum ada subtugas pada tugas ini.</div>`;
+            ` : `<div style="font-size:9.5px;color:#64748B;margin-top:10px;font-style:italic;">Belum ada subtugas pada tugas ini.</div>`;
 
             const html = `
                 <div>
-                    ${buildPdfHeader('Laporan Detail Tugas', t.name)}
-                    <div style="border:1px solid #CBD5E1;border-top:4px solid ${stCol};border-radius:8px;padding:14px;background:#F8FAFC;font-size:11px;line-height:1.55;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                            <div style="font-size:14px;font-weight:800;color:#0F172A;">${escapeHtmlAttr(t.name)}</div>
-                            <span style="font-size:10px;font-weight:800;color:#FFFFFF;background:${stCol};padding:3px 10px;border-radius:99px;">${escapeHtmlAttr(t.status || 'Belum Mulai')}</span>
-                        </div>
-                        <table style="width:100%;border-collapse:collapse;font-size:10.5px;background:#FFFFFF;border:1px solid #E2E8F0;">
-                            <tr><td style="padding:6px 10px;border:1px solid #E2E8F0;width:28%;font-weight:700;background:#F1F5F9;">PIC Utama</td><td style="padding:6px 10px;border:1px solid #E2E8F0;">${escapeHtmlAttr(getPicName(t.picId))}</td></tr>
-                            <tr><td style="padding:6px 10px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">Jadwal Pelaksanaan</td><td style="padding:6px 10px;border:1px solid #E2E8F0;">${escapeHtmlAttr(t.start)} s/d ${escapeHtmlAttr(t.end)}</td></tr>
-                            <tr><td style="padding:6px 10px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">Progres</td><td style="padding:6px 10px;border:1px solid #E2E8F0;font-weight:700;color:#EA580C;">${Number(t.progress) || 0}%</td></tr>
-                            ${showBudget ? `<tr><td style="padding:6px 10px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">Biaya Pengajuan / Realisasi</td><td style="padding:6px 10px;border:1px solid #E2E8F0;">${formatRupiah(t.budgetPlan || 0)} / <strong>${formatRupiah(t.budgetActual || 0)}</strong></td></tr>` : ''}
-                            ${showBudget ? `<tr><td style="padding:6px 10px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">File RAB</td><td style="padding:6px 10px;border:1px solid #E2E8F0;">${t.rabFileName ? escapeHtmlAttr(t.rabFileName) : '-'}</td></tr>` : ''}
-                            <tr><td style="padding:6px 10px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">File Laporan / Hasil</td><td style="padding:6px 10px;border:1px solid #E2E8F0;">${tFiles.length ? tFiles.map(f => `• ${escapeHtmlAttr(f.name)}`).join('<br>') : '-'}</td></tr>
+                    ${buildPdfHeader('Laporan Lengkap Tugas', t.name)}
+                    <div style="box-sizing:border-box;width:100%;border:1px solid #CBD5E1;border-top:4px solid ${stCol};border-radius:6px;padding:12px;background:#F8FAFC;font-size:10px;line-height:1.48;">
+                        <table style="width:100%;border-collapse:collapse;margin-bottom:8px;">
+                            <tr>
+                                <td style="font-size:13px;font-weight:800;color:#0F172A;">${escapeHtmlAttr(t.name)}</td>
+                                <td style="width:95px;text-align:right;"><span style="display:inline-block;font-size:9px;font-weight:800;color:#FFFFFF;background:${stCol};padding:2px 9px;border-radius:99px;">${escapeHtmlAttr(t.status || 'Belum Mulai')}</span></td>
+                            </tr>
                         </table>
-                        <div style="margin-top:10px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:9px 11px;">
-                            <div style="font-size:10px;font-weight:800;color:#475569;text-transform:uppercase;">Deskripsi Tugas</div>
+                        <table style="width:100%;border-collapse:collapse;font-size:9.5px;background:#FFFFFF;border:1px solid #E2E8F0;table-layout:fixed;">
+                            <tr><td style="padding:5px 8px;border:1px solid #E2E8F0;width:30%;font-weight:700;background:#F1F5F9;">PIC Utama</td><td style="padding:5px 8px;border:1px solid #E2E8F0;">${escapeHtmlAttr(getPicName(t.picId))}</td></tr>
+                            <tr><td style="padding:5px 8px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">Jadwal Pelaksanaan</td><td style="padding:5px 8px;border:1px solid #E2E8F0;">${escapeHtmlAttr(t.start)} s/d ${escapeHtmlAttr(t.end)}</td></tr>
+                            <tr><td style="padding:5px 8px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">Progres</td><td style="padding:5px 8px;border:1px solid #E2E8F0;font-weight:700;color:#EA580C;">${Number(t.progress) || 0}%</td></tr>
+                            ${showBudget ? `<tr><td style="padding:5px 8px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">Biaya Pengajuan / Realisasi</td><td style="padding:5px 8px;border:1px solid #E2E8F0;">${formatRupiah(t.budgetPlan || 0)} / <strong>${formatRupiah(t.budgetActual || 0)}</strong></td></tr>` : ''}
+                            ${showBudget ? `<tr><td style="padding:5px 8px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">File RAB</td><td style="padding:5px 8px;border:1px solid #E2E8F0;">${t.rabFileName ? escapeHtmlAttr(t.rabFileName) : '-'}</td></tr>` : ''}
+                            <tr><td style="padding:5px 8px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">File Laporan / Hasil</td><td style="padding:5px 8px;border:1px solid #E2E8F0;">${tFiles.length ? tFiles.map(f => `• ${escapeHtmlAttr(f.name)}`).join('<br>') : '-'}</td></tr>
+                        </table>
+                        <div style="margin-top:8px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:8px 10px;">
+                            <div style="font-size:9px;font-weight:800;color:#475569;text-transform:uppercase;">Deskripsi Tugas</div>
                             <div style="margin-top:3px;color:#1E293B;white-space:pre-wrap;">${escapeHtmlAttr(t.desc || '-')}</div>
                         </div>
-                        <div style="margin-top:8px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:9px 11px;">
-                            <div style="font-size:10px;font-weight:800;color:#475569;text-transform:uppercase;">Laporan Tugas</div>
+                        <div style="margin-top:7px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:8px 10px;">
+                            <div style="font-size:9px;font-weight:800;color:#475569;text-transform:uppercase;">Laporan Tugas</div>
                             <div style="margin-top:3px;color:#1E293B;white-space:pre-wrap;">${escapeHtmlAttr(t.report || '-')}</div>
                         </div>
                     </div>
+                    ${buildAiSectionHtmlForPdf(aiAnalysis, 'Analisa & Rekomendasi Gemini AI — Tugas Ini')}
                     ${subsHtml}
                 </div>
             `;
             generatePdfFromHtml(html, `Laporan_Tugas_${safePdfFileName(t.name)}.pdf`);
         }
 
-        function exportSubtaskReportPdf(taskId, subId) {
+        async function exportSubtaskReportPdf(taskId, subId) {
             const t = (state.tasks || []).find(x => x && x.id === taskId);
             if (!t) { showToast('Tugas induk tidak ditemukan.'); return; }
             const s = (t.subtasks || []).find(x => x && x.id === subId);
             if (!s) { showToast('Subtugas tidak ditemukan.'); return; }
+            showToast('Mengambil Analisa Gemini AI untuk subtugas ini...');
+            const aiAnalysis = await fetchGeminiAnalysisForContext({ mode: 'subtask', taskId, subtaskId: subId });
+
             const sFiles = normalizeFilesList(s.resultFiles, s.resultFileName, s.resultFileData);
             const stCol = getPdfStatusColor(s.status || 'Belum Mulai');
 
             const html = `
                 <div>
-                    ${buildPdfHeader('Laporan Detail Subtugas', `Grup Tugas: ${t.name}`)}
-                    <div style="border:1px solid #CBD5E1;border-top:4px solid ${stCol};border-radius:8px;padding:15px;background:#F8FAFC;font-size:11px;line-height:1.55;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                            <div>
-                                <div style="font-size:15px;font-weight:800;color:#0F172A;">${escapeHtmlAttr(s.name || 'Subtugas')}</div>
-                                <div style="font-size:10.5px;color:#475569;margin-top:2px;">Bagian dari Tugas: <strong>${escapeHtmlAttr(t.name)}</strong></div>
-                            </div>
-                            <span style="font-size:10px;font-weight:800;color:#FFFFFF;background:${stCol};padding:3px 10px;border-radius:99px;">${escapeHtmlAttr(s.status || 'Belum Mulai')}</span>
-                        </div>
-                        <table style="width:100%;border-collapse:collapse;font-size:10.5px;background:#FFFFFF;border:1px solid #E2E8F0;">
-                            <tr><td style="padding:6px 10px;border:1px solid #E2E8F0;width:30%;font-weight:700;background:#F1F5F9;">PIC Subtugas</td><td style="padding:6px 10px;border:1px solid #E2E8F0;">${escapeHtmlAttr(getPicName(s.picId || t.picId))}</td></tr>
-                            <tr><td style="padding:6px 10px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">Jadwal Subtugas</td><td style="padding:6px 10px;border:1px solid #E2E8F0;">${escapeHtmlAttr(s.start || t.start)} s/d ${escapeHtmlAttr(s.end || t.end)}</td></tr>
-                            <tr><td style="padding:6px 10px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">PIC Tugas Induk</td><td style="padding:6px 10px;border:1px solid #E2E8F0;">${escapeHtmlAttr(getPicName(t.picId))} (${escapeHtmlAttr(t.status || 'Belum Mulai')} • ${Number(t.progress) || 0}%)</td></tr>
-                            <tr><td style="padding:6px 10px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">File Laporan / Hasil</td><td style="padding:6px 10px;border:1px solid #E2E8F0;">${sFiles.length ? sFiles.map(f => `• ${escapeHtmlAttr(f.name)}`).join('<br>') : '-'}</td></tr>
+                    ${buildPdfHeader('Laporan Lengkap Subtugas', `Grup Tugas: ${t.name}`)}
+                    <div style="box-sizing:border-box;width:100%;border:1px solid #CBD5E1;border-top:4px solid ${stCol};border-radius:6px;padding:13px;background:#F8FAFC;font-size:10px;line-height:1.48;">
+                        <table style="width:100%;border-collapse:collapse;margin-bottom:8px;">
+                            <tr>
+                                <td>
+                                    <div style="font-size:13.5px;font-weight:800;color:#0F172A;">${escapeHtmlAttr(s.name || 'Subtugas')}</div>
+                                    <div style="font-size:9.5px;color:#475569;margin-top:2px;">Bagian dari Tugas: <strong>${escapeHtmlAttr(t.name)}</strong></div>
+                                </td>
+                                <td style="width:95px;text-align:right;vertical-align:top;"><span style="display:inline-block;font-size:9px;font-weight:800;color:#FFFFFF;background:${stCol};padding:2px 9px;border-radius:99px;">${escapeHtmlAttr(s.status || 'Belum Mulai')}</span></td>
+                            </tr>
                         </table>
-                        <div style="margin-top:10px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:10px 12px;">
-                            <div style="font-size:10px;font-weight:800;color:#475569;text-transform:uppercase;">Deskripsi Subtugas</div>
-                            <div style="margin-top:4px;color:#1E293B;white-space:pre-wrap;">${escapeHtmlAttr(s.desc || '-')}</div>
+                        <table style="width:100%;border-collapse:collapse;font-size:9.5px;background:#FFFFFF;border:1px solid #E2E8F0;table-layout:fixed;">
+                            <tr><td style="padding:5px 8px;border:1px solid #E2E8F0;width:30%;font-weight:700;background:#F1F5F9;">PIC Subtugas</td><td style="padding:5px 8px;border:1px solid #E2E8F0;">${escapeHtmlAttr(getPicName(s.picId || t.picId))}</td></tr>
+                            <tr><td style="padding:5px 8px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">Jadwal Subtugas</td><td style="padding:5px 8px;border:1px solid #E2E8F0;">${escapeHtmlAttr(s.start || t.start)} s/d ${escapeHtmlAttr(s.end || t.end)}</td></tr>
+                            <tr><td style="padding:5px 8px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">PIC Tugas Induk</td><td style="padding:5px 8px;border:1px solid #E2E8F0;">${escapeHtmlAttr(getPicName(t.picId))} (${escapeHtmlAttr(t.status || 'Belum Mulai')} • ${Number(t.progress) || 0}%)</td></tr>
+                            <tr><td style="padding:5px 8px;border:1px solid #E2E8F0;font-weight:700;background:#F1F5F9;">File Laporan / Hasil</td><td style="padding:5px 8px;border:1px solid #E2E8F0;">${sFiles.length ? sFiles.map(f => `• ${escapeHtmlAttr(f.name)}`).join('<br>') : '-'}</td></tr>
+                        </table>
+                        <div style="margin-top:8px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:9px 10px;">
+                            <div style="font-size:9px;font-weight:800;color:#475569;text-transform:uppercase;">Deskripsi Subtugas</div>
+                            <div style="margin-top:3px;color:#1E293B;white-space:pre-wrap;">${escapeHtmlAttr(s.desc || '-')}</div>
                         </div>
-                        <div style="margin-top:9px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:10px 12px;">
-                            <div style="font-size:10px;font-weight:800;color:#475569;text-transform:uppercase;">Laporan Subtugas</div>
-                            <div style="margin-top:4px;color:#1E293B;white-space:pre-wrap;">${escapeHtmlAttr(s.report || '-')}</div>
+                        <div style="margin-top:7px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:9px 10px;">
+                            <div style="font-size:9px;font-weight:800;color:#475569;text-transform:uppercase;">Laporan Subtugas</div>
+                            <div style="margin-top:3px;color:#1E293B;white-space:pre-wrap;">${escapeHtmlAttr(s.report || '-')}</div>
                         </div>
                     </div>
+                    ${buildAiSectionHtmlForPdf(aiAnalysis, 'Analisa & Rekomendasi Gemini AI — Subtugas Ini')}
                 </div>
             `;
             generatePdfFromHtml(html, `Laporan_Subtugas_${safePdfFileName(s.name || 'subtugas')}.pdf`);
         }
 
+        function exportTaskReportPdfFromModal() {
+            const taskId = document.getElementById('taskId').value;
+            if (!taskId) { showToast('Simpan tugas terlebih dahulu sebelum ekspor PDF.'); return; }
+            exportTaskReportPdf(taskId);
+        }
         function exportSubtaskReportPdfFromModal() {
             const taskId = document.getElementById('subModalTaskId').value;
             const subId = document.getElementById('subModalSubId').value;
             if (!taskId || !subId) { showToast('Simpan subtugas terlebih dahulu.'); return; }
             exportSubtaskReportPdf(taskId, subId);
+        }
+        function exportPdfFromCurrentGeminiContext() {
+            if (currentGeminiContext.mode === 'task' && currentGeminiContext.taskId) {
+                exportTaskReportPdf(currentGeminiContext.taskId);
+            } else if (currentGeminiContext.mode === 'subtask' && currentGeminiContext.taskId && currentGeminiContext.subtaskId) {
+                exportSubtaskReportPdf(currentGeminiContext.taskId, currentGeminiContext.subtaskId);
+            } else {
+                exportFullReportPdf();
+            }
         }
 
         // ======================== ANALISA AI (GEMINI) ========================
@@ -2494,6 +2598,7 @@
             const t = (state.tasks || []).find(x => x && x.id === taskId);
             if (!t) return;
             currentGeminiContext = { mode: 'task', taskId, subtaskId: '' };
+            lastGeminiAnalysisText = '';
             const meta = document.getElementById('geminiMetaText');
             if (meta) meta.textContent = `Analisa Tugas: ${t.name}`;
             document.getElementById('geminiModal').classList.remove('hidden');
@@ -2505,6 +2610,7 @@
             const s = t && Array.isArray(t.subtasks) ? t.subtasks.find(x => x && x.id === subtaskId) : null;
             if (!t || !s) return;
             currentGeminiContext = { mode: 'subtask', taskId, subtaskId };
+            lastGeminiAnalysisText = '';
             const meta = document.getElementById('geminiMetaText');
             if (meta) meta.textContent = `Analisa Subtugas: ${s.name || 'Subtugas'} (Tugas: ${t.name})`;
             document.getElementById('geminiModal').classList.remove('hidden');
@@ -2529,14 +2635,15 @@
                 .replace(/^\s*[-*]\s+(.+)$/gm, '<div class="flex items-start gap-2 pl-1"><span class="text-indigo-600 font-bold">•</span><span>$1</span></div>')
                 .replace(/\n/g, '<br>');
         }
-        function buildGeminiSummaryText() {
+        function buildGeminiSummaryTextForContext(ctx) {
+            const targetCtx = ctx || currentGeminiContext || { mode: 'all', taskId: '', subtaskId: '' };
             const tasks = state.tasks || [];
             if (!tasks.length) return 'Belum ada data tugas pada workplan.';
             const todayStr = getTodayDateStr();
 
-            if (currentGeminiContext.mode === 'subtask') {
-                const t = tasks.find(x => x && x.id === currentGeminiContext.taskId);
-                const s = t && Array.isArray(t.subtasks) ? t.subtasks.find(x => x && x.id === currentGeminiContext.subtaskId) : null;
+            if (targetCtx.mode === 'subtask') {
+                const t = tasks.find(x => x && x.id === targetCtx.taskId);
+                const s = t && Array.isArray(t.subtasks) ? t.subtasks.find(x => x && x.id === targetCtx.subtaskId) : null;
                 if (t && s) {
                     const sFiles = normalizeFilesList(s.resultFiles, s.resultFileName, s.resultFileData).map(f => f.name);
                     return [
@@ -2552,8 +2659,8 @@
                 }
             }
 
-            if (currentGeminiContext.mode === 'task') {
-                const t = tasks.find(x => x && x.id === currentGeminiContext.taskId);
+            if (targetCtx.mode === 'task') {
+                const t = tasks.find(x => x && x.id === targetCtx.taskId);
                 if (t) {
                     const tFiles = normalizeFilesList(t.resultFiles, t.resultFileName, t.resultFileData).map(f => f.name);
                     const subs = (t.subtasks || []).filter(Boolean).map(s => {
@@ -2596,6 +2703,9 @@
                 return `- [Tugas] ${t.name} | PIC: ${getPicName(t.picId)} | Status: ${t.status || 'Belum Mulai'} | Progres: ${t.progress || 0}% | Jadwal: ${t.start} s/d ${t.end} | Pengajuan: ${formatRupiah(t.budgetPlan || 0)} | Realisasi: ${formatRupiah(t.budgetActual || 0)} | RAB: ${rabInfo} | Laporan: ${reportInfo} | File Laporan: ${tFiles.length ? tFiles.join(', ') : 'Belum ada'}${subs ? '\n' + subs : ''}`;
             }).join('\n');
             return header + '\n' + lines;
+        }
+        function buildGeminiSummaryText() {
+            return buildGeminiSummaryTextForContext(currentGeminiContext);
         }
         async function runGeminiAnalysis() {
             const url = getCloudUrl();
@@ -2700,23 +2810,15 @@
             }
         }
 
-        // ======================== EXPORT CORPORATE REPORT PRESENTASI (.PPTX) ========================
-        async function exportCorporatePptWithGemini() {
+        // ======================== EXPORT PRESENTASI PPT AI (.PPTX) — KESELURUHAN, TUGAS, SUBTUGAS ========================
+        async function generateAndDownloadPptForContext(ctx, fileNameBase, toastLabel) {
             const url = getCloudUrl();
             if (!url) { showToast('URL Cloud Google Apps Script belum diatur.'); return; }
             if (typeof PptxGenJS === 'undefined') { showToast('Library PowerPoint belum siap. Periksa koneksi internet.'); return; }
 
-            const btn = document.getElementById('btnExportPptGemini');
-            const oldHtml = btn ? btn.innerHTML : '';
-            if (btn) { btn.disabled = true; btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Menyusun PPT...</span>'; refreshIcons(); }
-            showToast('Menyusun Corporate Report Presentasi...');
-
+            showToast(toastLabel || 'Menyusun Presentasi PowerPoint dengan Gemini AI...');
             try {
-                const prevCtx = currentGeminiContext;
-                currentGeminiContext = { mode: 'all', taskId: '', subtaskId: '' };
-                const summary = buildGeminiSummaryText();
-                currentGeminiContext = prevCtx;
-
+                const summary = buildGeminiSummaryTextForContext(ctx);
                 const res = await fetchWithTimeout(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -2733,7 +2835,7 @@
                 const deck = json.deck;
                 const pptx = new PptxGenJS();
                 pptx.layout = 'LAYOUT_16x9';
-                pptx.title = deck.title || 'Corporate Report KOMDIGI JATIM';
+                pptx.title = deck.title || 'Laporan Presentasi KOMDIGI JATIM';
 
                 // Slide Cover
                 const cover = pptx.addSlide();
@@ -2743,25 +2845,22 @@
                 cover.addText('CORPORATE REPORT • KOMDIGI JATIM', { x: 0.75, y: 1.1, w: 8.5, h: 0.35, fontSize: 12, bold: true, color: 'FDBA74' });
                 cover.addText(deck.title || state.title || 'Laporan Eksekutif Workplan', { x: 0.75, y: 1.75, w: 8.5, h: 1.5, fontSize: 32, bold: true, color: 'FFFFFF' });
                 cover.addText(deck.subtitle || `Tanggal Laporan: ${getTodayDateStr()}`, { x: 0.75, y: 3.4, w: 8.5, h: 0.6, fontSize: 15, color: 'CBD5E1' });
-                cover.addText('Disusun secara otomatis dari data Timeline, Biaya, RAB & Laporan Kerja', { x: 0.75, y: 4.9, w: 8.5, h: 0.35, fontSize: 10, color: '94A3B8' });
+                cover.addText('Disusun otomatis dengan Gemini AI dari data Timeline, Biaya, RAB & Laporan Kerja', { x: 0.75, y: 4.9, w: 8.5, h: 0.35, fontSize: 10, color: '94A3B8' });
 
                 // Content Slides
                 deck.slides.forEach((s, idx) => {
                     const slide = pptx.addSlide();
                     slide.background = { color: 'F8FAFC' };
-                    // Header Bar
                     slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.95, fill: { color: '0F172A' } });
                     slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0.95, w: 10, h: 0.06, fill: { color: 'EA580C' } });
                     slide.addText((s.tag || `SLIDE ${idx + 1}`).toUpperCase(), { x: 0.55, y: 0.14, w: 8.5, h: 0.25, fontSize: 10, bold: true, color: 'FDBA74' });
                     slide.addText(s.title || `Bagian ${idx + 1}`, { x: 0.55, y: 0.38, w: 8.9, h: 0.45, fontSize: 21, bold: true, color: 'FFFFFF' });
 
-                    // Main Card
                     slide.addShape(pptx.ShapeType.roundRect, { x: 0.55, y: 1.25, w: 8.9, h: 3.45, fill: { color: 'FFFFFF' }, line: { color: 'E2E8F0', pt: 1 } });
                     const bullets = Array.isArray(s.bullets) ? s.bullets : [];
                     const bulletItems = bullets.map(b => ({ text: String(b), options: { bullet: { code: '25AA', color: 'EA580C' }, breakLine: true, paraSpaceAfter: 10 } }));
                     slide.addText(bulletItems.length ? bulletItems : [{ text: 'Tidak ada poin data.' }], { x: 0.85, y: 1.48, w: 8.3, h: 3.0, fontSize: 14, color: '1E293B', valign: 'top' });
 
-                    // Bottom Note Bar
                     if (s.note) {
                         slide.addShape(pptx.ShapeType.roundRect, { x: 0.55, y: 4.82, w: 8.9, h: 0.5, fill: { color: 'FFF7ED' }, line: { color: 'FED7AA', pt: 1 } });
                         slide.addText(`Catatan: ${s.note}`, { x: 0.72, y: 4.88, w: 8.55, h: 0.38, fontSize: 10.5, italic: true, color: '9A3412', valign: 'middle' });
@@ -2769,13 +2868,64 @@
                     slide.addText(`${idx + 2} / ${deck.slides.length + 1}`, { x: 9.0, y: 5.34, w: 0.8, h: 0.25, fontSize: 9, color: '64748B', align: 'right' });
                 });
 
-                const fileName = `Corporate_Report_KOMDIGI_${getTodayDateStr()}.pptx`;
+                const fileName = `${safePdfFileName(fileNameBase)}_${getTodayDateStr()}.pptx`;
                 await pptx.writeFile({ fileName });
                 showToast(`Presentasi "${fileName}" berhasil diunduh.`);
             } catch (err) {
                 showToast('Gagal membuat PPT: ' + (err.message || err));
+            }
+        }
+        async function exportCorporatePptWithGemini() {
+            const btn = document.getElementById('btnExportPptGemini');
+            const oldHtml = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Menyusun PPT...</span>'; refreshIcons(); }
+            try {
+                await generateAndDownloadPptForContext(
+                    { mode: 'all', taskId: '', subtaskId: '' },
+                    'Corporate_Report_KOMDIGI',
+                    'Menyusun Corporate Report Presentasi...'
+                );
             } finally {
                 if (btn) { btn.disabled = false; btn.innerHTML = oldHtml; refreshIcons(); }
+            }
+        }
+        function exportTaskPptWithGemini(taskId) {
+            const t = (state.tasks || []).find(x => x && x.id === taskId);
+            if (!t) { showToast('Tugas tidak ditemukan.'); return; }
+            generateAndDownloadPptForContext(
+                { mode: 'task', taskId, subtaskId: '' },
+                `PPT_Tugas_${t.name}`,
+                `Menyusun Presentasi PPT AI untuk tugas "${t.name}"...`
+            );
+        }
+        function exportSubtaskPptWithGemini(taskId, subId) {
+            const t = (state.tasks || []).find(x => x && x.id === taskId);
+            const s = t && Array.isArray(t.subtasks) ? t.subtasks.find(x => x && x.id === subId) : null;
+            if (!t || !s) { showToast('Subtugas tidak ditemukan.'); return; }
+            generateAndDownloadPptForContext(
+                { mode: 'subtask', taskId, subtaskId: subId },
+                `PPT_Subtugas_${s.name || 'subtugas'}`,
+                `Menyusun Presentasi PPT AI untuk subtugas "${s.name || 'Subtugas'}"...`
+            );
+        }
+        function exportTaskPptFromModal() {
+            const taskId = document.getElementById('taskId').value;
+            if (!taskId) { showToast('Simpan tugas terlebih dahulu sebelum membuat PPT.'); return; }
+            exportTaskPptWithGemini(taskId);
+        }
+        function exportSubtaskPptFromModal() {
+            const taskId = document.getElementById('subModalTaskId').value;
+            const subId = document.getElementById('subModalSubId').value;
+            if (!taskId || !subId) { showToast('Simpan subtugas terlebih dahulu.'); return; }
+            exportSubtaskPptWithGemini(taskId, subId);
+        }
+        function exportPptFromCurrentGeminiContext() {
+            if (currentGeminiContext.mode === 'task' && currentGeminiContext.taskId) {
+                exportTaskPptWithGemini(currentGeminiContext.taskId);
+            } else if (currentGeminiContext.mode === 'subtask' && currentGeminiContext.taskId && currentGeminiContext.subtaskId) {
+                exportSubtaskPptWithGemini(currentGeminiContext.taskId, currentGeminiContext.subtaskId);
+            } else {
+                exportCorporatePptWithGemini();
             }
         }
 
