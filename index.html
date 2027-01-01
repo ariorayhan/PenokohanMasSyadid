@@ -667,7 +667,7 @@
         const CLOUD_URL_KEY = 'komdigi_jatimers_cloud_url';
         const HASH_PREFIX = 'sha256:';
         const REALTIME_POLL_MS = 2000;
-        const SYNC_GRACE_MS = 3500;
+        const SYNC_GRACE_MS = 6500;
         const DELETED_TASK_TTL_MS = 1000 * 60 * 60 * 24;
         const NEW_ITEM_WINDOW_MS = 1000 * 60 * 60 * 24;
         const PIC_NOTIF_LOG_LIMIT = 200;
@@ -1133,19 +1133,7 @@
         }
 
         function loadLocalState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed.pics) && parsed.pics.length) state.pics = parsed.pics;
-                    if (Array.isArray(parsed.tasks)) state.tasks = parsed.tasks;
-                    if (parsed.deletedTasks && typeof parsed.deletedTasks === 'object') state.deletedTasks = parsed.deletedTasks;
-                    if (parsed.deletedSubtasks && typeof parsed.deletedSubtasks === 'object') state.deletedSubtasks = parsed.deletedSubtasks;
-                    if (parsed.notificationLogs && typeof parsed.notificationLogs === 'object') state.notificationLogs = parsed.notificationLogs;
-                    if (Array.isArray(parsed.messages)) state.messages = parsed.messages;
-                    if (parsed.presence && typeof parsed.presence === 'object') state.presence = parsed.presence;
-                }
-            } catch (e) {}
+            
         }
 
         function initBroadcastSync() {
