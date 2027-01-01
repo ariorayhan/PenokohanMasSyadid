@@ -666,8 +666,8 @@
         const SESSION_KEY = 'komdigi_jatimers_session';
         const CLOUD_URL_KEY = 'komdigi_jatimers_cloud_url';
         const HASH_PREFIX = 'sha256:';
-        const REALTIME_POLL_MS = 2000;
-        const SYNC_GRACE_MS = 6500;
+        const REALTIME_POLL_MS = 1000;
+        const SYNC_GRACE_MS = 1500;
         const DELETED_TASK_TTL_MS = 1000 * 60 * 60 * 24;
         const NEW_ITEM_WINDOW_MS = 1000 * 60 * 60 * 24;
         const PIC_NOTIF_LOG_LIMIT = 200;
@@ -678,12 +678,7 @@
 
         const defaultTasks = [
             {
-                id: 'T01', name: 'Perencanaan & Rapat Koordinasi Awal', desc: 'Menyelaraskan target kerja awal.', picId: 'PIC01',
-                createdById: 'PIC_SA', createdByName: 'Super Admin', createdAt: '2026-01-05T08:00:00.000Z',
-                start: '2026-01-05', end: '2026-01-12', status: 'Selesai', progress: 100, budgetPlan: 5000000, budgetActual: 4750000,
-                report: 'Selesai.', rabFileName: '', rabFileData: '', resultFileName: '', resultFileData: '',
-                subtasks: [{ id: 'S01', name: 'Penyusunan KAK', desc: 'Menyusun Kerangka Acuan Kerja.', picId: 'PIC01', createdById: 'PIC_SA', createdByName: 'Super Admin', createdAt: '2026-01-05T08:00:00.000Z', start: '2026-01-05', end: '2026-01-08', status: 'Selesai', done: true, report: '', resultFileName: '', resultFileData: '' }]
-            }
+                }
         ];
 
         let state = { title: 'KOMDIGI JATIMers WORKPLAN', pics: [...defaultPics], tasks: [...defaultTasks], deletedTasks: {}, deletedSubtasks: {}, notificationLogs: {}, messages: [], presence: {} };
