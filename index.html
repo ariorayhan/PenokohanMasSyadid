@@ -67,11 +67,19 @@
                     </div>
                     <div class="min-w-0">
                         <h1 id="appTitle" class="text-sm sm:text-base font-extrabold text-gray-900 leading-tight truncate">KOMDIGI JATIM PENOKOHAN MAS SYADID</h1>
-                        <div class="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-gray-500 truncate">
-                            <span id="cloudStatusBadge" class="inline-flex items-center gap-1 font-medium text-emerald-600 shrink-0">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud Siap
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] text-gray-500 mt-0.5">
+                            <span id="dbConnectionBadge" class="inline-flex items-center gap-1 font-semibold text-gray-500 shrink-0" title="Status koneksi ke database Google Sheets">
+                                <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span> DB: Memeriksa...
                             </span>
                             <span>•</span>
+                            <span id="dbSaveStatusBadge" class="inline-flex items-center gap-1 font-semibold text-emerald-600 shrink-0" title="Status penyimpanan terakhir ke database">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Simpan: Siap
+                            </span>
+                            <button id="btnRetryUploadHeader" type="button" onclick="retryUploadToCloud()" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold shadow-xs transition-colors shrink-0">
+                                <i data-lucide="refresh-cw" class="w-2.5 h-2.5"></i>
+                                <span>Ulangi Upload</span>
+                            </button>
+                            <span class="hidden sm:inline">•</span>
                             <span id="currentUserBadge" class="font-semibold text-gray-700 truncate">-</span>
                         </div>
                     </div>
@@ -577,10 +585,24 @@
             </div>
             <div class="p-6 space-y-4">
                 <input id="cloudUrlInput" type="url" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300">
-                <div class="grid grid-cols-2 gap-3">
-                    <button type="button" onclick="syncToCloud()" class="py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"><i data-lucide="upload-cloud" class="w-4 h-4"></i><span>Simpan ke Sheets</span></button>
-                    <button type="button" onclick="loadFromCloud()" class="py-2.5 px-4 rounded-xl bg-blue-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"><i data-lucide="download-cloud" class="w-4 h-4"></i><span>Muat dari Sheets</span></button>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-600 font-medium">Koneksi Database:</span>
+                        <span id="cloudModalDbConn" class="font-bold text-slate-700">Memeriksa...</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-600 font-medium">Status Simpan Terakhir:</span>
+                        <span id="cloudModalSaveStatus" class="font-bold text-emerald-700">Siap</span>
+                    </div>
                 </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" onclick="syncToCloud(false)" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"><i data-lucide="upload-cloud" class="w-4 h-4"></i><span>Simpan ke Sheets</span></button>
+                    <button type="button" onclick="loadFromCloud(false, false)" class="py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"><i data-lucide="download-cloud" class="w-4 h-4"></i><span>Muat dari Sheets</span></button>
+                </div>
+                <button id="btnRetryUploadModal" type="button" onclick="retryUploadToCloud()" class="hidden w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    <span>Ulangi Upload Data yang Gagal</span>
+                </button>
                 <p id="cloudModalStatus" class="text-xs text-slate-500 text-center"></p>
             </div>
         </div>
@@ -668,7 +690,7 @@
         const CLOUD_URL_KEY = 'komdigi_jatimers_cloud_url';
         const HASH_PREFIX = 'sha256:';
         const REALTIME_POLL_MS = 5000;
-        const SYNC_GRACE_MS = 8000;
+        const SYNC_GRACE_MS = 18000;
         const DELETED_TASK_TTL_MS = 1000 * 60 * 60 * 24;
         const NEW_ITEM_WINDOW_MS = 1000 * 60 * 60 * 24;
         const PIC_NOTIF_LOG_LIMIT = 200;
@@ -707,6 +729,7 @@
         let pendingLocalMessages = {};
         let lastKnownMessageIds = new Set();
         let hasInitializedMessageBaseline = false;
+        let lastUploadFailed = false;
         const TAB_SESSION_ID = 'TAB_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
         const POPUP_SEEN_KEY_PREFIX = 'komdigi_jatimers_popup_seen_';
         const NOTIF_READ_KEY_PREFIX = 'komdigi_jatimers_notif_read_';
@@ -775,11 +798,75 @@
             window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
         }
 
+        function setDbConnectionStatus(isConnected, label = '') {
+            const badge = document.getElementById('dbConnectionBadge');
+            const modalEl = document.getElementById('cloudModalDbConn');
+            const text = label || (isConnected ? 'DB: Terhubung' : 'DB: Terputus');
+            const colorCls = isConnected ? 'text-emerald-600' : 'text-rose-600';
+            const dotCls = isConnected ? 'bg-emerald-500' : 'bg-rose-500';
+            if (badge) {
+                badge.className = `inline-flex items-center gap-1 font-semibold ${colorCls} shrink-0`;
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotCls}"></span> ${escapeHtmlAttr(text)}`;
+            }
+            if (modalEl) {
+                modalEl.className = `font-bold ${isConnected ? 'text-emerald-700' : 'text-rose-700'}`;
+                modalEl.textContent = isConnected ? 'Terhubung' : 'Terputus / Gagal';
+            }
+        }
+
+        function setDbSaveStatus(statusType, label = '') {
+            // statusType: 'idle' | 'saving' | 'saved' | 'failed'
+            const badge = document.getElementById('dbSaveStatusBadge');
+            const modalEl = document.getElementById('cloudModalSaveStatus');
+            const retryHeader = document.getElementById('btnRetryUploadHeader');
+            const retryModal = document.getElementById('btnRetryUploadModal');
+
+            let text = label;
+            let colorCls = 'text-emerald-600';
+            let dotCls = 'bg-emerald-500';
+            let showRetry = false;
+
+            if (statusType === 'saving') {
+                text = label || 'Menyimpan...';
+                colorCls = 'text-amber-600';
+                dotCls = 'bg-amber-500 animate-pulse';
+            } else if (statusType === 'saved') {
+                text = label || 'Tersimpan';
+                colorCls = 'text-emerald-600';
+                dotCls = 'bg-emerald-500';
+                lastUploadFailed = false;
+            } else if (statusType === 'failed') {
+                text = label || 'Gagal Simpan!';
+                colorCls = 'text-rose-600';
+                dotCls = 'bg-rose-500';
+                showRetry = true;
+                lastUploadFailed = true;
+            } else {
+                text = label || 'Siap';
+                colorCls = 'text-gray-500';
+                dotCls = 'bg-gray-400';
+            }
+
+            if (badge) {
+                badge.className = `inline-flex items-center gap-1 font-semibold ${colorCls} shrink-0`;
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotCls}"></span> Simpan: ${escapeHtmlAttr(text)}`;
+            }
+            if (modalEl) {
+                modalEl.className = `font-bold ${statusType === 'failed' ? 'text-rose-700' : (statusType === 'saving' ? 'text-amber-700' : 'text-emerald-700')}`;
+                modalEl.textContent = text;
+            }
+            if (retryHeader) retryHeader.classList.toggle('hidden', !showRetry);
+            if (retryModal) retryModal.classList.toggle('hidden', !showRetry);
+            refreshIcons();
+        }
+
+        async function retryUploadToCloud() {
+            showToast('Mengulangi upload data ke database...');
+            await syncToCloud(false);
+        }
+
         function setCloudBadge(text, isOk = true) {
-            const badge = document.getElementById('cloudStatusBadge');
-            if (!badge) return;
-            badge.className = `inline-flex items-center gap-1 font-medium ${isOk ? 'text-emerald-600' : 'text-amber-600'}`;
-            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isOk ? 'bg-emerald-500' : 'bg-amber-500'}"></span> ${escapeHtmlAttr(text)}`;
+            setDbConnectionStatus(isOk, isOk ? `DB: Terhubung` : `DB: ${text}`);
         }
 
         function escapeHtmlAttr(val) {
@@ -1298,12 +1385,19 @@
                 if (!lt || !lt.id) return;
                 const pend = pendingLocalTasks[lt.id];
                 if (pend && pend.deleted) { map.delete(lt.id); return; }
+                const delEntry = deletedMap[lt.id];
+                const delMs = delEntry && delEntry.deletedAt ? new Date(delEntry.deletedAt).getTime() : 0;
+                if (delMs && delMs >= (Number(lt.updatedAt) || 0)) { map.delete(lt.id); return; }
+
                 const existing = map.get(lt.id);
                 if (existing) {
                     if (pend && (now - pend.updatedAt) < 120000 && (Number(lt.updatedAt) || 0) >= (Number(existing.updatedAt) || 0)) {
                         map.set(lt.id, filterDeletedSubtasks(lt));
+                    } else if ((Number(lt.updatedAt) || 0) > (Number(existing.updatedAt) || 0)) {
+                        map.set(lt.id, filterDeletedSubtasks(lt));
                     }
-                } else if (pend && (now - pend.updatedAt) < 120000) {
+                } else {
+                    // Pertahankan data lokal jika tidak ada di state.deletedTasks
                     map.set(lt.id, filterDeletedSubtasks(lt));
                 }
             });
@@ -1985,7 +2079,10 @@
 
         async function loadFromCloud(silent = false, fromPoll = false) {
             const url = getCloudUrl();
-            if (!url) return;
+            if (!url) {
+                setDbConnectionStatus(false, 'DB: URL Kosong');
+                return;
+            }
             if (isCloudFetching && (Date.now() - cloudFetchStartedAt) < 12000) return;
             if (fromPoll && (isCloudSyncing || hasPendingLocalSync || (Date.now() - lastSyncCompletedAt) < SYNC_GRACE_MS)) return;
             isCloudFetching = true;
@@ -2002,7 +2099,12 @@
                     state.notificationLogs = mergeNotificationLogsMap(remoteData.notificationLogs, state.notificationLogs);
                     cleanupDeletedTasks();
                     if (Array.isArray(remoteData.pics) && remoteData.pics.length) state.pics = remoteData.pics;
-                    if (Array.isArray(remoteData.tasks)) state.tasks = mergeTasksWithLocalPending(remoteData.tasks, prevTasks);
+                    if (Array.isArray(remoteData.tasks)) {
+                        const allPrevDeleted = prevTasks.length > 0 && prevTasks.every(t => state.deletedTasks && state.deletedTasks[t.id]);
+                        if (remoteData.tasks.length > 0 || prevTasks.length === 0 || allPrevDeleted) {
+                            state.tasks = mergeTasksWithLocalPending(remoteData.tasks, prevTasks);
+                        }
+                    }
                     if (Array.isArray(remoteData.messages)) state.messages = mergeMessagesWithLocalPending(remoteData.messages, state.messages);
                     if (remoteData.presence && typeof remoteData.presence === 'object') state.presence = mergePresenceMap(remoteData.presence, state.presence);
                     applyAutoStatusTransitions();
@@ -2025,16 +2127,16 @@
                         checkNewIncomingMessagePopups();
                     }
                     renderAll();
-                    setCloudBadge('Tersinkronisasi', true);
+                    setDbConnectionStatus(true, 'DB: Terhubung');
                     if (!silent) showToast(`Berhasil memuat ${state.tasks.length} tugas dari Sheets.`);
                 } else {
                     console.warn('Respons cloud tidak memiliki struktur data yang valid:', json);
-                    setCloudBadge('Format Cloud Kosong', false);
+                    setDbConnectionStatus(false, 'DB: Format Salah');
                     if (!silent) showToast('Respons cloud tidak berisi data tugas/PIC.');
                 }
             } catch (e) {
                 console.warn('Gagal memuat dari cloud:', e);
-                setCloudBadge('Mode Lokal', false);
+                setDbConnectionStatus(false, 'DB: Terputus');
             } finally {
                 isCloudFetching = false;
             }
@@ -2042,17 +2144,25 @@
 
         async function syncToCloud(silent = false) {
             const url = (document.getElementById('cloudUrlInput') && document.getElementById('cloudUrlInput').value.trim()) || getCloudUrl();
-            if (!url) return;
+            if (!url) {
+                setDbConnectionStatus(false, 'DB: URL Kosong');
+                setDbSaveStatus('failed', 'URL Kosong');
+                return;
+            }
             isCloudSyncing = true;
+            setDbSaveStatus('saving', 'Menyimpan...');
             try {
                 await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(state) });
                 hasPendingLocalSync = false;
                 lastSyncCompletedAt = Date.now();
                 lastRemoteSnapshotHash = computeStateSnapshotHash(state);
-                setCloudBadge('Tersinkronisasi', true);
-                if (!silent) showToast('Data disinkronkan ke Google Sheets.');
+                setDbConnectionStatus(true, 'DB: Terhubung');
+                setDbSaveStatus('saved', 'Tersimpan');
+                if (!silent) showToast('Data berhasil tersimpan ke Google Sheets.');
             } catch (e) {
-                setCloudBadge('Offline / Lokal', false);
+                setDbConnectionStatus(false, 'DB: Terputus');
+                setDbSaveStatus('failed', 'Gagal Simpan!');
+                if (!silent) showToast('Gagal menyimpan ke database. Silakan klik "Ulangi Upload".');
             } finally {
                 isCloudSyncing = false;
             }
