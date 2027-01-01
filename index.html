@@ -467,21 +467,19 @@
         const AUTO_CACHE_RESET_KEY = 'komdigi_jatimers_last_cache_reset';
         const AUTO_CACHE_RESET_INTERVAL_MS = 1000 * 60 * 60 * 12;
         const CACHE_APP_VERSION_KEY = 'komdigi_jatimers_app_version';
-        const CACHE_APP_VERSION = '2.2.0';
+        const CACHE_APP_VERSION = '2.3.1';
         const POPUP_SEEN_KEY_PREFIX = 'komdigi_jatimers_popup_seen_';
         const NOTIF_READ_KEY_PREFIX = 'komdigi_jatimers_notif_read_';
         const BROADCAST_CHANNEL_NAME = 'komdigi_jatimers_sync_channel';
         const BROADCAST_STORAGE_KEY = 'komdigi_jatimers_sync_ping';
         const TAB_SESSION_ID = 'TAB_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
 
-        let state = { title: 'KOMDIGI JATIMers WORKPLAN', pics: [], tasks: [], deletedTasks: {}, deletedSubtasks: {}, notificationLogs: {}, messages: [], presence: {} };
+        let state = { title: 'KOMDIGI JATIMers WORKPLAN', pics: [], tasks: [], deletedTasks: {}, deletedSubtasks: {}, notificationLogs: {}, messages: [], presence: {}, readNotifs: {}, seenPopups: {} };
         let currentUser = null;
         let currentRabDraft = { name: '', data: '' };
         let currentResultDraft = { name: '', data: '' };
         let currentSubtasksDraft = [];
         let expandedTaskRows = {};
-        let collapsedPicLevels = {};
-        let picCardExpandOverrides = {};
         let realtimePollTimer = null;
         let saveDebounceTimer = null;
         let isCloudFetching = false;
@@ -494,7 +492,6 @@
         let pendingRealtimeSecondary = null;
         let pendingDeleteAction = null;
         let queuedBgAlert = null;
-        let activePopupKey = '';
         let pendingLocalTasks = {};
         let lastKnownMessageIds = new Set();
         let hasInitializedMessageBaseline = false;
@@ -598,15 +595,42 @@
             return Boolean(task && Array.isArray(task.subtasks) && task.subtasks.some(s => s && (s.picId === currentUser.id || isUserCreatorOf(s.createdById, s.createdByName))));
         }
 
-        function renderUpdateBadgeForCreator(item, isSubtask = false) {
-            if (!currentUser || !item || !item.hasUnreadUpdateForCreator) return '';
-            if (!isUserCreatorOf(item.createdById, item.createdByName)) return '';
-            return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white shadow-xs" title="${isSubtask ? 'Ada update subtugas baru dari PIC' : 'Ada update tugas baru dari PIC'}"><i data-lucide="bell-dot" class="w-2.5 h-2.5"></i>Update</span>`;
+        function renderUpdateBadge(item, isSubtask = false) {
+            if (!currentUser || !item) return '';
+            const updBy = Array.isArray(item.unreadUpdateFor) ? item.unreadUpdateFor : [];
+            const hasFlagForUser = updBy.includes(currentUser.id) || (item.hasUnreadUpdateForCreator && isUserCreatorOf(item.createdById, item.createdByName));
+            if (!hasFlagForUser) return '';
+            const who = item.lastUpdateActorName || item.lastActorName || '';
+            const titleText = who
+                ? `${isSubtask ? 'Subtugas' : 'Tugas'} diperbarui oleh ${who}`
+                : `${isSubtask ? 'Ada update subtugas baru' : 'Ada update tugas baru'}`;
+            return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white shadow-xs" title="${escapeHtmlAttr(titleText)}"><i data-lucide="bell-dot" class="w-2.5 h-2.5"></i>Update</span>`;
         }
+
         function renderPicOpenedBadge(item) {
             if (!item || !item.openedByPicAt) return '';
             const who = item.openedByPicName || getPicName(item.openedByPicId) || 'PIC';
             return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200" title="Dibuka oleh ${escapeHtmlAttr(who)} pada ${formatTimestamp(item.openedByPicAt)}"><i data-lucide="eye" class="w-2.5 h-2.5"></i>Dibuka PIC</span>`;
+        }
+
+        function addUnreadUpdateRecipients(item, taskObj, actorId) {
+            if (!item) return;
+            const targets = new Set();
+            if (item.picId && item.picId !== actorId) targets.add(item.picId);
+            if (item.createdById && item.createdById !== actorId) targets.add(item.createdById);
+            if (taskObj) {
+                if (taskObj.picId && taskObj.picId !== actorId) targets.add(taskObj.picId);
+                if (taskObj.createdById && taskObj.createdById !== actorId) targets.add(taskObj.createdById);
+            }
+            (state.pics || []).forEach(p => {
+                if (p && p.active !== false && (p.level === 'superadmin' || p.level === 'admin') && p.id !== actorId) {
+                    targets.add(p.id);
+                }
+            });
+            item.unreadUpdateFor = Array.from(targets);
+            if (item.createdById && item.createdById !== actorId) {
+                item.hasUnreadUpdateForCreator = true;
+            }
         }
 
         function markTaskOpened(taskId, subtaskId = '') {
@@ -621,6 +645,9 @@
                     if (s.picId === currentUser.id && !s.openedByPicAt) {
                         s.openedByPicAt = nowIso; s.openedByPicId = currentUser.id; s.openedByPicName = currentUser.name; changed = true;
                     }
+                    if (Array.isArray(s.unreadUpdateFor) && s.unreadUpdateFor.includes(currentUser.id)) {
+                        s.unreadUpdateFor = s.unreadUpdateFor.filter(uid => uid !== currentUser.id); changed = true;
+                    }
                     if (s.hasUnreadUpdateForCreator && isUserCreatorOf(s.createdById, s.createdByName)) {
                         s.hasUnreadUpdateForCreator = false; changed = true;
                     }
@@ -628,6 +655,9 @@
             } else {
                 if (t.picId === currentUser.id && !t.openedByPicAt) {
                     t.openedByPicAt = nowIso; t.openedByPicId = currentUser.id; t.openedByPicName = currentUser.name; changed = true;
+                }
+                if (Array.isArray(t.unreadUpdateFor) && t.unreadUpdateFor.includes(currentUser.id)) {
+                    t.unreadUpdateFor = t.unreadUpdateFor.filter(uid => uid !== currentUser.id); changed = true;
                 }
                 if (t.hasUnreadUpdateForCreator && isUserCreatorOf(t.createdById, t.createdByName)) {
                     t.hasUnreadUpdateForCreator = false; changed = true;
@@ -855,6 +885,8 @@
                 if (parsed.notificationLogs && typeof parsed.notificationLogs === 'object') state.notificationLogs = parsed.notificationLogs;
                 if (Array.isArray(parsed.messages)) state.messages = parsed.messages;
                 if (parsed.presence && typeof parsed.presence === 'object') state.presence = parsed.presence;
+                if (parsed.readNotifs && typeof parsed.readNotifs === 'object') state.readNotifs = parsed.readNotifs;
+                if (parsed.seenPopups && typeof parsed.seenPopups === 'object') state.seenPopups = parsed.seenPopups;
             } catch (e) {}
         }
         function resetLocalCacheAndReload(silent = false) {
@@ -881,10 +913,54 @@
         }
 
         // ======================== NOTIFIKASI & POP-UP REALTIME ========================
-        function getNotifReadSet() { try { return new Set(JSON.parse(localStorage.getItem(NOTIF_READ_KEY_PREFIX + (currentUser ? currentUser.id : 'guest')) || '[]')); } catch (e) { return new Set(); } }
-        function saveNotifReadSet(setObj) { try { localStorage.setItem(NOTIF_READ_KEY_PREFIX + (currentUser ? currentUser.id : 'guest'), JSON.stringify(Array.from(setObj).slice(-400))); } catch (e) {} }
-        function getPopupSeenSet() { try { return new Set(JSON.parse(localStorage.getItem(POPUP_SEEN_KEY_PREFIX + (currentUser ? currentUser.id : 'guest')) || '[]')); } catch (e) { return new Set(); } }
-        function savePopupSeenSet(setObj) { try { localStorage.setItem(POPUP_SEEN_KEY_PREFIX + (currentUser ? currentUser.id : 'guest'), JSON.stringify(Array.from(setObj).slice(-400))); } catch (e) {} }
+        function getNotifReadSet() {
+            const set = new Set();
+            if (!currentUser) return set;
+            try {
+                const localArr = JSON.parse(localStorage.getItem(NOTIF_READ_KEY_PREFIX + currentUser.id) || '[]');
+                if (Array.isArray(localArr)) localArr.forEach(id => { if (id) set.add(id); });
+            } catch (e) {}
+            const cloudArr = state.readNotifs && Array.isArray(state.readNotifs[currentUser.id]) ? state.readNotifs[currentUser.id] : [];
+            cloudArr.forEach(id => { if (id) set.add(id); });
+            return set;
+        }
+        function saveNotifReadSet(setObj, syncCloud = true) {
+            if (!currentUser) return;
+            const arr = Array.from(setObj).slice(-600);
+            try { localStorage.setItem(NOTIF_READ_KEY_PREFIX + currentUser.id, JSON.stringify(arr)); } catch (e) {}
+            if (!state.readNotifs || typeof state.readNotifs !== 'object') state.readNotifs = {};
+            state.readNotifs[currentUser.id] = arr;
+            if (syncCloud) saveData();
+        }
+        function getPopupSeenSet() {
+            const set = new Set();
+            if (!currentUser) return set;
+            try {
+                const localArr = JSON.parse(localStorage.getItem(POPUP_SEEN_KEY_PREFIX + currentUser.id) || '[]');
+                if (Array.isArray(localArr)) localArr.forEach(id => { if (id) set.add(id); });
+            } catch (e) {}
+            const cloudArr = state.seenPopups && Array.isArray(state.seenPopups[currentUser.id]) ? state.seenPopups[currentUser.id] : [];
+            cloudArr.forEach(id => { if (id) set.add(id); });
+            return set;
+        }
+        function savePopupSeenSet(setObj, syncCloud = true) {
+            if (!currentUser) return;
+            const arr = Array.from(setObj).slice(-600);
+            try { localStorage.setItem(POPUP_SEEN_KEY_PREFIX + currentUser.id, JSON.stringify(arr)); } catch (e) {}
+            if (!state.seenPopups || typeof state.seenPopups !== 'object') state.seenPopups = {};
+            state.seenPopups[currentUser.id] = arr;
+            if (syncCloud) saveData();
+        }
+        function mergeUserIdArrayMap(r, l) {
+            const out = {}, keys = new Set([...Object.keys(r || {}), ...Object.keys(l || {})]);
+            keys.forEach(pid => {
+                const s = new Set();
+                if (r && Array.isArray(r[pid])) r[pid].forEach(id => { if (id) s.add(id); });
+                if (l && Array.isArray(l[pid])) l[pid].forEach(id => { if (id) s.add(id); });
+                out[pid] = Array.from(s).slice(-600);
+            });
+            return out;
+        }
 
         function showRealtimePopup(title, subtitle, items, actionLabel = '', actionFn = null, popupKey = '', opts = {}) {
             if (!currentUser) return;
@@ -898,23 +974,32 @@
                 if (!queuedBgAlert) queuedBgAlert = { title, subtitle, items, actionLabel, actionFn, secondaryLabel: opts.secondaryLabel || '', secondaryFn: opts.secondaryFn || null, theme: opts.theme || 'orange', popupKey: popupKey || '', notifId: opts.notifId || '' };
                 return;
             }
-            if (popupKey) { seen.add(popupKey); savePopupSeenSet(seen); }
-            if (opts.notifId) { readSet.add(opts.notifId); saveNotifReadSet(readSet); updateNotifBadge(); }
-            activePopupKey = popupKey || '';
+            if (popupKey) { seen.add(popupKey); savePopupSeenSet(seen, true); }
+            if (opts.notifId) { readSet.add(opts.notifId); saveNotifReadSet(readSet, true); updateNotifBadge(); }
             const isBlue = opts.theme === 'blue';
+            const isGreen = opts.theme === 'green';
             const headerEl = document.getElementById('realtimeAlertHeader');
             const subEl = document.getElementById('realtimeAlertSub');
             const iconEl = document.getElementById('realtimeAlertIcon');
-            if (headerEl) headerEl.className = isBlue ? 'px-5 py-4 bg-gradient-to-r from-blue-700 to-blue-500 text-white flex items-center gap-3' : 'px-5 py-4 bg-gradient-to-r from-orange-600 to-orange-500 text-white flex items-center gap-3';
-            if (subEl) { subEl.className = isBlue ? 'text-[11px] text-blue-100' : 'text-[11px] text-orange-100'; subEl.textContent = subtitle || 'Notifikasi realtime'; }
-            if (iconEl) iconEl.setAttribute('data-lucide', isBlue ? 'mail' : 'bell-ring');
+            if (headerEl) headerEl.className = isBlue
+                ? 'px-5 py-4 bg-gradient-to-r from-blue-700 to-blue-500 text-white flex items-center gap-3'
+                : (isGreen
+                    ? 'px-5 py-4 bg-gradient-to-r from-emerald-700 to-emerald-500 text-white flex items-center gap-3'
+                    : 'px-5 py-4 bg-gradient-to-r from-orange-600 to-orange-500 text-white flex items-center gap-3');
+            if (subEl) {
+                subEl.className = isBlue ? 'text-[11px] text-blue-100' : (isGreen ? 'text-[11px] text-emerald-100' : 'text-[11px] text-orange-100');
+                subEl.textContent = subtitle || 'Notifikasi realtime';
+            }
+            if (iconEl) iconEl.setAttribute('data-lucide', isBlue ? 'mail' : (isGreen ? 'refresh-cw' : 'bell-ring'));
             document.getElementById('realtimeAlertTitle').textContent = title || 'Pembaruan';
             const listEl = document.getElementById('realtimeAlertList');
             if (listEl) {
+                const cardCls = isBlue ? 'bg-blue-50 border-blue-200' : (isGreen ? 'bg-emerald-50 border-emerald-200' : 'bg-orange-50/50 border-orange-200');
+                const metaCls = isBlue ? 'text-blue-700' : (isGreen ? 'text-emerald-700' : 'text-orange-700');
                 listEl.innerHTML = (Array.isArray(items) ? items : []).map(it => `
-                    <div class="p-3 rounded-xl border ${isBlue ? 'bg-blue-50 border-blue-200' : 'bg-orange-50/50 border-orange-200'} space-y-1">
+                    <div class="p-3 rounded-xl border ${cardCls} space-y-1">
                         <div class="font-bold text-slate-900">${escapeHtmlAttr(it.heading || '')}</div>
-                        ${it.meta ? `<div class="text-[11px] font-semibold ${isBlue ? 'text-blue-700' : 'text-orange-700'}">${escapeHtmlAttr(it.meta)}</div>` : ''}
+                        ${it.meta ? `<div class="text-[11px] font-semibold ${metaCls}">${escapeHtmlAttr(it.meta)}</div>` : ''}
                         ${it.body ? `<div class="text-slate-700 whitespace-pre-wrap">${escapeHtmlAttr(it.body)}</div>` : ''}
                     </div>
                 `).join('') || '<p class="text-slate-500">Ada pembaruan baru.</p>';
@@ -922,7 +1007,11 @@
             const actBtn = document.getElementById('btnRealtimeAction');
             pendingRealtimeAction = typeof actionFn === 'function' ? actionFn : null;
             if (actBtn) {
-                actBtn.className = isBlue ? 'px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white' : 'px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white';
+                actBtn.className = isBlue
+                    ? 'px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white'
+                    : (isGreen
+                        ? 'px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white'
+                        : 'px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white');
                 if (actionLabel && pendingRealtimeAction) { actBtn.textContent = actionLabel; actBtn.classList.remove('hidden'); } else actBtn.classList.add('hidden');
             }
             const secBtn = document.getElementById('btnRealtimeSecondary');
@@ -936,7 +1025,7 @@
         function closeRealtimeAlertModal() {
             const el = document.getElementById('realtimeAlertModal');
             if (el) el.classList.add('hidden');
-            pendingRealtimeAction = null; pendingRealtimeSecondary = null; activePopupKey = '';
+            pendingRealtimeAction = null; pendingRealtimeSecondary = null;
             if (queuedBgAlert) {
                 const next = queuedBgAlert; queuedBgAlert = null;
                 showRealtimePopup(next.title, next.subtitle, next.items, next.actionLabel, next.actionFn, next.popupKey || '', { secondaryLabel: next.secondaryLabel, secondaryFn: next.secondaryFn, theme: next.theme, notifId: next.notifId || '' });
@@ -1014,24 +1103,50 @@
                         showRealtimePopup('Tugas Baru Ditugaskan', `Oleh ${actorName}`, [{ heading: nt.name, meta: `Status: ${nt.status || 'Belum Mulai'} • Jadwal: ${nt.start || '-'} s/d ${nt.end || '-'}`, body: nt.desc || 'Anda ditetapkan sebagai PIC tugas ini.' }], 'Edit Tugas', () => openTaskEditorFromRef(id, ''), 'TASK_CREATE_' + id, { theme: 'orange', notifId: entry.id });
                     }
                 } else {
-                    const taskChanged = (Number(nt.updatedAt || 0) !== Number(pt.updatedAt || 0) || nt.status !== pt.status || Number(nt.progress || 0) !== Number(pt.progress || 0) || (nt.report || '') !== (pt.report || ''));
+                    const taskChanged = (Number(nt.updatedAt || 0) !== Number(pt.updatedAt || 0) || nt.status !== pt.status || Number(nt.progress || 0) !== Number(pt.progress || 0) || (nt.report || '') !== (pt.report || '') || (nt.desc || '') !== (pt.desc || ''));
                     if (taskChanged) {
                         const entry = { id: 'N_UPD_' + id + '_' + (nt.updatedAt || Date.now()), action: 'update', taskId: id, subtaskId: '', picId: nt.picId, creatorId: nt.createdById || '', actorId, actorName, title: `Tugas Diperbarui: ${nt.name}`, message: `Status: ${nt.status || 'Belum Mulai'} • Progres: ${nt.progress || 0}%`, createdAt: nowIso };
                         recordEntryInPicLogs(entry, nt);
-                        if (actorId && actorId === nt.picId && !isUserCreatorOf(nt.createdById, nt.createdByName)) nt.hasUnreadUpdateForCreator = true;
+                        if (actorId) {
+                            nt.lastUpdateActorName = actorName;
+                            addUnreadUpdateRecipients(nt, nt, actorId);
+                        }
+                        if (notifyPopup && currentUser && nt.picId === currentUser.id && actorId && actorId !== currentUser.id && (actorId === nt.createdById || (state.pics.find(p => p.id === actorId) && ['superadmin', 'admin'].includes(state.pics.find(p => p.id === actorId).level)))) {
+                            showRealtimePopup(
+                                'Tugas Diperbarui',
+                                `Oleh ${actorName}`,
+                                [{ heading: nt.name, meta: `Status: ${nt.status || 'Belum Mulai'} • Progres: ${nt.progress || 0}%`, body: nt.desc || nt.report || 'Pembuat tugas memperbarui detail tugas ini.' }],
+                                'Edit Tugas',
+                                () => openTaskEditorFromRef(id, ''),
+                                `TASK_UPD_${id}_${nt.updatedAt || nowIso}`,
+                                { theme: 'green', notifId: entry.id }
+                            );
+                        }
                     }
                 }
 
                 ntSubs.forEach(ns => {
                     const ps = ptSubMap.get(ns.id || ns.name);
-                    const subChanged = !ps || ((ns.status || '') !== (ps.status || '') || (ns.report || '') !== (ps.report || '') || (ns.name || '') !== (ps.name || ''));
+                    const subChanged = !ps || ((ns.status || '') !== (ps.status || '') || (ns.report || '') !== (ps.report || '') || (ns.name || '') !== (ps.name || '') || (ns.desc || '') !== (ps.desc || ''));
                     if (!subChanged) return;
                     const entry = { id: 'N_SUB_' + id + '_' + (ns.id || ns.name) + '_' + (nt.updatedAt || Date.now()), action: ps ? 'update' : 'create', taskId: id, subtaskId: ns.id || '', picId: ns.picId || nt.picId, creatorId: ns.createdById || nt.createdById || '', actorId, actorName, title: `${ps ? 'Subtugas Diperbarui' : 'Subtugas Baru'}: ${ns.name || 'Subtugas'}`, message: `Pada tugas "${nt.name}" • Status: ${ns.status || 'Belum Mulai'}`, createdAt: nowIso };
                     recordEntryInPicLogs(entry, nt);
                     if (!ps && notifyPopup && currentUser && ns.picId === currentUser.id && actorId !== currentUser.id) {
-                        showRealtimePopup('Subtugas Baru Ditugaskan', `Oleh ${actorName} • Tugas: ${nt.name}`, [{ heading: ns.name || 'Subtugas', meta: `Status: ${ns.status || 'Belum Mulai'} • Jadwal: ${ns.start || nt.start || '-'} s/d ${ns.end || nt.end || '-'}`, body: ns.report || ns.desc || 'Anda ditetapkan sebagai PIC subtugas ini.' }], 'Edit Subtugas', () => openTaskEditorFromRef(id, ns.id || ''), `SUB_NEW_${id}_${ns.id || ns.name}`, { theme: 'orange', notifId: entry.id });
-                    } else if (ps && actorId && actorId === ns.picId && !isUserCreatorOf(ns.createdById, ns.createdByName)) {
-                        ns.hasUnreadUpdateForCreator = true;
+                        showRealtimePopup('Subtugas Baru Ditugaskan', `Oleh ${actorName} • Tugas: ${nt.name}`, [{ heading: ns.name || 'Subtugas', meta: `Status: ${ns.status || 'Belum Mulai'} • Jadwal: ${ns.start || nt.start || '-'} s/d ${ns.end || nt.end || '-'}`, body: ns.desc || ns.report || 'Anda ditetapkan sebagai PIC subtugas ini.' }], 'Edit Subtugas', () => openTaskEditorFromRef(id, ns.id || ''), `SUB_NEW_${id}_${ns.id || ns.name}`, { theme: 'orange', notifId: entry.id });
+                    } else if (ps && actorId) {
+                        ns.lastUpdateActorName = actorName;
+                        addUnreadUpdateRecipients(ns, nt, actorId);
+                        if (notifyPopup && currentUser && (ns.picId === currentUser.id) && actorId !== currentUser.id && (actorId === (ns.createdById || nt.createdById) || (state.pics.find(p => p.id === actorId) && ['superadmin', 'admin'].includes(state.pics.find(p => p.id === actorId).level)))) {
+                            showRealtimePopup(
+                                'Subtugas Diperbarui',
+                                `Oleh ${actorName} • Tugas: ${nt.name}`,
+                                [{ heading: ns.name || 'Subtugas', meta: `Status: ${ns.status || 'Belum Mulai'} • Jadwal: ${ns.start || nt.start || '-'} s/d ${ns.end || nt.end || '-'}`, body: ns.desc || ns.report || 'Pembuat subtugas memperbarui detail subtugas ini.' }],
+                                'Edit Subtugas',
+                                () => openTaskEditorFromRef(id, ns.id || ''),
+                                `SUB_UPD_${id}_${ns.id || ns.name}_${nt.updatedAt || nowIso}`,
+                                { theme: 'green', notifId: entry.id }
+                            );
+                        }
                     }
                 });
             });
@@ -1409,6 +1524,8 @@
                     state.deletedTasks = mergeDeletedMap(remoteData.deletedTasks, state.deletedTasks);
                     state.deletedSubtasks = mergeDeletedMap(remoteData.deletedSubtasks, state.deletedSubtasks);
                     state.notificationLogs = mergeNotificationLogsMap(remoteData.notificationLogs, state.notificationLogs);
+                    state.readNotifs = mergeUserIdArrayMap(remoteData.readNotifs, state.readNotifs);
+                    state.seenPopups = mergeUserIdArrayMap(remoteData.seenPopups, state.seenPopups);
                     cleanupDeletedTasks();
                     if (Array.isArray(remoteData.pics) && remoteData.pics.length) state.pics = remoteData.pics;
                     if (Array.isArray(remoteData.tasks)) {
@@ -1418,7 +1535,7 @@
                     if (Array.isArray(remoteData.messages)) state.messages = mergeMessagesWithLocalPending(remoteData.messages, state.messages);
                     if (remoteData.presence && typeof remoteData.presence === 'object') state.presence = mergePresenceMap(remoteData.presence, state.presence);
                     applyAutoStatusTransitions();
-                    const remoteHash = computeStateSnapshotHash({ tasks: state.tasks, messages: state.messages, deletedTasks: state.deletedTasks, deletedSubtasks: state.deletedSubtasks, notificationLogs: state.notificationLogs });
+                    const remoteHash = computeStateSnapshotHash({ tasks: state.tasks, messages: state.messages, deletedTasks: state.deletedTasks, deletedSubtasks: state.deletedSubtasks, notificationLogs: state.notificationLogs, readNotifs: state.readNotifs, seenPopups: state.seenPopups });
                     const changed = remoteHash !== lastRemoteSnapshotHash;
                     lastRemoteSnapshotHash = remoteHash;
                     await ensureAllPasswordsHashed();
@@ -1444,6 +1561,7 @@
                     setDbConnectionStatus(false, 'DB: Format Salah'); setDbFetchStatus('failed', 'Format Salah');
                 }
             } catch (e) {
+                console.error('loadFromCloud error:', e);
                 setDbConnectionStatus(false, e && e.name === 'AbortError' ? 'DB: Timeout' : 'DB: Terputus');
                 setDbFetchStatus('failed', e && e.name === 'AbortError' ? 'Timeout' : 'Gagal Ambil');
             } finally { isCloudFetching = false; }
@@ -1554,40 +1672,257 @@
             const rows = sortTasksForTable((state.tasks || []).filter(t => {
                 if (stFilter !== 'ALL' && t.status !== stFilter) return false;
                 if (!q) return true;
-                return (t.name || '').toLowerCase().includes(q) || getPicName(t.picId).toLowerCase().includes(q) || (Array.isArray(t.subtasks) && t.subtasks.some(s => s && (s.name || '').toLowerCase().includes(q)));
+                return (t.name || '').toLowerCase().includes(q) || getPicName(t.picId).toLowerCase().includes(q) || (Array.isArray(t.subtasks) && t.subtasks.some(s => s && ((s.name || '').toLowerCase().includes(q) || (s.desc || '').toLowerCase().includes(q))));
             }));
             tbody.innerHTML = rows.map(t => {
                 const editable = canEditTask(t), subs = Array.isArray(t.subtasks) ? t.subtasks.filter(Boolean) : [];
                 const isExpanded = Boolean(expandedTaskRows[t.id]), tStyle = getStatusStyle(t.status);
-                const detailRow = isExpanded ? `<tr class="bg-slate-50/90"><td colspan="5" class="px-4 py-3.5 border-t border-dashed border-slate-200 space-y-3"><div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-white p-3.5 rounded-xl border border-slate-200"><div class="md:col-span-2 space-y-1"><div class="text-[11px] font-bold text-slate-500 uppercase">Deskripsi & Laporan</div><p class="text-slate-800">${escapeHtmlAttr(t.desc || '-')}</p>${t.report ? `<p class="text-[11px] text-slate-600 italic">"${escapeHtmlAttr(t.report)}"</p>` : ''}<div class="text-[10px] text-slate-400">Oleh: <b>${escapeHtmlAttr(t.createdByName || getPicName(t.createdById) || '-')}</b> • Jadwal: <b>${t.start} s/d ${t.end}</b></div></div><div class="space-y-1.5"><div class="text-[11px] font-bold text-slate-500 uppercase">Progres & Lampiran</div><div class="flex items-center gap-2"><div class="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden"><div class="h-full ${tStyle.barCls}" style="width:${Number(t.progress) || 0}%"></div></div><span class="font-extrabold">${t.progress || 0}%</span></div>${showRab && t.rabFileName ? `<button type="button" onclick="downloadTaskRabFile('${t.id}')" class="text-[11px] text-orange-700 hover:underline font-semibold">RAB: ${escapeHtmlAttr(t.rabFileName)}</button>` : ''}${t.resultFileName ? `<button type="button" onclick="downloadTaskResultFile('${t.id}')" class="text-[11px] text-slate-700 hover:underline font-semibold">Hasil: ${escapeHtmlAttr(t.resultFileName)}</button>` : ''}</div></div>${subs.length ? `<div class="flex gap-2.5 overflow-x-auto custom-scrollbar pb-1">${subs.map(s => `<div class="min-w-[250px] max-w-[300px] shrink-0 p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] space-y-1"><div class="flex flex-wrap items-center gap-1"><span class="font-bold text-slate-900">${escapeHtmlAttr(s.name || 'Subtugas')}</span>${renderNewBadge(s.createdAt)}${renderUpdateBadgeForCreator(s, true)}${renderPicOpenedBadge(s)}</div><div class="text-[10px] text-slate-500">PIC: <b>${escapeHtmlAttr(getPicName(s.picId || t.picId))}</b> • ${escapeHtmlAttr(s.status || 'Belum Mulai')}</div><div class="flex justify-end gap-1">${canEditTask(t) ? `<button type="button" onclick="openTaskModal('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}${!isViewer() ? `<button type="button" onclick="sendMessageForTask('${t.id}', '${escapeHtmlAttr(s.name || 'Subtugas')}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="message-square" class="w-3.5 h-3.5"></i></button>` : ''}${canManageSystem() ? `<button type="button" onclick="deleteSubtask('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}</div></div>`).join('')}</div>` : ''}</td></tr>` : '';
-                return `<tr class="${tStyle.rowCls} align-middle"><td class="py-3 px-4"><div class="flex items-center gap-2"><button type="button" onclick="toggleTaskRowExpand('${t.id}')" class="p-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-orange-50 shrink-0"><i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i></button><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-slate-900">${escapeHtmlAttr(t.name)}</span>${renderNewBadge(t.createdAt)}${renderUpdateBadgeForCreator(t, false)}${renderPicOpenedBadge(t)}${renderTaskCountdownBadge(t)}${renderDeadlineBadge(t.end, t.status)}</div></div></td><td class="py-3 px-4 whitespace-nowrap text-xs font-medium text-gray-700">${escapeHtmlAttr(getPicName(t.picId))}</td><td class="py-3 px-4 whitespace-nowrap">${renderStatusBadge(t.status)}</td><td class="py-3 px-4 whitespace-nowrap"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${subs.length}</span></td><td class="py-3 px-4 text-right whitespace-nowrap"><div class="inline-flex items-center gap-1"><button type="button" onclick="openTaskDetailModal('${t.id}')" class="p-1.5 rounded-lg text-gray-700 hover:bg-gray-100"><i data-lucide="eye" class="w-4 h-4"></i></button>${editable ? `<button type="button" onclick="openTaskModal('${t.id}')" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : ''}${!isViewer() ? `<button type="button" onclick="sendMessageForTask('${t.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="message-square" class="w-4 h-4"></i></button>` : ''}${canManageSystem() ? `<button type="button" onclick="deleteTask('${t.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}</div></td></tr>${detailRow}`;
+                const detailRow = isExpanded ? `<tr class="bg-slate-50/90"><td colspan="5" class="px-4 py-3.5 border-t border-dashed border-slate-200 space-y-3"><div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-white p-3.5 rounded-xl border border-slate-200"><div class="md:col-span-2 space-y-1"><div class="text-[11px] font-bold text-slate-500 uppercase">Deskripsi & Laporan</div><p class="text-slate-800">${escapeHtmlAttr(t.desc || '-')}</p>${t.report ? `<p class="text-[11px] text-slate-600 italic">"${escapeHtmlAttr(t.report)}"</p>` : ''}<div class="text-[10px] text-slate-400">Oleh: <b>${escapeHtmlAttr(t.createdByName || getPicName(t.createdById) || '-')}</b> • Jadwal: <b>${t.start} s/d ${t.end}</b></div></div><div class="space-y-1.5"><div class="text-[11px] font-bold text-slate-500 uppercase">Progres & Lampiran</div><div class="flex items-center gap-2"><div class="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden"><div class="h-full ${tStyle.barCls}" style="width:${Number(t.progress) || 0}%"></div></div><span class="font-extrabold">${t.progress || 0}%</span></div>${showRab && t.rabFileName ? `<button type="button" onclick="downloadTaskRabFile('${t.id}')" class="text-[11px] text-orange-700 hover:underline font-semibold">RAB: ${escapeHtmlAttr(t.rabFileName)}</button>` : ''}${t.resultFileName ? `<button type="button" onclick="downloadTaskResultFile('${t.id}')" class="text-[11px] text-slate-700 hover:underline font-semibold">Hasil: ${escapeHtmlAttr(t.resultFileName)}</button>` : ''}</div></div>${subs.length ? `<div class="flex gap-2.5 overflow-x-auto custom-scrollbar pb-1">${subs.map(s => `<div class="min-w-[260px] max-w-[310px] shrink-0 p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] space-y-1"><div class="flex flex-wrap items-center gap-1"><span class="font-bold text-slate-900">${escapeHtmlAttr(s.name || 'Subtugas')}</span>${renderNewBadge(s.createdAt)}${renderUpdateBadge(s, true)}${renderPicOpenedBadge(s)}</div>${s.desc ? `<div class="text-[11px] text-slate-600 line-clamp-2">${escapeHtmlAttr(s.desc)}</div>` : ''}<div class="text-[10px] text-slate-500">PIC: <b>${escapeHtmlAttr(getPicName(s.picId || t.picId))}</b> • ${escapeHtmlAttr(s.status || 'Belum Mulai')}</div><div class="flex justify-end gap-1">${canEditTask(t) ? `<button type="button" onclick="openTaskModal('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}${!isViewer() ? `<button type="button" onclick="sendMessageForTask('${t.id}', '${escapeHtmlAttr(s.name || 'Subtugas')}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="message-square" class="w-3.5 h-3.5"></i></button>` : ''}${canManageSystem() ? `<button type="button" onclick="deleteSubtask('${t.id}', '${escapeHtmlAttr(s.id || '')}')" class="p-1 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}</div></div>`).join('')}</div>` : ''}</td></tr>` : '';
+                return `<tr class="${tStyle.rowCls} align-middle"><td class="py-3 px-4"><div class="flex items-center gap-2"><button type="button" onclick="toggleTaskRowExpand('${t.id}')" class="p-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-orange-50 shrink-0"><i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i></button><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-slate-900">${escapeHtmlAttr(t.name)}</span>${renderNewBadge(t.createdAt)}${renderUpdateBadge(t, false)}${renderPicOpenedBadge(t)}${renderTaskCountdownBadge(t)}${renderDeadlineBadge(t.end, t.status)}</div></div></td><td class="py-3 px-4 whitespace-nowrap text-xs font-medium text-gray-700">${escapeHtmlAttr(getPicName(t.picId))}</td><td class="py-3 px-4 whitespace-nowrap">${renderStatusBadge(t.status)}</td><td class="py-3 px-4 whitespace-nowrap"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${subs.length}</span></td><td class="py-3 px-4 text-right whitespace-nowrap"><div class="inline-flex items-center gap-1"><button type="button" onclick="openTaskDetailModal('${t.id}')" class="p-1.5 rounded-lg text-gray-700 hover:bg-gray-100"><i data-lucide="eye" class="w-4 h-4"></i></button>${editable ? `<button type="button" onclick="openTaskModal('${t.id}')" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : ''}${!isViewer() ? `<button type="button" onclick="sendMessageForTask('${t.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="message-square" class="w-4 h-4"></i></button>` : ''}${canManageSystem() ? `<button type="button" onclick="deleteTask('${t.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}</div></td></tr>${detailRow}`;
             }).join('');
             refreshIcons();
         }
         function renderMyTasks() {
             const c = document.getElementById('view-myTasks'); if (!c || !currentUser || isViewer()) { if (c) c.innerHTML = ''; return; }
             const mine = state.tasks.filter(t => t && (t.picId === currentUser.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s && s.picId === currentUser.id))));
-            c.innerHTML = mine.length ? mine.map(t => `<div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3"><div><div class="flex flex-wrap items-center gap-2"><span class="font-bold text-sm text-gray-900">${escapeHtmlAttr(t.name)}</span>${renderNewBadge(t.createdAt)}${renderUpdateBadgeForCreator(t, false)}${renderPicOpenedBadge(t)}${renderDeadlineBadge(t.end, t.status)}</div><div class="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-1.5">${renderStatusBadge(t.status)} <span>• Progres: <b>${t.progress || 0}%</b> • ${t.start} s/d ${t.end}</span></div></div><div class="flex items-center gap-2"><button type="button" onclick="openTaskDetailModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800">Detail</button>${canEditTask(t) ? `<button type="button" onclick="openTaskModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white">Edit</button>` : ''}</div></div>`).join('') : '<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center text-xs text-gray-400">Belum ada tugas yang ditangani oleh PIC Anda.</div>';
-        }
-        function renderGantt() {
-            const timelineEl = document.getElementById('ganttTimelineGraphic'), container = document.getElementById('ganttContainer');
-            const tasks = state.tasks || [];
-            if (timelineEl) timelineEl.innerHTML = `<div class="text-xs font-extrabold text-slate-800 mb-2">Timeline Titik Tugas (${tasks.length})</div><div class="flex flex-wrap gap-1.5">${tasks.map(t => `<button type="button" onclick="openTaskDetailModal('${t.id}')" class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold bg-orange-50 border-orange-200 text-orange-800 hover:bg-orange-100">${escapeHtmlAttr(t.name)}</button>`).join('')}</div>`;
-            if (container) container.innerHTML = tasks.map(t => `<div class="space-y-1"><div class="flex justify-between gap-2 text-xs"><span class="font-bold inline-flex flex-wrap items-center gap-1.5">${escapeHtmlAttr(t.name)} ${renderNewBadge(t.createdAt)} ${renderDeadlineBadge(t.end, t.status)}</span><span class="whitespace-nowrap text-[11px] text-gray-500">${t.start} - ${t.end}</span></div><div class="h-6 bg-gray-100 rounded-lg overflow-hidden"><div class="h-full ${getStatusStyle(t.status).barCls}" style="width:${t.progress || 0}%"></div></div></div>`).join('');
+            c.innerHTML = mine.length ? mine.map(t => {
+                const mySubs = Array.isArray(t.subtasks) ? t.subtasks.filter(s => s && s.picId === currentUser.id) : [];
+                const mySubsHtml = mySubs.length ? `<div class="mt-2 pt-2 border-t border-gray-100 space-y-1.5">${mySubs.map(s => `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-orange-50/40 px-2.5 py-1.5 rounded-lg border border-orange-100"><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-gray-800">${escapeHtmlAttr(s.name || 'Subtugas')}</span>${renderNewBadge(s.createdAt)}${renderUpdateBadge(s, true)}${renderPicOpenedBadge(s)}</div><span class="text-gray-500">${escapeHtmlAttr(s.status || 'Belum Mulai')}</span></div>`).join('')}</div>` : '';
+                return `<div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-2"><div class="flex flex-wrap items-center justify-between gap-3"><div><div class="flex flex-wrap items-center gap-2"><span class="font-bold text-sm text-gray-900">${escapeHtmlAttr(t.name)}</span>${renderNewBadge(t.createdAt)}${renderUpdateBadge(t, false)}${renderPicOpenedBadge(t)}${renderDeadlineBadge(t.end, t.status)}</div><div class="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-1.5">${renderStatusBadge(t.status)} <span>• Progres: <b>${t.progress || 0}%</b> • ${t.start} s/d ${t.end}</span></div></div><div class="flex items-center gap-2"><button type="button" onclick="openTaskDetailModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800">Detail</button>${canEditTask(t) ? `<button type="button" onclick="openTaskModal('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white">Edit</button>` : ''}</div></div>${mySubsHtml}</div>`;
+            }).join('') : '<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center text-xs text-gray-400">Belum ada tugas yang ditangani oleh PIC Anda.</div>';
+            refreshIcons();
         }
         function renderPicBoard() {
-            const c = document.getElementById('view-picBoard'); if (!c || isViewer()) { if (c) c.innerHTML = ''; return; }
-            const pics = state.pics.filter(p => p && p.active !== false && p.level !== 'viewer');
-            c.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${pics.map(p => {
-                const ts = state.tasks.filter(t => t && t.picId === p.id);
-                const avg = ts.length ? Math.round(ts.reduce((a, t) => a + (Number(t.progress) || 0), 0) / ts.length) : 0;
-                return `<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2"><div class="flex items-center justify-between"><div><div class="font-extrabold text-sm text-slate-900">${escapeHtmlAttr(p.name)}</div><div class="text-[11px] text-slate-500">${escapeHtmlAttr(p.role || '-')} • ${ts.length} Tugas</div></div><span class="px-2 py-0.5 rounded-lg text-xs font-extrabold bg-orange-100 text-orange-800">${avg}%</span></div><div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-orange-600" style="width:${avg}%"></div></div></div>`;
+            const c = document.getElementById('view-picBoard');
+            if (!c) return;
+            const pics = (state.pics || []).filter(p => p && p.active !== false && p.level !== 'viewer');
+            if (!pics.length) {
+                c.innerHTML = '<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center text-xs text-gray-400">Belum ada data PIC aktif.</div>';
+                return;
+            }
+            c.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${pics.map(p => {
+                const pTasks = (state.tasks || []).filter(t => t && (t.picId === p.id || (Array.isArray(t.subtasks) && t.subtasks.some(s => s && s.picId === p.id))));
+                const doneCount = pTasks.filter(t => t.status === 'Selesai').length;
+                const avgProg = pTasks.length ? Math.round(pTasks.reduce((a, t) => a + (Number(t.progress) || 0), 0) / pTasks.length) : 0;
+                const online = isPicOnline(p.id);
+                return `<div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-extrabold text-gray-900 truncate">${escapeHtmlAttr(p.name)}</h3>
+                            <p class="text-[11px] text-gray-500 truncate">${escapeHtmlAttr(p.role || p.level || '-')}</p>
+                        </div>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${online ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-500 border border-gray-200'}">
+                            <span class="w-1.5 h-1.5 rounded-full ${online ? 'bg-emerald-500' : 'bg-gray-400'}"></span>${online ? 'Online' : 'Offline'}
+                        </span>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[11px] font-semibold text-gray-600">
+                            <span>${pTasks.length} Tugas (${doneCount} Selesai)</span>
+                            <span class="text-orange-600 font-extrabold">${avgProg}%</span>
+                        </div>
+                        <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-orange-500 rounded-full" style="width: ${avgProg}%"></div>
+                        </div>
+                    </div>
+                    <div class="space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar">
+                        ${pTasks.length ? pTasks.map(t => `<button type="button" onclick="openTaskDetailModal('${escapeHtmlAttr(t.id)}')" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-orange-50 border border-slate-200 text-[11px] flex items-center justify-between gap-2">
+                            <span class="truncate font-semibold text-slate-800">${escapeHtmlAttr(t.name)}</span>
+                            <span class="shrink-0 font-bold text-slate-600">${t.progress || 0}%</span>
+                        </button>`).join('') : '<div class="text-[11px] text-gray-400 italic">Belum ada tugas.</div>'}
+                    </div>
+                </div>`;
             }).join('')}</div>`;
+            refreshIcons();
         }
         function renderPicTable() {
-            const tbody = document.getElementById('picTableBody'); if (!tbody) return;
-            if (!canManageSystem()) { tbody.innerHTML = ''; return; }
-            tbody.innerHTML = state.pics.map(p => `<tr><td class="py-3 px-4 font-mono text-xs">${p.id}</td><td class="py-3 px-4 font-bold">${escapeHtmlAttr(p.name)}</td><td class="py-3 px-4">${escapeHtmlAttr(p.role)}</td><td class="py-3 px-4 font-mono text-xs">${escapeHtmlAttr(p.username)}</td><td class="py-3 px-4">${p.level}</td><td class="py-3 px-4 text-xs">${p.active !== false ? 'Aktif' : 'Nonaktif'}</td><td class="py-3 px-4 text-right whitespace-nowrap"><button type="button" onclick="openPicModal('${p.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>${isSuperAdmin() && (!currentUser || currentUser.id !== p.id) ? `<button type="button" onclick="deletePic('${p.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}</td></tr>`).join('');
+            const tbody = document.getElementById('picTableBody');
+            if (!tbody) return;
+            const pics = state.pics || [];
+            tbody.innerHTML = pics.length ? pics.map(p => {
+                const isAct = p.active !== false;
+                return `<tr class="hover:bg-slate-50 text-xs">
+                    <td class="py-3 px-4 font-mono font-bold text-slate-700">${escapeHtmlAttr(p.id)}</td>
+                    <td class="py-3 px-4 font-bold text-slate-900">${escapeHtmlAttr(p.name)}</td>
+                    <td class="py-3 px-4 text-slate-600">${escapeHtmlAttr(p.role || '-')}</td>
+                    <td class="py-3 px-4 font-mono text-slate-600">${escapeHtmlAttr(p.username || '-')}</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase">${escapeHtmlAttr(p.level || 'officer')}</span></td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isAct ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">${isAct ? 'Aktif' : 'Nonaktif'}</span></td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                        ${canManageSystem() ? `<button type="button" onclick="openPicModal('${escapeHtmlAttr(p.id)}')" class="p-1.5 rounded-lg text-orange-600 hover:bg-orange-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : ''}
+                        ${isSuperAdmin() && (!currentUser || p.id !== currentUser.id) ? `<button type="button" onclick="deletePic('${escapeHtmlAttr(p.id)}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                    </td>
+                </tr>`;
+            }).join('') : '<tr><td colspan="7" class="py-8 text-center text-xs text-gray-400">Belum ada data PIC.</td></tr>';
+            refreshIcons();
+        }
+        function renderGantt() {
+            const timelineEl = document.getElementById('ganttTimelineGraphic');
+            const container = document.getElementById('ganttContainer');
+            const tasks = state.tasks || [];
+
+            if (timelineEl) {
+                const palette = [
+                    { dot: 'bg-orange-500', ring: 'ring-orange-200', text: 'text-orange-700', bg: 'bg-orange-50', border: 'border-orange-200' },
+                    { dot: 'bg-blue-500', ring: 'ring-blue-200', text: 'text-blue-700', bg: 'bg-blue-50', border: 'border-blue-200' },
+                    { dot: 'bg-emerald-500', ring: 'ring-emerald-200', text: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200' },
+                    { dot: 'bg-violet-500', ring: 'ring-violet-200', text: 'text-violet-700', bg: 'bg-violet-50', border: 'border-violet-200' },
+                    { dot: 'bg-rose-500', ring: 'ring-rose-200', text: 'text-rose-700', bg: 'bg-rose-50', border: 'border-rose-200' },
+                    { dot: 'bg-amber-500', ring: 'ring-amber-200', text: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200' },
+                    { dot: 'bg-cyan-500', ring: 'ring-cyan-200', text: 'text-cyan-700', bg: 'bg-cyan-50', border: 'border-cyan-200' },
+                    { dot: 'bg-fuchsia-500', ring: 'ring-fuchsia-200', text: 'text-fuchsia-700', bg: 'bg-fuchsia-50', border: 'border-fuchsia-200' },
+                    { dot: 'bg-teal-500', ring: 'ring-teal-200', text: 'text-teal-700', bg: 'bg-teal-50', border: 'border-teal-200' },
+                    { dot: 'bg-indigo-500', ring: 'ring-indigo-200', text: 'text-indigo-700', bg: 'bg-indigo-50', border: 'border-indigo-200' }
+                ];
+
+                const points = [];
+                let colorIdx = 0;
+
+                tasks.forEach(t => {
+                    if (!t) return;
+                    const tColor = palette[colorIdx % palette.length];
+                    colorIdx++;
+                    const tDateStr = t.end || t.start || '';
+                    const tMs = parseDateBoundaryMs(tDateStr, false);
+                    if (!Number.isNaN(tMs)) {
+                        points.push({
+                            kind: 'task',
+                            id: t.id,
+                            taskId: t.id,
+                            name: t.name || t.id,
+                            dateStr: tDateStr,
+                            ms: tMs,
+                            status: t.status || 'Belum Mulai',
+                            pic: getPicName(t.picId),
+                            color: tColor
+                        });
+                    }
+                    if (Array.isArray(t.subtasks)) {
+                        t.subtasks.forEach(s => {
+                            if (!s) return;
+                            const sColor = palette[colorIdx % palette.length];
+                            colorIdx++;
+                            const sDateStr = s.end || s.start || tDateStr;
+                            const sMs = parseDateBoundaryMs(sDateStr, false);
+                            if (!Number.isNaN(sMs)) {
+                                points.push({
+                                    kind: 'subtask',
+                                    id: s.id || '',
+                                    taskId: t.id,
+                                    name: s.name || 'Subtugas',
+                                    parentName: t.name || '',
+                                    dateStr: sDateStr,
+                                    ms: sMs,
+                                    status: s.status || (s.done ? 'Selesai' : 'Belum Mulai'),
+                                    pic: getPicName(s.picId || t.picId),
+                                    color: sColor
+                                });
+                            }
+                        });
+                    }
+                });
+
+                points.sort((a, b) => a.ms - b.ms || (a.kind === 'task' ? -1 : 1));
+
+                if (!points.length) {
+                    timelineEl.innerHTML = `<div class="text-center text-xs text-slate-400 py-4">Belum ada titik timeline tugas atau subtugas.</div>`;
+                } else {
+                    const todayMs = new Date(getTodayDateStr() + 'T00:00:00').getTime();
+                    const pastCount = points.filter(pt => pt.ms < todayMs).length;
+                    const doneColor = { dot: 'bg-slate-400', ring: 'ring-slate-200', text: 'text-slate-500', bg: 'bg-slate-100', border: 'border-slate-300' };
+                    const hasPastBoundary = pastCount > 0 && pastCount < points.length;
+                    const boundaryPercent = (pastCount / points.length) * 100;
+
+                    const legendHtml = points.map(pt => {
+                        const isDone = pt.status === 'Selesai';
+                        const c = isDone ? doneColor : pt.color;
+                        const shapeCls = pt.kind === 'subtask' ? 'rounded-sm' : 'rounded-full';
+                        return `
+                        <button type="button" onclick="openTaskDetailModal('${escapeHtmlAttr(pt.taskId)}', '${pt.kind === 'subtask' ? escapeHtmlAttr(pt.id) : ''}')" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-semibold ${c.bg} ${c.border} ${c.text} hover:opacity-80 transition-opacity max-w-full">
+                            ${isDone
+                                ? `<span class="inline-flex items-center justify-center ${shapeCls} ${c.dot} text-white ${pt.kind === 'task' ? 'w-3.5 h-3.5' : 'w-3 h-3'} shrink-0"><i data-lucide="check" class="w-2.5 h-2.5"></i></span>`
+                                : `<span class="${shapeCls} ${c.dot} w-2.5 h-2.5 shrink-0"></span>`
+                            }
+                            <span class="truncate max-w-[140px] sm:max-w-[180px] ${isDone ? 'line-through' : ''}">${pt.kind === 'subtask' ? '↳ ' : ''}${escapeHtmlAttr(pt.name)}</span>
+                        </button>
+                    `;
+                    }).join('');
+
+                    const nodesHtml = points.map((pt, idx) => {
+                        const isDone = pt.status === 'Selesai';
+                        const c = isDone ? doneColor : pt.color;
+                        const isTop = idx % 2 === 0;
+                        const labelText = pt.name.length > 20 ? pt.name.slice(0, 20) + '…' : pt.name;
+                        const shortDate = String(pt.dateStr).slice(0, 10);
+                        const nodeShapeCls = pt.kind === 'subtask' ? 'rounded-sm' : 'rounded-full';
+                        const nodeSizeCls = isDone
+                            ? (pt.kind === 'task' ? 'w-5 h-5' : 'w-4 h-4')
+                            : (pt.kind === 'task' ? 'w-4 h-4' : 'w-3.5 h-3.5');
+                        return `
+                            <div class="relative flex-1 min-w-[92px] sm:min-w-[116px] flex flex-col items-center justify-center h-36 sm:h-40 group">
+                                ${isTop ? `
+                                    <div class="absolute bottom-1/2 mb-4 sm:mb-5 flex flex-col items-center text-center w-24 sm:w-28">
+                                        <span class="text-[9.5px] sm:text-[10px] font-extrabold ${c.text} ${isDone ? 'line-through' : ''} leading-tight line-clamp-2">${pt.kind === 'subtask' ? 'Sub: ' : ''}${escapeHtmlAttr(labelText)}</span>
+                                        <span class="text-[9px] text-slate-500 font-medium mt-0.5">${escapeHtmlAttr(shortDate)}</span>
+                                        <div class="w-px h-2.5 ${c.dot} opacity-60 mt-0.5"></div>
+                                    </div>
+                                ` : ''}
+                                <button type="button"
+                                    onclick="openTaskDetailModal('${escapeHtmlAttr(pt.taskId)}', '${pt.kind === 'subtask' ? escapeHtmlAttr(pt.id) : ''}')"
+                                    title="${escapeHtmlAttr((pt.kind === 'task' ? 'Tugas' : 'Subtugas') + ': ' + pt.name + ' • ' + shortDate + ' • ' + pt.status + ' • PIC: ' + pt.pic)}"
+                                    class="relative z-10 inline-flex items-center justify-center ${nodeShapeCls} ${c.dot} ring-4 ${c.ring} border-2 border-white shadow-sm transition-transform group-hover:scale-125 ${nodeSizeCls} ${isDone ? 'text-white' : ''}">
+                                    ${isDone ? `<i data-lucide="check" class="${pt.kind === 'task' ? 'w-3 h-3' : 'w-2.5 h-2.5'}"></i>` : ''}
+                                </button>
+                                ${!isTop ? `
+                                    <div class="absolute top-1/2 mt-4 sm:mt-5 flex flex-col items-center text-center w-24 sm:w-28">
+                                        <div class="w-px h-2.5 ${c.dot} opacity-60 mb-0.5"></div>
+                                        <span class="text-[9.5px] sm:text-[10px] font-extrabold ${c.text} ${isDone ? 'line-through' : ''} leading-tight line-clamp-2">${pt.kind === 'subtask' ? 'Sub: ' : ''}${escapeHtmlAttr(labelText)}</span>
+                                        <span class="text-[9px] text-slate-500 font-medium mt-0.5">${escapeHtmlAttr(shortDate)}</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+                    }).join('');
+
+                    const elapsedLineStyle = hasPastBoundary
+                        ? `width: ${boundaryPercent}%;`
+                        : (pastCount === points.length ? 'width: 100%;' : 'width: 0%;');
+
+                    const boundaryMarkerHtml = hasPastBoundary ? `
+                        <div class="pointer-events-none absolute top-2 bottom-2 z-[5] border-r-2 border-dashed border-slate-500" style="left: ${boundaryPercent}%;">
+                            <span class="absolute -top-0.5 right-0 translate-x-1/2 px-1.5 py-0.5 rounded bg-slate-700 text-white text-[9px] font-bold whitespace-nowrap shadow-xs">Hari Ini</span>
+                        </div>
+                    ` : '';
+
+                    timelineEl.innerHTML = `
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="inline-flex items-center gap-2 min-w-0">
+                                <div class="w-7 h-7 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center shrink-0">
+                                    <i data-lucide="git-commit-horizontal" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">Timeline Titik Tugas & Subtugas</h3>
+                                    <p class="text-[10px] text-slate-500 leading-snug">Bulat: <b>Tugas</b> • Kotak: <b>Subtugas</b> • <span class="font-semibold text-slate-600">Abu-abu ✓: Selesai</span></p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 shrink-0">${points.length} Titik Timeline</span>
+                        </div>
+                        <div class="relative bg-slate-50/80 border border-slate-200 rounded-2xl px-2.5 sm:px-4 py-2 overflow-x-auto custom-scrollbar">
+                            <div class="relative flex items-center min-w-max py-1">
+                                <div class="pointer-events-none absolute left-0 top-0 bottom-0 bg-slate-200/45 rounded-l-xl" style="${elapsedLineStyle}"></div>
+                                <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 bg-gradient-to-r from-orange-200 via-orange-300 to-slate-200 rounded-full"></div>
+                                <div class="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-slate-400 rounded-l-full" style="${elapsedLineStyle}"></div>
+                                ${boundaryMarkerHtml}
+                                ${nodesHtml}
+                            </div>
+                        </div>
+                        <div class="mt-3 flex flex-wrap gap-1.5">${legendHtml}</div>
+                    `;
+                }
+            }
+
+            if (container) {
+                container.innerHTML = tasks.map(t => `<div class="space-y-1"><div class="flex justify-between gap-2 text-xs"><span class="font-bold inline-flex flex-wrap items-center gap-1.5">${escapeHtmlAttr(t.name)} ${renderNewBadge(t.createdAt)} ${renderDeadlineBadge(t.end, t.status)}</span><span class="whitespace-nowrap text-[11px] text-gray-500">${t.start} - ${t.end}</span></div><div class="h-6 bg-gray-100 rounded-lg overflow-hidden"><div class="h-full ${getStatusStyle(t.status).barCls}" style="width:${t.progress || 0}%"></div></div></div>`).join('');
+            }
             refreshIcons();
         }
 
@@ -1599,7 +1934,21 @@
                 const isSubOwner = currentUser && s.picId === currentUser.id;
                 const lockMeta = officerMode;
                 const lockWork = officerMode && !isSubOwner;
-                return `<div class="flex flex-col gap-2 p-3 rounded-xl border ${focusSubtaskId && s.id === focusSubtaskId ? 'bg-orange-50 border-orange-400' : 'bg-white border-gray-200'}"><div class="flex flex-wrap items-center justify-between gap-2"><input value="${escapeHtmlAttr(s.name || '')}" ${lockMeta ? 'readonly' : `oninput="currentSubtasksDraft[${i}].name=this.value"`} placeholder="Nama subtugas" class="flex-1 px-3 py-1.5 rounded-lg border text-xs font-semibold ${lockMeta ? 'bg-gray-100 text-gray-600' : ''}">${officerMode ? '' : `<button type="button" onclick="currentSubtasksDraft.splice(${i},1); renderSubtasksDraft();" class="text-rose-600 text-xs font-bold">Hapus</button>`}</div><div class="grid grid-cols-1 sm:grid-cols-4 gap-2"><select ${lockMeta ? 'disabled' : ''} onchange="currentSubtasksDraft[${i}].picId=this.value" class="px-2 py-1.5 rounded-lg border text-xs bg-white">${picOptions.map(p => `<option value="${p.id}" ${(s.picId || '') === p.id ? 'selected' : ''}>${escapeHtmlAttr(p.name)}</option>`).join('')}</select><input type="date" value="${escapeHtmlAttr(s.start || getTodayDateStr())}" ${lockMeta ? 'readonly' : `onchange="currentSubtasksDraft[${i}].start=this.value"`} class="px-2 py-1.5 rounded-lg border text-xs"><input type="date" value="${escapeHtmlAttr(s.end || getTodayDateStr())}" ${lockMeta ? 'readonly' : `onchange="currentSubtasksDraft[${i}].end=this.value"`} class="px-2 py-1.5 rounded-lg border text-xs"><select ${lockWork ? 'disabled' : ''} onchange="currentSubtasksDraft[${i}].status=this.value; currentSubtasksDraft[${i}].done=(this.value==='Selesai');" class="px-2 py-1.5 rounded-lg border text-xs font-semibold bg-white"><option value="Belum Mulai" ${s.status === 'Belum Mulai' ? 'selected' : ''}>Belum Mulai</option><option value="Berjalan" ${s.status === 'Berjalan' ? 'selected' : ''}>Berjalan</option><option value="Tertunda" ${s.status === 'Tertunda' ? 'selected' : ''}>Tertunda</option><option value="Selesai" ${s.status === 'Selesai' ? 'selected' : ''}>Selesai</option></select></div><input value="${escapeHtmlAttr(s.report || '')}" ${lockWork ? 'readonly' : `oninput="currentSubtasksDraft[${i}].report=this.value"`} placeholder="Laporan subtugas..." class="w-full px-3 py-1.5 rounded-lg border text-xs ${lockWork ? 'bg-gray-100' : 'bg-white'}"><div class="flex items-center justify-between text-[11px]">${lockWork ? `<span class="text-gray-500">Hanya PIC subtugas ini yang dapat mengubah.</span>` : `<input type="file" onchange="handleSubtaskResultFileChange(${i}, event)" class="text-[11px]">`}<span>${s.resultFileName ? escapeHtmlAttr(s.resultFileName) : ''}</span></div></div>`;
+                return `<div class="flex flex-col gap-2 p-3 rounded-xl border ${focusSubtaskId && s.id === focusSubtaskId ? 'bg-orange-50 border-orange-400' : 'bg-white border-gray-200'}">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <input value="${escapeHtmlAttr(s.name || '')}" ${lockMeta ? 'readonly' : `oninput="currentSubtasksDraft[${i}].name=this.value"`} placeholder="Nama subtugas" class="flex-1 px-3 py-1.5 rounded-lg border text-xs font-semibold ${lockMeta ? 'bg-gray-100 text-gray-600' : ''}">
+                        ${officerMode ? '' : `<button type="button" onclick="currentSubtasksDraft.splice(${i},1); renderSubtasksDraft();" class="text-rose-600 text-xs font-bold">Hapus</button>`}
+                    </div>
+                    <textarea rows="2" ${lockMeta ? 'readonly' : `oninput="currentSubtasksDraft[${i}].desc=this.value"`} placeholder="Deskripsi subtugas..." class="w-full px-3 py-1.5 rounded-lg border text-xs ${lockMeta ? 'bg-gray-100 text-gray-600 cursor-not-allowed' : 'bg-white'}">${escapeHtmlAttr(s.desc || '')}</textarea>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                        <select ${lockMeta ? 'disabled' : ''} onchange="currentSubtasksDraft[${i}].picId=this.value" class="px-2 py-1.5 rounded-lg border text-xs bg-white">${picOptions.map(p => `<option value="${p.id}" ${(s.picId || '') === p.id ? 'selected' : ''}>${escapeHtmlAttr(p.name)}</option>`).join('')}</select>
+                        <input type="date" value="${escapeHtmlAttr(s.start || getTodayDateStr())}" ${lockMeta ? 'readonly' : `onchange="currentSubtasksDraft[${i}].start=this.value"`} class="px-2 py-1.5 rounded-lg border text-xs">
+                        <input type="date" value="${escapeHtmlAttr(s.end || getTodayDateStr())}" ${lockMeta ? 'readonly' : `onchange="currentSubtasksDraft[${i}].end=this.value"`} class="px-2 py-1.5 rounded-lg border text-xs">
+                        <select ${lockWork ? 'disabled' : ''} onchange="currentSubtasksDraft[${i}].status=this.value; currentSubtasksDraft[${i}].done=(this.value==='Selesai');" class="px-2 py-1.5 rounded-lg border text-xs font-semibold bg-white"><option value="Belum Mulai" ${s.status === 'Belum Mulai' ? 'selected' : ''}>Belum Mulai</option><option value="Berjalan" ${s.status === 'Berjalan' ? 'selected' : ''}>Berjalan</option><option value="Tertunda" ${s.status === 'Tertunda' ? 'selected' : ''}>Tertunda</option><option value="Selesai" ${s.status === 'Selesai' ? 'selected' : ''}>Selesai</option></select>
+                    </div>
+                    <input value="${escapeHtmlAttr(s.report || '')}" ${lockWork ? 'readonly' : `oninput="currentSubtasksDraft[${i}].report=this.value"`} placeholder="Laporan subtugas..." class="w-full px-3 py-1.5 rounded-lg border text-xs ${lockWork ? 'bg-gray-100' : 'bg-white'}">
+                    <div class="flex items-center justify-between text-[11px]">${lockWork ? `<span class="text-gray-500">Hanya PIC subtugas ini yang dapat mengubah.</span>` : `<input type="file" onchange="handleSubtaskResultFileChange(${i}, event)" class="text-[11px]">`}<span>${s.resultFileName ? escapeHtmlAttr(s.resultFileName) : ''}</span></div>
+                </div>`;
             }).join('');
         }
         function handleSubtaskResultFileChange(i, e) {
@@ -1675,7 +2024,16 @@
             const subs = currentSubtasksDraft.map((s, i) => {
                 const orig = existing && Array.isArray(existing.subtasks) ? existing.subtasks[i] : null;
                 if (officerMode && orig && orig.picId !== currentUser.id) return orig;
-                return { ...(orig || {}), ...s, createdById: (orig && orig.createdById) || s.createdById || actorId, createdByName: (orig && orig.createdByName) || s.createdByName || actorName, createdAt: (orig && orig.createdAt) || s.createdAt || nowIso, status: s.status || 'Belum Mulai', done: (s.status || 'Belum Mulai') === 'Selesai' };
+                return {
+                    ...(orig || {}),
+                    ...s,
+                    desc: officerMode && orig ? (orig.desc || '') : (s.desc || ''),
+                    createdById: (orig && orig.createdById) || s.createdById || actorId,
+                    createdByName: (orig && orig.createdByName) || s.createdByName || actorName,
+                    createdAt: (orig && orig.createdAt) || s.createdAt || nowIso,
+                    status: s.status || 'Belum Mulai',
+                    done: (s.status || 'Belum Mulai') === 'Selesai'
+                };
             });
             const payload = officerMode && existing ? {
                 ...existing,
@@ -1732,8 +2090,8 @@
         function openTaskDetailModal(taskId, focusSubtaskId = '') {
             const t = state.tasks.find(x => x.id === taskId); if (!t) return;
             markTaskOpened(taskId, focusSubtaskId || '');
-            const subHtml = Array.isArray(t.subtasks) && t.subtasks.length ? `<div class="space-y-2"><div class="text-xs font-bold text-gray-700">Subtugas:</div>${t.subtasks.map(s => `<div class="p-3 rounded-xl border ${focusSubtaskId && s.id === focusSubtaskId ? 'bg-orange-50 border-orange-400' : 'bg-white border-gray-200'} text-xs"><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-gray-900">${escapeHtmlAttr(s.name || '-')}</span>${renderPicOpenedBadge(s)}${renderUpdateBadgeForCreator(s, true)}</div><div class="text-[11px] text-gray-500">PIC: ${escapeHtmlAttr(getPicName(s.picId))} • Status: ${escapeHtmlAttr(s.status || 'Belum Mulai')}</div>${s.report ? `<div class="text-[11px] text-gray-700 mt-1 italic">"${escapeHtmlAttr(s.report)}"</div>` : ''}</div>`).join('')}</div>` : '';
-            document.getElementById('taskDetailBody').innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><h3 class="text-base font-extrabold text-gray-900">${escapeHtmlAttr(t.name)}</h3>${renderNewBadge(t.createdAt)}${renderUpdateBadgeForCreator(t, false)}${renderPicOpenedBadge(t)}</div>${renderStatusBadge(t.status)}</div><p class="text-gray-600">${escapeHtmlAttr(t.desc || '-')}</p><div class="text-xs">PIC: <b>${escapeHtmlAttr(getPicName(t.picId))}</b> • Progres: <b>${t.progress || 0}%</b></div><div class="p-3 bg-white rounded-xl border">${escapeHtmlAttr(t.report || '-')}</div>${subHtml}`;
+            const subHtml = Array.isArray(t.subtasks) && t.subtasks.length ? `<div class="space-y-2"><div class="text-xs font-bold text-gray-700">Subtugas:</div>${t.subtasks.map(s => `<div class="p-3 rounded-xl border ${focusSubtaskId && s.id === focusSubtaskId ? 'bg-orange-50 border-orange-400' : 'bg-white border-gray-200'} text-xs"><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-gray-900">${escapeHtmlAttr(s.name || '-')}</span>${renderPicOpenedBadge(s)}${renderUpdateBadge(s, true)}</div>${s.desc ? `<div class="text-[11px] text-gray-600 mt-0.5">${escapeHtmlAttr(s.desc)}</div>` : ''}<div class="text-[11px] text-gray-500">PIC: ${escapeHtmlAttr(getPicName(s.picId))} • Status: ${escapeHtmlAttr(s.status || 'Belum Mulai')}</div>${s.report ? `<div class="text-[11px] text-gray-700 mt-1 italic">"${escapeHtmlAttr(s.report)}"</div>` : ''}</div>`).join('')}</div>` : '';
+            document.getElementById('taskDetailBody').innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><h3 class="text-base font-extrabold text-gray-900">${escapeHtmlAttr(t.name)}</h3>${renderNewBadge(t.createdAt)}${renderUpdateBadge(t, false)}${renderPicOpenedBadge(t)}</div>${renderStatusBadge(t.status)}</div><p class="text-gray-600">${escapeHtmlAttr(t.desc || '-')}</p><div class="text-xs">PIC: <b>${escapeHtmlAttr(getPicName(t.picId))}</b> • Progres: <b>${t.progress || 0}%</b></div><div class="p-3 bg-white rounded-xl border">${escapeHtmlAttr(t.report || '-')}</div>${subHtml}`;
             document.getElementById('taskDetailModal').classList.remove('hidden'); refreshIcons();
         }
         function closeTaskDetailModal() { document.getElementById('taskDetailModal').classList.add('hidden'); }
