@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -100,14 +99,11 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2 ml-auto shrink-0">
-                    <button type="button" onclick="toggleVoiceAssistant()" aria-label="Asisten Suara" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm active:scale-[0.98] transition">
-                        <i data-lucide="mic" class="w-4 h-4"></i><span class="hidden sm:inline">Live Voice</span>
-                    </button>
                     <button type="button" onclick="openGeminiModal()" aria-label="Analisa AI" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-violet-600 via-indigo-600 to-blue-600 text-white shadow-sm hover:opacity-95 active:scale-[0.98] transition">
                         <i data-lucide="sparkles" class="w-4 h-4"></i><span class="hidden sm:inline">Analisa AI</span>
                     </button>
-                    <button type="button" onclick="openMessagesModal('inbox')" aria-label="Pesan" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100">
-                        <i data-lucide="mail" class="w-4 h-4"></i><span class="hidden sm:inline">Pesan</span>
+                    <button type="button" onclick="openMessagesModal('', '', 'chat')" aria-label="Chat & Pesan" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100">
+                        <i data-lucide="messages-square" class="w-4 h-4"></i><span class="hidden sm:inline">Chat & Pesan</span>
                         <span id="msgUnreadBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold leading-none">0</span>
                     </button>
                     <button type="button" onclick="openNotificationsModal()" aria-label="Notifikasi" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100">
@@ -250,7 +246,7 @@
                             <option value="officer">Officer</option>
                         </select>
                     </div>
-                    <div class="text-[11px] text-slate-500 font-medium">Ringkasan beban, status online/offline & progres per PIC</div>
+                    <div class="text-[11px] text-slate-500 font-medium">Ringkasan beban, status online/offline, progres & penilaian AI per PIC</div>
                 </div>
                 <div id="picBoardContent" class="space-y-4"></div>
             </div>
@@ -270,7 +266,24 @@
                 <div id="picTasksList" class="space-y-3"></div>
             </div>
 
+            <!-- View: Database PIC (Dengan Search Bar & Sorting) -->
             <div id="view-picDb" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-3 sm:p-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
+                        <div class="relative flex-1 max-w-sm">
+                            <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input id="picDbSearchInput" type="text" oninput="renderPicTable()" placeholder="Cari nama, jabatan, username, atau ID PIC..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        </div>
+                        <select id="picDbSortMode" onchange="renderPicTable()" class="px-3 py-2 text-xs font-bold rounded-xl border border-orange-300 bg-orange-50/70 text-orange-950">
+                            <option value="name_asc">Urut: Nama (A-Z)</option>
+                            <option value="name_desc">Urut: Nama (Z-A)</option>
+                            <option value="level">Urut: Level Akses</option>
+                            <option value="status">Urut: Status Online → Offline</option>
+                            <option value="role_asc">Urut: Jabatan (A-Z)</option>
+                        </select>
+                    </div>
+                    <span class="text-[11px] font-semibold text-slate-500">Kelola data akun, level & status PIC</span>
+                </div>
                 <div class="overflow-x-auto custom-scrollbar">
                     <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[760px]">
                         <thead><tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px] uppercase tracking-wider"><th class="py-3 px-4 font-bold">ID PIC</th><th class="py-3 px-4 font-bold">Nama</th><th class="py-3 px-4 font-bold">Jabatan</th><th class="py-3 px-4 font-bold">Username</th><th class="py-3 px-4 font-bold">Level</th><th class="py-3 px-4 font-bold">Online/Offline</th><th class="py-3 px-4 font-bold">Status Akun</th><th class="py-3 px-4 font-bold text-right">Aksi</th></tr></thead>
@@ -392,45 +405,109 @@
         </div>
     </div>
 
-    <!-- ======================== MODAL PESAN & INBOX ======================== -->
-    <div id="messagesModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-blue-50">
+    <!-- ======================== MODAL CHATBOARD & PESAN ANTAR PIC ======================== -->
+    <div id="messagesModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-white w-full max-w-5xl rounded-2xl shadow-2xl overflow-hidden h-[86vh] max-h-[760px] flex flex-col border border-slate-200">
+            <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-blue-700 to-indigo-600 text-white shrink-0">
                 <div class="flex items-center gap-2.5">
-                    <i data-lucide="messages-square" class="w-5 h-5 text-blue-700"></i>
-                    <div><h2 class="text-base font-extrabold text-blue-950">Kotak Pesan Antar PIC</h2><p class="text-[11px] text-blue-700">Thread percakapan dengan konteks tugas/subtugas</p></div>
+                    <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="messages-square" class="w-5 h-5 text-white"></i></div>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-extrabold leading-tight">Chatboard & Pesan Antar PIC</h2>
+                        <p class="text-[11px] text-blue-100">Pilih mode <b>Chatboard</b> (percakapan realtime) atau <b>Pesan</b> (kotak masuk & kirim pesan)</p>
+                    </div>
                 </div>
-                <button type="button" onclick="closeMessagesModal()" class="p-1.5 rounded-lg hover:bg-blue-100 text-blue-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <div class="flex items-center gap-2">
+                    <div class="inline-flex bg-white/15 p-1 rounded-xl gap-1 text-[11px] font-bold">
+                        <button id="msgModeBtn-chat" type="button" onclick="setMessagesModalMode('chat')" class="px-3 py-1 rounded-lg bg-white text-blue-700 shadow-xs transition">Chatboard</button>
+                        <button id="msgModeBtn-pesan" type="button" onclick="setMessagesModalMode('pesan')" class="px-3 py-1 rounded-lg text-white hover:bg-white/10 transition">Pesan</button>
+                    </div>
+                    <button type="button" onclick="closeMessagesModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
             </div>
-            <div class="px-6 pt-3 border-b border-slate-200 flex items-center gap-2 text-xs font-bold flex-wrap">
-                <button type="button" id="msgTab-inbox" onclick="switchMessageTab('inbox')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-t-lg bg-blue-600 text-white"><i data-lucide="inbox" class="w-3.5 h-3.5"></i><span>Kotak Masuk</span></button>
-                <button type="button" id="msgTab-sent" onclick="switchMessageTab('sent')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-t-lg text-gray-600 hover:bg-gray-100"><i data-lucide="send" class="w-3.5 h-3.5"></i><span>Terkirim</span></button>
-                <button type="button" id="msgTab-archive" onclick="switchMessageTab('archive')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-t-lg text-gray-600 hover:bg-gray-100"><i data-lucide="archive" class="w-3.5 h-3.5"></i><span>Semua Arsip</span></button>
-                <button type="button" id="msgTab-compose" onclick="switchMessageTab('compose')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-t-lg text-gray-600 hover:bg-gray-100"><i data-lucide="square-pen" class="w-3.5 h-3.5"></i><span>Tulis Pesan</span></button>
+
+            <!-- MODE 1: CHATBOARD -->
+            <div id="messagesChatModePane" class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden bg-slate-50">
+                <!-- Sidebar Daftar PIC -->
+                <div id="chatSidebarPane" class="w-full md:w-72 lg:w-80 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col shrink-0 max-h-56 md:max-h-full">
+                    <div class="p-3 border-b border-slate-100">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input id="chatSearchPicInput" type="text" oninput="renderChatSidebar()" placeholder="Cari PIC..." class="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div id="chatPicList" class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100"></div>
+                </div>
+                <!-- Area Percakapan Chatboard -->
+                <div id="chatMainPane" class="flex-1 flex flex-col min-h-0 bg-slate-50">
+                    <div id="chatHeaderBar" class="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div id="chatActiveAvatar" class="w-9 h-9 rounded-full bg-blue-100 text-blue-700 font-extrabold text-xs flex items-center justify-center shrink-0">?</div>
+                            <div class="min-w-0">
+                                <div id="chatActiveName" class="text-sm font-extrabold text-slate-900 truncate">Pilih PIC untuk Chat</div>
+                                <div id="chatActiveSub" class="text-[11px] text-slate-500 truncate">Riwayat percakapan akan tampil di sini</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="loadFromCloud(false, false)" title="Sinkronkan pesan terbaru" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-[11px] font-bold shrink-0">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Refresh</span>
+                        </button>
+                    </div>
+                    <div id="chatMessagesArea" class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-3 text-xs"></div>
+                    <form id="chatComposerForm" onsubmit="return handleSendChatMessage(event)" class="p-3 bg-white border-t border-slate-200 space-y-2 shrink-0">
+                        <div class="relative">
+                            <input id="chatContextInput" list="msgTaskDatalist" placeholder="Konteks tugas/subtugas (opsional)..." class="w-full px-3 py-1.5 pr-8 rounded-lg border border-slate-200 bg-slate-50 text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <button type="button" onclick="clearMessageInput('chatContextInput')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold text-xs">×</button>
+                            <datalist id="msgTaskDatalist"></datalist>
+                        </div>
+                        <div class="flex items-end gap-2">
+                            <textarea id="chatBodyInput" rows="1" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); handleSendChatMessage(event);}" placeholder="Ketik pesan... (Enter untuk kirim)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none max-h-24"></textarea>
+                            <button id="btnSendChatMsg" type="submit" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm shrink-0">
+                                <i data-lucide="send" class="w-4 h-4"></i><span>Kirim</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
-            <div class="p-5 overflow-y-auto custom-scrollbar flex-1 space-y-4 text-xs">
-                <div id="msgPane-inbox" class="space-y-2.5"></div>
-                <div id="msgPane-sent" class="hidden space-y-2.5"></div>
-                <div id="msgPane-archive" class="hidden space-y-3"></div>
-                <div id="msgPane-thread" class="hidden space-y-3"></div>
-                <form id="msgPane-compose" onsubmit="return handleSendMessage(event)" class="hidden space-y-3">
-                    <input type="hidden" id="msgThreadId">
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 mb-1">Kirim Kepada (PIC) *</label>
-                        <div class="relative"><input id="msgRecipientInput" list="msgPicDatalist" required placeholder="Ketik nama PIC..." class="w-full px-3 py-2 pr-8 rounded-xl border border-gray-300"><button type="button" onclick="clearMessageInput('msgRecipientInput')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 font-bold">×</button></div>
-                        <datalist id="msgPicDatalist"></datalist>
+
+            <!-- MODE 2: PESAN (DIKEMBALIKAN) -->
+            <div id="messagesPesanModePane" class="hidden flex-1 flex flex-col min-h-0 overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-5 bg-slate-50">
+                <form id="messageForm" onsubmit="return handleSendMessage(event)" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-extrabold text-slate-900 inline-flex items-center gap-2"><i data-lucide="send" class="w-4 h-4 text-indigo-600"></i><span>Kirim Pesan Baru</span></h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Kepada PIC *</label>
+                            <select id="msgToSelect" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs"></select>
+                        </div>
+                        <div class="relative">
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Konteks Tugas/Subtugas (Opsional)</label>
+                            <input id="msgContextInput" list="msgTaskDatalist" placeholder="Pilih atau ketik tugas..." class="w-full px-3 py-2 pr-8 rounded-xl border border-slate-300 text-xs">
+                            <button type="button" onclick="clearMessageInput('msgContextInput')" class="absolute right-2.5 bottom-2 text-slate-400 hover:text-slate-700 font-bold text-xs">×</button>
+                        </div>
                     </div>
                     <div>
-                        <label id="msgContextLabel" class="block text-xs font-semibold text-gray-700 mb-1">Konteks Pekerjaan / Subtugas (Opsional)</label>
-                        <div class="relative"><input id="msgContextInput" list="msgTaskDatalist" placeholder="Cari tugas atau subtugas terkait..." class="w-full px-3 py-2 pr-8 rounded-xl border border-gray-300"><button type="button" onclick="clearMessageInput('msgContextInput')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 font-bold">×</button></div>
-                        <datalist id="msgTaskDatalist"></datalist>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Isi Pesan *</label>
+                        <textarea id="msgBodyInput" rows="3" required placeholder="Tulis pesan untuk PIC tujuan..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
                     </div>
-                    <div><label class="block text-xs font-semibold text-gray-700 mb-1">Isi Pesan *</label><textarea id="msgBodyInput" rows="4" required placeholder="Tulis pesan Anda..." class="w-full px-3 py-2 rounded-xl border border-gray-300"></textarea></div>
-                    <div class="flex justify-end gap-2">
-                        <button type="button" onclick="switchMessageTab('inbox')" class="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold">Batal</button>
-                        <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold"><i data-lucide="send" class="w-3.5 h-3.5"></i><span>Kirim Pesan</span></button>
+                    <div class="flex justify-end">
+                        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm"><i data-lucide="send" class="w-3.5 h-3.5"></i><span>Kirim Pesan</span></button>
                     </div>
                 </form>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider inline-flex items-center gap-1.5"><i data-lucide="inbox" class="w-4 h-4 text-blue-600"></i><span>Kotak Masuk</span></h3>
+                        </div>
+                        <div id="msgInboxList" class="space-y-2 max-h-80 overflow-y-auto custom-scrollbar text-xs"></div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider inline-flex items-center gap-1.5"><i data-lucide="send-horizontal" class="w-4 h-4 text-emerald-600"></i><span>Pesan Terkirim</span></h3>
+                        </div>
+                        <div id="msgSentList" class="space-y-2 max-h-80 overflow-y-auto custom-scrollbar text-xs"></div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -680,7 +757,7 @@
                     </div>
                     <div>
                         <h2 class="text-sm sm:text-base font-extrabold leading-tight">Analisa & Diskusi Gemini AI</h2>
-                        <p id="geminiMetaText" class="text-[11px] text-indigo-100">Ringkasan progres, risiko deadline, beban PIC & tanya jawab interaktif</p>
+                        <p id="geminiMetaText" class="text-[11px] text-indigo-100">Ringkasan progres, risiko deadline, kinerja PIC & tanya jawab interaktif</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeGeminiModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -749,7 +826,7 @@
         const AUTO_CACHE_RESET_KEY = 'komdigi_jatimers_last_cache_reset';
         const AUTO_CACHE_RESET_INTERVAL_MS = 1000 * 60 * 60 * 12;
         const CACHE_APP_VERSION_KEY = 'komdigi_jatimers_app_version';
-        const CACHE_APP_VERSION = '2.9.4';
+        const CACHE_APP_VERSION = '2.9.6';
 
         let state = {
             title: 'KOMDIGI JATIMers WORKPLAN',
@@ -772,6 +849,8 @@
         let expandedTaskRows = {};
         let selectedPicTasksId = '';
         let expandedKanbanCards = {};
+        let activeChatPicId = '';
+        let activeMessagesMode = 'chat';
         let realtimePollTimer = null;
         let saveDebounceTimer = null;
         let lastPresenceSyncAt = 0;
@@ -809,6 +888,10 @@
             return false;
         }
         function getPicName(id) { const p = state.pics.find(x => x.id === id); return p ? p.name : '-'; }
+        function getPicInitials(name) {
+            const parts = String(name || '?').trim().split(/\s+/);
+            return ((parts[0] ? parts[0][0] : '') + (parts[1] ? parts[1][0] : '')).toUpperCase() || '?';
+        }
         function formatRupiah(n) { return 'Rp ' + (Number(n) || 0).toLocaleString('id-ID'); }
         function showToast(msg) { const el = document.getElementById('toast'); if (!el) return; el.textContent = msg; el.classList.remove('hidden'); clearTimeout(window._toastTimer); window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000); }
         function escapeHtmlAttr(v) { return String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -1129,6 +1212,139 @@
             return false;
         }
 
+        // ======================== LOGIN, SHOW APP, SWITCH TAB & LOGOUT ========================
+        function switchTab(tab) {
+            const tabs = ['gantt', 'table', 'kanban', 'myTasks', 'picBoard', 'picTasks', 'picDb', 'notifLog'];
+            tabs.forEach(t => {
+                const view = document.getElementById('view-' + t);
+                if (view) view.classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById('tabBtn-' + t);
+                if (btn) {
+                    const isActive = (t === tab) || (tab === 'picTasks' && t === 'picBoard');
+                    btn.className = isActive
+                        ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white shadow-sm whitespace-nowrap shrink-0'
+                        : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-50 whitespace-nowrap shrink-0';
+                    if (t === 'picDb' && !canManageSystem()) btn.classList.add('hidden');
+                }
+            });
+            if (tab === 'gantt') renderGantt();
+            else if (tab === 'table') renderTaskTable();
+            else if (tab === 'kanban') renderKanbanBoard();
+            else if (tab === 'myTasks') renderMyTasks();
+            else if (tab === 'picBoard') renderPicBoard();
+            else if (tab === 'picDb') renderPicTable();
+            else if (tab === 'notifLog') renderNotificationLogTab();
+            refreshIcons();
+        }
+
+        function showApp() {
+            const loginEl = document.getElementById('loginScreen');
+            const appEl = document.getElementById('appContainer');
+            if (loginEl) loginEl.classList.add('hidden');
+            if (appEl) appEl.classList.remove('hidden');
+
+            const badge = document.getElementById('currentUserBadge');
+            if (badge && currentUser) {
+                badge.textContent = `${currentUser.name || '-'} (${currentUser.level || '-'})`;
+            }
+
+            const canManage = canManageSystem();
+            const isSuper = isSuperAdmin();
+            const btnAddTask = document.getElementById('btnAddTask');
+            const btnAddPic = document.getElementById('btnAddPic');
+            const tabPicDb = document.getElementById('tabBtn-picDb');
+            const footerDataMenuWrap = document.getElementById('footerDataMenuWrap');
+            const btnClearTasksMenu = document.getElementById('btnClearTasksMenu');
+            const btnClearTasksFooter = document.getElementById('btnClearTasksFooter');
+
+            if (btnAddTask) btnAddTask.classList.toggle('hidden', !canManage);
+            if (btnAddPic) btnAddPic.classList.toggle('hidden', !canManage);
+            if (tabPicDb) tabPicDb.classList.toggle('hidden', !canManage);
+            if (footerDataMenuWrap) footerDataMenuWrap.classList.toggle('hidden', !canManage);
+            if (btnClearTasksMenu) btnClearTasksMenu.classList.toggle('hidden', !isSuper);
+            if (btnClearTasksFooter) btnClearTasksFooter.classList.toggle('hidden', !isSuper);
+
+            updatePresenceHeartbeat(true);
+            renderAll();
+            switchTab('gantt');
+
+            clearInterval(realtimePollTimer);
+            realtimePollTimer = setInterval(() => {
+                if (currentUser && !isCloudSyncing && !hasPendingLocalSync) {
+                    loadFromCloud(true, true);
+                }
+            }, REALTIME_POLL_MS);
+            loadFromCloud(true, false);
+        }
+
+        async function handleLogin(e) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            const usernameInput = document.getElementById('loginUsername');
+            const passwordInput = document.getElementById('loginPassword');
+            const rememberEl = document.getElementById('loginRememberMe');
+            const errEl = document.getElementById('loginError');
+            const username = (usernameInput && usernameInput.value || '').trim();
+            const password = (passwordInput && passwordInput.value || '').trim();
+            const rememberMe = Boolean(rememberEl && rememberEl.checked);
+
+            if (errEl) errEl.classList.add('hidden');
+            if (!username || !password) {
+                if (errEl) { errEl.textContent = 'Username dan password wajib diisi.'; errEl.classList.remove('hidden'); }
+                return false;
+            }
+
+            if (!Array.isArray(state.pics) || state.pics.length === 0) {
+                await loadFromCloud(true, false);
+            }
+
+            const user = (state.pics || []).find(p => p && String(p.username || '').toLowerCase() === username.toLowerCase());
+            if (!user) {
+                if (errEl) { errEl.textContent = 'Username tidak ditemukan.'; errEl.classList.remove('hidden'); }
+                return false;
+            }
+            if (user.active === false) {
+                if (errEl) { errEl.textContent = 'Akun ini sedang dinonaktifkan.'; errEl.classList.remove('hidden'); }
+                return false;
+            }
+            const ok = await verifyPassword(password, user.password);
+            if (!ok) {
+                if (errEl) { errEl.textContent = 'Password salah.'; errEl.classList.remove('hidden'); }
+                return false;
+            }
+
+            currentUser = user;
+            saveSessionSnapshot(user, rememberMe);
+            try {
+                if (rememberMe) localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username, remember: true }));
+                else localStorage.removeItem(REMEMBER_KEY);
+            } catch (err) {}
+
+            showApp();
+            showToast(`Selamat datang, ${user.name}!`);
+            return false;
+        }
+
+        function handleLogout() {
+            if (currentUser && state.presence && state.presence[currentUser.id]) {
+                state.presence[currentUser.id] = { status: 'offline', lastSeen: new Date().toISOString() };
+                sendHeartbeatToCloud(currentUser.id, 'offline', state.presence[currentUser.id].lastSeen);
+            }
+            currentUser = null;
+            clearInterval(realtimePollTimer);
+            realtimePollTimer = null;
+            try {
+                localStorage.removeItem(SESSION_KEY);
+                sessionStorage.removeItem(SESSION_KEY);
+            } catch (e) {}
+            const loginEl = document.getElementById('loginScreen');
+            const appEl = document.getElementById('appContainer');
+            if (appEl) appEl.classList.add('hidden');
+            if (loginEl) loginEl.classList.remove('hidden');
+            const pwdEl = document.getElementById('loginPassword');
+            if (pwdEl) pwdEl.value = '';
+            refreshIcons();
+        }
+
         // ======================== CLOUD SYNC ========================
         async function fetchWithTimeout(url, options = {}, timeoutMs = CLOUD_FETCH_TIMEOUT_MS) {
             const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -1206,7 +1422,6 @@
                 try {
                     res = await fetchWithTimeout(reqUrl, { method: 'GET', cache: 'no-store' }, CLOUD_FETCH_TIMEOUT_MS);
                 } catch (firstErr) {
-                    // Retry 1x jika koneksi sempat lambat / cold start Google Apps Script
                     await new Promise(r => setTimeout(r, 1200));
                     res = await fetchWithTimeout(reqUrl, { method: 'GET', cache: 'no-store' }, CLOUD_FETCH_TIMEOUT_MS);
                 }
@@ -1285,7 +1500,7 @@
             saveData(); closeClearTasksDbModal(); renderAll(); showToast('Seluruh database tugas & subtugas telah dibersihkan.'); return false;
         }
 
-        // ======================== NOTIFIKASI & POP-UP ========================
+        // ======================== NOTIFIKASI & POP-UP REALTIME ========================
         function getReadNotifSet() { return new Set(currentUser && state.readNotifs && Array.isArray(state.readNotifs[currentUser.id]) ? state.readNotifs[currentUser.id] : []); }
         function saveReadNotifSet(s) { if (!currentUser) return; if (!state.readNotifs) state.readNotifs = {}; state.readNotifs[currentUser.id] = Array.from(s).slice(-400); }
         function getPopupSeenSet() { return new Set(currentUser && state.seenPopups && Array.isArray(state.seenPopups[currentUser.id]) ? state.seenPopups[currentUser.id] : []); }
@@ -1309,9 +1524,22 @@
             const modal = document.getElementById('realtimeAlertModal'); if (!modal) return;
             if (!modal.classList.contains('hidden')) { popupQueue.push(opts); return; }
             window._activePopupKey = popupKey; window._activeNotifId = notifId;
+            const header = document.getElementById('realtimeAlertHeader');
+            if (header) {
+                header.className = theme === 'blue'
+                    ? 'px-5 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center gap-3'
+                    : (theme === 'rose'
+                        ? 'px-5 py-4 bg-gradient-to-r from-rose-600 to-red-500 text-white flex items-center gap-3'
+                        : 'px-5 py-4 bg-gradient-to-r from-orange-600 to-orange-500 text-white flex items-center gap-3');
+            }
+            const itemBoxCls = theme === 'blue'
+                ? 'p-3 rounded-xl border bg-blue-50 border-blue-200 space-y-1'
+                : (theme === 'rose'
+                    ? 'p-3 rounded-xl border bg-rose-50 border-rose-200 space-y-1'
+                    : 'p-3 rounded-xl border bg-orange-50 border-orange-200 space-y-1');
             document.getElementById('realtimeAlertTitle').textContent = title || 'Pembaruan';
             document.getElementById('realtimeAlertSub').textContent = subtitle || '';
-            document.getElementById('realtimeAlertList').innerHTML = items.map(it => `<div class="p-3 rounded-xl border bg-orange-50 border-orange-200 space-y-1"><div class="font-bold text-gray-900">${escapeHtmlAttr(it.heading || '')}</div>${it.meta ? `<div class="text-[11px] text-gray-600">${escapeHtmlAttr(it.meta)}</div>` : ''}${it.body ? `<div class="text-gray-800 whitespace-pre-wrap">${escapeHtmlAttr(it.body)}</div>` : ''}</div>`).join('');
+            document.getElementById('realtimeAlertList').innerHTML = items.map(it => `<div class="${itemBoxCls}"><div class="font-bold text-gray-900">${escapeHtmlAttr(it.heading || '')}</div>${it.meta ? `<div class="text-[11px] text-gray-600">${escapeHtmlAttr(it.meta)}</div>` : ''}${it.body ? `<div class="text-gray-800 whitespace-pre-wrap">${escapeHtmlAttr(it.body)}</div>` : ''}</div>`).join('');
             const btn1 = document.getElementById('btnRealtimeAction'), btn2 = document.getElementById('btnRealtimeSecondaryAction');
             pendingRealtimeAction = actionFn; pendingRealtimeSecondaryAction = secondaryFn;
             if (btn1) { btn1.textContent = actionLabel || 'Lihat'; btn1.classList.toggle('hidden', !(actionLabel && actionFn)); }
@@ -1342,11 +1570,11 @@
             const fresh = incoming.filter(m => !getPopupSeenSet().has('MSG_POP_' + m.id)); if (!fresh.length) return;
             const latest = fresh[fresh.length - 1], ctxRef = parseTaskIdFromMessageContext(latest.context);
             showRealtimePopup({
-                title: 'Pesan', subtitle: `Dari ${getPicName(latest.fromId)} • ${formatTimestamp(latest.createdAt)}`, theme: 'blue',
+                title: 'Pesan Baru Masuk', subtitle: `Dari ${getPicName(latest.fromId)} • ${formatTimestamp(latest.createdAt)}`, theme: 'blue',
                 items: [{ heading: `Pengirim: ${getPicName(latest.fromId)}`, meta: latest.context ? `Konteks: ${latest.context}` : '', body: latest.body || '' }],
-                actionLabel: 'Balas Pesan', actionFn: () => { openMessagesModal('inbox'); openMessageThread(getMessageThreadId(latest)); },
-                secondaryLabel: ctxRef.taskId ? (ctxRef.subtaskId ? 'Edit Subtugas' : 'Edit Tugas') : '',
-                secondaryFn: ctxRef.taskId ? () => openTaskEditorFromRef(ctxRef.taskId, ctxRef.subtaskId) : null,
+                actionLabel: 'Buka Chat', actionFn: () => openMessagesModal(latest.fromId, '', 'chat'),
+                secondaryLabel: ctxRef.taskId ? (ctxRef.subtaskId ? 'Edit Subtugas' : 'Edit Tugas') : 'Buka Pesan',
+                secondaryFn: ctxRef.taskId ? () => openTaskEditorFromRef(ctxRef.taskId, ctxRef.subtaskId) : () => openMessagesModal(latest.fromId, '', 'pesan'),
                 popupKey: 'MSG_POP_' + latest.id
             });
         }
@@ -1354,20 +1582,107 @@
             const prevMap = new Map((prevTasks || []).filter(t => t && t.id).map(t => [t.id, t]));
             const nextMap = new Map((nextTasks || []).filter(t => t && t.id).map(t => [t.id, t]));
             const nowIso = new Date().toISOString();
+            const notifyPopup = Boolean(opts.notifyPopup && currentUser);
+            const popupItems = [];
+
             nextMap.forEach((nt, id) => {
                 const pt = prevMap.get(id);
                 const actorId = opts.actorId || nt.lastActorId || (currentUser ? currentUser.id : '');
                 const actorName = opts.actorName || nt.lastActorName || getPicName(actorId) || 'Sistem';
-                if (!pt) recordEntryInPicLogs({ id: 'N_NEW_T_' + id, action: 'create', taskId: id, subtaskId: '', picId: nt.picId, creatorId: nt.createdById || '', actorId, actorName, title: `Tugas Baru: ${nt.name}`, message: `Anda ditugaskan sebagai PIC.`, createdAt: nt.createdAt || nowIso }, nt);
+                const isRelevantUser = currentUser && (nt.picId === currentUser.id || nt.createdById === currentUser.id || canManageSystem());
+                const isSelfAction = currentUser && actorId === currentUser.id;
+
+                if (!pt) {
+                    const entry = { id: 'N_NEW_T_' + id, action: 'create', taskId: id, subtaskId: '', picId: nt.picId, creatorId: nt.createdById || '', actorId, actorName, title: `Tugas Baru: ${nt.name}`, message: `PIC: ${getPicName(nt.picId)} • Dibuat oleh ${actorName}.`, createdAt: nt.createdAt || nowIso };
+                    recordEntryInPicLogs(entry, nt);
+                    if (notifyPopup && isRelevantUser && !isSelfAction) {
+                        popupItems.push({ heading: entry.title, meta: `PIC: ${getPicName(nt.picId)} • Oleh: ${actorName}`, body: nt.desc || 'Tugas baru telah ditambahkan.', taskId: id, subtaskId: '', popupKey: 'POP_' + entry.id, notifId: entry.id });
+                    }
+                } else {
+                    const changedMain = pt.status !== nt.status || (Number(pt.progress) || 0) !== (Number(nt.progress) || 0) || (pt.report || '') !== (nt.report || '') || (pt.end || '') !== (nt.end || '');
+                    if (changedMain) {
+                        const entry = { id: 'N_UPD_T_' + id + '_' + (nt.updatedAt || Date.now()), action: 'update', taskId: id, subtaskId: '', picId: nt.picId, creatorId: nt.createdById || '', actorId, actorName, title: `Tugas Diperbarui: ${nt.name}`, message: `Status: ${nt.status || 'Belum Mulai'} (${Number(nt.progress) || 0}%) oleh ${actorName}.`, createdAt: nowIso };
+                        recordEntryInPicLogs(entry, nt);
+                        if (notifyPopup && isRelevantUser && !isSelfAction) {
+                            popupItems.push({ heading: entry.title, meta: `Status: ${nt.status} (${Number(nt.progress) || 0}%) • Oleh: ${actorName}`, body: nt.report || 'Terdapat pembaruan pada tugas.', taskId: id, subtaskId: '', popupKey: 'POP_' + entry.id, notifId: entry.id });
+                        }
+                    }
+
+                    const prevSubs = new Map((Array.isArray(pt.subtasks) ? pt.subtasks : []).filter(s => s && s.id).map(s => [s.id, s]));
+                    const nextSubs = new Map((Array.isArray(nt.subtasks) ? nt.subtasks : []).filter(s => s && s.id).map(s => [s.id, s]));
+                    nextSubs.forEach((ns, sid) => {
+                        const ps = prevSubs.get(sid);
+                        const subRelevant = currentUser && (ns.picId === currentUser.id || ns.createdById === currentUser.id || nt.picId === currentUser.id || nt.createdById === currentUser.id || canManageSystem());
+                        if (!ps) {
+                            const sEntry = { id: 'N_NEW_S_' + sid, action: 'create', taskId: id, subtaskId: sid, picId: ns.picId || nt.picId, creatorId: ns.createdById || nt.createdById || '', actorId, actorName, title: `Subtugas Baru: ${ns.name || 'Tanpa nama'}`, message: `Induk: ${nt.name} • PIC: ${getPicName(ns.picId || nt.picId)} • Oleh: ${actorName}.`, createdAt: ns.createdAt || nowIso };
+                            recordEntryInPicLogs(sEntry, nt);
+                            if (notifyPopup && subRelevant && !isSelfAction) {
+                                popupItems.push({ heading: sEntry.title, meta: `Induk: ${nt.name} • Oleh: ${actorName}`, body: ns.desc || 'Subtugas baru ditambahkan.', taskId: id, subtaskId: sid, popupKey: 'POP_' + sEntry.id, notifId: sEntry.id });
+                            }
+                        } else if (ps.status !== ns.status || (ps.report || '') !== (ns.report || '') || (ps.end || '') !== (ns.end || '')) {
+                            const sEntry = { id: 'N_UPD_S_' + sid + '_' + (nt.updatedAt || Date.now()), action: 'update', taskId: id, subtaskId: sid, picId: ns.picId || nt.picId, creatorId: ns.createdById || nt.createdById || '', actorId, actorName, title: `Subtugas Diperbarui: ${ns.name || 'Tanpa nama'}`, message: `Induk: ${nt.name} • Status: ${ns.status || 'Belum Mulai'} oleh ${actorName}.`, createdAt: nowIso };
+                            recordEntryInPicLogs(sEntry, nt);
+                            if (notifyPopup && subRelevant && !isSelfAction) {
+                                popupItems.push({ heading: sEntry.title, meta: `Induk: ${nt.name} • Status: ${ns.status} • Oleh: ${actorName}`, body: ns.report || 'Terdapat pembaruan pada subtugas.', taskId: id, subtaskId: sid, popupKey: 'POP_' + sEntry.id, notifId: sEntry.id });
+                            }
+                        }
+                    });
+                    prevSubs.forEach((ps, sid) => {
+                        if (!nextSubs.has(sid)) {
+                            const sEntry = { id: 'N_DEL_S_' + sid, action: 'delete_subtask', taskId: id, subtaskId: sid, picId: ps.picId || nt.picId, creatorId: ps.createdById || nt.createdById || '', actorId, actorName, title: `Subtugas Dihapus: ${ps.name || 'Tanpa nama'}`, message: `Dari tugas "${nt.name}" oleh ${actorName}.`, createdAt: nowIso };
+                            recordEntryInPicLogs(sEntry, nt);
+                            if (notifyPopup && !isSelfAction && (ps.picId === currentUser.id || ps.createdById === currentUser.id || nt.picId === currentUser.id || canManageSystem())) {
+                                popupItems.push({ heading: sEntry.title, meta: `Induk: ${nt.name} • Oleh: ${actorName}`, body: sEntry.message, taskId: id, subtaskId: '', popupKey: 'POP_' + sEntry.id, notifId: sEntry.id });
+                            }
+                        }
+                    });
+                }
             });
+
             prevMap.forEach((pt, id) => {
                 if (!nextMap.has(id)) {
                     const delInfo = (state.deletedTasks && state.deletedTasks[id]) || {};
-                    recordEntryInPicLogs({ id: 'N_DEL_T_' + id, action: 'delete', taskId: id, subtaskId: '', picId: pt.picId, creatorId: pt.createdById || '', actorId: opts.actorId || delInfo.deletedById || '', actorName: opts.actorName || delInfo.deletedBy || 'Admin', title: `Tugas Dihapus: ${pt.name}`, message: `Tugas "${pt.name}" telah dihapus.`, createdAt: delInfo.deletedAt || nowIso }, pt);
+                    const actorId = opts.actorId || delInfo.deletedById || '';
+                    const actorName = opts.actorName || delInfo.deletedBy || 'Admin';
+                    const entry = { id: 'N_DEL_T_' + id, action: 'delete', taskId: id, subtaskId: '', picId: pt.picId, creatorId: pt.createdById || '', actorId, actorName, title: `Tugas Dihapus: ${pt.name}`, message: `Tugas "${pt.name}" telah dihapus oleh ${actorName}.`, createdAt: delInfo.deletedAt || nowIso };
+                    recordEntryInPicLogs(entry, pt);
+                    if (notifyPopup && currentUser && actorId !== currentUser.id && (pt.picId === currentUser.id || pt.createdById === currentUser.id || canManageSystem())) {
+                        popupItems.push({ heading: entry.title, meta: `Oleh: ${actorName}`, body: entry.message, taskId: '', subtaskId: '', popupKey: 'POP_' + entry.id, notifId: entry.id });
+                    }
+                }
+            });
+
+            if (popupItems.length > 0) {
+                const first = popupItems[0];
+                showRealtimePopup({
+                    title: popupItems.length > 1 ? `${popupItems.length} Pembaruan Tugas & Subtugas` : first.heading,
+                    subtitle: 'Notifikasi realtime untuk PIC & Pembuat Tugas',
+                    items: popupItems.slice(0, 5),
+                    actionLabel: first.taskId ? (first.subtaskId ? 'Buka Subtugas' : 'Buka Tugas') : '',
+                    actionFn: first.taskId ? () => openTaskDetailModal(first.taskId, first.subtaskId || '') : null,
+                    popupKey: first.popupKey,
+                    notifId: first.notifId
+                });
+            }
+        }
+        function checkDeletedSubtaskPopups() {
+            if (!currentUser || !state.deletedSubtasks) return;
+            Object.keys(state.deletedSubtasks).forEach(sid => {
+                const info = state.deletedSubtasks[sid];
+                if (!info) return;
+                const key = 'DEL_SUB_POP_' + sid;
+                if (getPopupSeenSet().has(key)) return;
+                if (info.picId === currentUser.id || info.creatorId === currentUser.id || canManageSystem()) {
+                    showRealtimePopup({
+                        title: `Subtugas Dihapus: ${info.name || 'Subtugas'}`,
+                        subtitle: `Oleh ${info.deletedBy || 'Admin'} • ${formatTimestamp(info.deletedAt)}`,
+                        theme: 'rose',
+                        items: [{ heading: info.name || 'Subtugas', meta: info.taskName ? `Induk: ${info.taskName}` : '', body: `Subtugas telah dihapus oleh ${info.deletedBy || 'Admin'}.` }],
+                        popupKey: key
+                    });
                 }
             });
         }
-        function checkDeletedSubtaskPopups() {}
         function getVisibleNotifications(picId = '') {
             if (!currentUser) return []; const logs = state.notificationLogs || {};
             const filter = picId || (canManageSystem() ? ((document.getElementById('notifPicFilter') || {}).value || 'ALL') : currentUser.id);
@@ -1404,72 +1719,260 @@
             const act = (document.getElementById('notifLogActionFilter') || {}).value || 'ALL';
             const pic = canManageSystem() ? ((document.getElementById('notifLogPicFilter') || {}).value || 'ALL') : (currentUser ? currentUser.id : 'ALL');
             const list = getVisibleNotifications(pic).filter(it => (act === 'ALL' || it.action === act) && (!q || `${it.title || ''} ${it.message || ''} ${it.actorName || ''} ${it.taskId || ''}`.toLowerCase().includes(q)));
-            tbody.innerHTML = list.length ? list.map(it => `<tr><td class="py-3 px-4 text-[11px] text-gray-500 whitespace-nowrap">${formatTimestamp(it.createdAt)}</td><td class="py-3 px-4 text-xs font-semibold">${escapeHtmlAttr(getPicName(it.picId))}</td><td class="py-3 px-4 text-xs">${escapeHtmlAttr(it.action || '-')}</td><td class="py-3 px-4 text-xs">${escapeHtmlAttr(it.title || it.message || '-')}</td><td class="py-3 px-4 text-xs">${escapeHtmlAttr(it.actorName || '-')}</td><td class="py-3 px-4 text-right text-xs">-</td></tr>`).join('') : '<tr><td colspan="6" class="py-8 text-center text-xs text-gray-400">Belum ada rekaman log notifikasi.</td></tr>';
+            tbody.innerHTML = list.length ? list.map(it => `<tr><td class="py-3 px-4 text-[11px] text-gray-500 whitespace-nowrap">${formatTimestamp(it.createdAt)}</td><td class="py-3 px-4 text-xs font-semibold">${escapeHtmlAttr(getPicName(it.picId))}</td><td class="py-3 px-4 text-xs">${escapeHtmlAttr(it.action || '-')}</td><td class="py-3 px-4 text-xs">${escapeHtmlAttr(it.title || it.message || '-')}</td><td class="py-3 px-4 text-xs">${escapeHtmlAttr(it.actorName || '-')}</td><td class="py-3 px-4 text-right text-xs">${it.taskId ? `<button type="button" onclick="openTaskDetailModal('${escapeHtmlAttr(it.taskId)}', '${escapeHtmlAttr(it.subtaskId || '')}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px]">Lihat</button>` : '-'}</td></tr>`).join('') : '<tr><td colspan="6" class="py-8 text-center text-xs text-gray-400">Belum ada rekaman log notifikasi.</td></tr>';
         }
 
-        // ======================== PESAN ========================
-        function getMessageThreadId(m) { return (m && m.threadId) || [m.fromId || '', m.toId || ''].sort().join('__'); }
+        // ======================== CHATBOARD & PESAN ANTAR PIC ========================
         function updateMessageBadge() {
             const el = document.getElementById('msgUnreadBadge'); if (!el || !currentUser) return;
             const n = (state.messages || []).filter(m => m && m.toId === currentUser.id && !m.read).length;
             el.textContent = String(n); el.classList.toggle('hidden', n <= 0);
         }
-        function openMessagesModal(tab = 'inbox', prefill = null) {
-            const picDl = document.getElementById('msgPicDatalist');
-            if (picDl) picDl.innerHTML = state.pics.filter(p => p.active !== false && (!currentUser || p.id !== currentUser.id)).map(p => `<option value="${escapeHtmlAttr(p.name)} [${escapeHtmlAttr(p.id)}]"></option>`).join('');
+        function clearMessageInput(id) { const el = document.getElementById(id); if (el) el.value = ''; }
+        function setMessagesModalMode(mode) {
+            activeMessagesMode = mode === 'pesan' ? 'pesan' : 'chat';
+            const chatPane = document.getElementById('messagesChatModePane');
+            const pesanPane = document.getElementById('messagesPesanModePane');
+            const btnChat = document.getElementById('msgModeBtn-chat');
+            const btnPesan = document.getElementById('msgModeBtn-pesan');
+            if (chatPane) chatPane.classList.toggle('hidden', activeMessagesMode !== 'chat');
+            if (pesanPane) pesanPane.classList.toggle('hidden', activeMessagesMode !== 'pesan');
+            if (btnChat) btnChat.className = activeMessagesMode === 'chat' ? 'px-3 py-1 rounded-lg bg-white text-blue-700 shadow-xs transition' : 'px-3 py-1 rounded-lg text-white hover:bg-white/10 transition';
+            if (btnPesan) btnPesan.className = activeMessagesMode === 'pesan' ? 'px-3 py-1 rounded-lg bg-white text-blue-700 shadow-xs transition' : 'px-3 py-1 rounded-lg text-white hover:bg-white/10 transition';
+            if (activeMessagesMode === 'pesan') renderMessagesPesanView();
+            else { renderChatSidebar(); renderChatConversation(); }
+            refreshIcons();
+        }
+        function openMessagesModal(targetPicId = '', prefillContext = '', mode = 'chat') {
+            if (!currentUser) return;
             const taskDl = document.getElementById('msgTaskDatalist');
             if (taskDl) taskDl.innerHTML = (state.tasks || []).map(t => `<option value="Tugas: ${escapeHtmlAttr(t.name)} [${escapeHtmlAttr(t.id)}]"></option>`).join('');
-            if (prefill) { if (prefill.recipient !== undefined) document.getElementById('msgRecipientInput').value = prefill.recipient; if (prefill.context !== undefined) document.getElementById('msgContextInput').value = prefill.context; }
-            switchMessageTab(tab); document.getElementById('messagesModal').classList.remove('hidden'); refreshIcons();
+            const others = (state.pics || []).filter(p => p && p.active !== false && p.id !== currentUser.id);
+            const toSel = document.getElementById('msgToSelect');
+            if (toSel) {
+                toSel.innerHTML = others.map(p => `<option value="${escapeHtmlAttr(p.id)}">${escapeHtmlAttr(p.name)} (${escapeHtmlAttr(p.role || '-')})</option>`).join('');
+                if (targetPicId && others.some(p => p.id === targetPicId)) toSel.value = targetPicId;
+            }
+            if (targetPicId && others.some(p => p.id === targetPicId)) {
+                activeChatPicId = targetPicId;
+            } else if (!activeChatPicId || !others.some(p => p.id === activeChatPicId)) {
+                activeChatPicId = others[0] ? others[0].id : '';
+            }
+            if (prefillContext) {
+                const ctxEl = document.getElementById('chatContextInput');
+                if (ctxEl) ctxEl.value = prefillContext;
+                const msgCtxEl = document.getElementById('msgContextInput');
+                if (msgCtxEl) msgCtxEl.value = prefillContext;
+            }
+            document.getElementById('messagesModal').classList.remove('hidden');
+            setMessagesModalMode(mode);
         }
         function closeMessagesModal() { document.getElementById('messagesModal').classList.add('hidden'); }
-        function clearMessageInput(id) { const el = document.getElementById(id); if (el) el.value = ''; }
-        function switchMessageTab(tab) {
-            ['inbox', 'sent', 'archive', 'compose', 'thread'].forEach(t => {
-                const p = document.getElementById('msgPane-' + t); if (p) p.classList.toggle('hidden', t !== tab);
-                const b = document.getElementById('msgTab-' + t); if (b) b.className = t === tab ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-t-lg bg-blue-600 text-white' : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-t-lg text-gray-600 hover:bg-gray-100';
+        function selectChatPic(picId) {
+            activeChatPicId = picId;
+            renderChatSidebar();
+            renderChatConversation();
+            refreshIcons();
+        }
+        function renderChatSidebar() {
+            const listEl = document.getElementById('chatPicList');
+            if (!listEl || !currentUser) return;
+            const q = ((document.getElementById('chatSearchPicInput') || {}).value || '').trim().toLowerCase();
+            const others = (state.pics || []).filter(p => p && p.active !== false && p.id !== currentUser.id && (!q || `${p.name || ''} ${p.role || ''}`.toLowerCase().includes(q)));
+            if (!others.length) {
+                listEl.innerHTML = '<div class="p-4 text-center text-xs text-slate-400">Tidak ada PIC lain ditemukan.</div>';
+                return;
+            }
+            const enriched = others.map(p => {
+                const conv = (state.messages || []).filter(m => m && ((m.fromId === currentUser.id && m.toId === p.id) || (m.fromId === p.id && m.toId === currentUser.id)));
+                const unread = conv.filter(m => m.toId === currentUser.id && !m.read).length;
+                const lastMsg = conv.length ? conv[conv.length - 1] : null;
+                const lastTime = lastMsg ? new Date(lastMsg.createdAt || 0).getTime() : 0;
+                return { p, unread, lastMsg, lastTime };
+            }).sort((a, b) => (b.unread - a.unread) || (b.lastTime - a.lastTime) || String(a.p.name || '').localeCompare(String(b.p.name || ''), 'id'));
+
+            listEl.innerHTML = enriched.map(({ p, unread, lastMsg }) => {
+                const isActive = p.id === activeChatPicId;
+                const online = isPicOnline(p.id);
+                return `
+                    <button type="button" onclick="selectChatPic('${escapeHtmlAttr(p.id)}')" class="w-full text-left px-3.5 py-3 flex items-center gap-3 transition ${isActive ? 'bg-blue-50 border-l-4 border-l-blue-600' : 'hover:bg-slate-50 border-l-4 border-l-transparent'}">
+                        <div class="relative shrink-0">
+                            <div class="w-10 h-10 rounded-full ${isActive ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700'} font-extrabold text-xs flex items-center justify-center">${escapeHtmlAttr(getPicInitials(p.name))}</div>
+                            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${online ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-xs text-slate-900 truncate">${escapeHtmlAttr(p.name)}</span>
+                                ${unread > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold leading-none shrink-0">${unread}</span>` : (lastMsg ? `<span class="text-[9px] text-slate-400 shrink-0">${formatTimestamp(lastMsg.createdAt).split(',')[0]}</span>` : '')}
+                            </div>
+                            <div class="text-[11px] text-slate-500 truncate mt-0.5">${lastMsg ? `${lastMsg.fromId === currentUser.id ? 'Anda: ' : ''}${escapeHtmlAttr(lastMsg.body)}` : escapeHtmlAttr(p.role || 'Belum ada percakapan')}</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+        function renderChatConversation() {
+            const area = document.getElementById('chatMessagesArea');
+            const nameEl = document.getElementById('chatActiveName');
+            const subEl = document.getElementById('chatActiveSub');
+            const avatarEl = document.getElementById('chatActiveAvatar');
+            const formEl = document.getElementById('chatComposerForm');
+            if (!area || !currentUser) return;
+
+            const partner = (state.pics || []).find(p => p && p.id === activeChatPicId);
+            if (!partner) {
+                if (nameEl) nameEl.textContent = 'Pilih PIC untuk Chat';
+                if (subEl) subEl.textContent = 'Riwayat percakapan akan tampil di sini';
+                if (avatarEl) avatarEl.textContent = '?';
+                if (formEl) formEl.classList.add('opacity-50', 'pointer-events-none');
+                area.innerHTML = '<div class="h-full flex items-center justify-center text-slate-400 text-xs">Pilih salah satu PIC di daftar sebelah kiri untuk memulai chatboard.</div>';
+                return;
+            }
+            if (formEl) formEl.classList.remove('opacity-50', 'pointer-events-none');
+            if (nameEl) nameEl.textContent = partner.name;
+            if (subEl) subEl.innerHTML = `${escapeHtmlAttr(partner.role || '-')} • ${isPicOnline(partner.id) ? '<span class="text-emerald-600 font-bold">Online</span>' : '<span class="text-slate-400">Offline</span>'}`;
+            if (avatarEl) avatarEl.textContent = getPicInitials(partner.name);
+
+            const msgs = (state.messages || []).filter(m => m && ((m.fromId === currentUser.id && m.toId === partner.id) || (m.fromId === partner.id && m.toId === currentUser.id)));
+            let markedRead = false;
+            msgs.forEach(m => {
+                if (m.toId === currentUser.id && !m.read) {
+                    m.read = true;
+                    m.readAt = new Date().toISOString();
+                    markedRead = true;
+                }
             });
-            if (tab === 'inbox') renderInboxThreads(); if (tab === 'sent') renderSentMessages(); if (tab === 'archive') renderArchiveMessages();
+            if (markedRead) {
+                updateMessageBadge();
+                saveData();
+                renderChatSidebar();
+            }
+
+            if (!msgs.length) {
+                area.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center text-slate-400 space-y-2 py-8">
+                    <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-500 flex items-center justify-center"><i data-lucide="message-circle" class="w-6 h-6"></i></div>
+                    <p class="font-bold text-slate-600">Belum ada pesan dengan ${escapeHtmlAttr(partner.name)}</p>
+                    <p class="text-[11px]">Kirim pesan pertama di bawah. Semua pesan tersimpan otomatis di database.</p>
+                </div>`;
+                refreshIcons();
+                return;
+            }
+
+            area.innerHTML = msgs.map(m => {
+                const isMine = m.fromId === currentUser.id;
+                const ctxRef = parseTaskIdFromMessageContext(m.context);
+                return `
+                    <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
+                        <div class="max-w-[82%] sm:max-w-[70%] rounded-2xl px-3.5 py-2.5 shadow-xs space-y-1 ${isMine ? 'bg-blue-600 text-white rounded-br-sm' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'}">
+                            ${m.context ? `<div class="text-[10px] font-bold px-2 py-0.5 rounded-md inline-flex items-center gap-1 ${isMine ? 'bg-white/20 text-blue-50' : 'bg-orange-50 text-orange-800 border border-orange-200'}">
+                                <i data-lucide="link-2" class="w-2.5 h-2.5"></i>
+                                ${ctxRef.taskId ? `<button type="button" onclick="closeMessagesModal(); openTaskDetailModal('${escapeHtmlAttr(ctxRef.taskId)}', '${escapeHtmlAttr(ctxRef.subtaskId || '')}');" class="underline text-left">${escapeHtmlAttr(m.context)}</button>` : `<span>${escapeHtmlAttr(m.context)}</span>`}
+                            </div>` : ''}
+                            <div class="whitespace-pre-wrap leading-relaxed">${escapeHtmlAttr(m.body)}</div>
+                            <div class="text-[9px] flex items-center justify-end gap-1 ${isMine ? 'text-blue-100' : 'text-slate-400'}">
+                                <span>${formatTimestamp(m.createdAt)}</span>
+                                ${isMine ? `<span>${m.read ? '✓✓' : '✓'}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            area.scrollTop = area.scrollHeight;
+            refreshIcons();
         }
-        function renderInboxThreads() {
-            const el = document.getElementById('msgPane-inbox'); if (!el || !currentUser) return;
-            const list = (state.messages || []).filter(m => m && m.toId === currentUser.id).slice().reverse();
-            el.innerHTML = list.length ? list.map(m => `<div onclick="openMessageThread('${escapeHtmlAttr(getMessageThreadId(m))}')" class="p-3 rounded-xl border cursor-pointer hover:bg-blue-50 ${m.read ? 'bg-white border-gray-200' : 'bg-blue-50/70 border-blue-200'}"><div class="flex justify-between gap-2"><span class="font-bold text-gray-900">Dari: ${escapeHtmlAttr(getPicName(m.fromId))}</span><span class="text-[10px] text-gray-500">${formatTimestamp(m.createdAt)}</span></div><div class="text-gray-700 mt-1">${escapeHtmlAttr(m.body)}</div></div>`).join('') : '<p class="text-center text-gray-400 py-8">Kotak masuk kosong.</p>';
+        function handleSendChatMessage(e) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            if (!currentUser || !activeChatPicId) { showToast('Pilih PIC tujuan terlebih dahulu.'); return false; }
+            const bodyEl = document.getElementById('chatBodyInput');
+            const ctxEl = document.getElementById('chatContextInput');
+            const body = (bodyEl && bodyEl.value || '').trim();
+            if (!body) return false;
+            const context = (ctxEl && ctxEl.value || '').trim();
+            if (!Array.isArray(state.messages)) state.messages = [];
+            state.messages.push({
+                id: 'MSG_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                threadId: [currentUser.id, activeChatPicId].sort().join('__'),
+                fromId: currentUser.id,
+                toId: activeChatPicId,
+                context,
+                body,
+                read: false,
+                createdAt: new Date().toISOString()
+            });
+            if (bodyEl) bodyEl.value = '';
+            saveData();
+            renderChatSidebar();
+            renderChatConversation();
+            updateMessageBadge();
+            return false;
         }
-        function renderSentMessages() {
-            const el = document.getElementById('msgPane-sent'); if (!el || !currentUser) return;
-            const list = (state.messages || []).filter(m => m && m.fromId === currentUser.id).slice().reverse();
-            el.innerHTML = list.length ? list.map(m => `<div onclick="openMessageThread('${escapeHtmlAttr(getMessageThreadId(m))}')" class="p-3 rounded-xl border bg-white border-gray-200 cursor-pointer hover:bg-blue-50"><div class="flex justify-between gap-2"><span class="font-bold text-gray-900">Kepada: ${escapeHtmlAttr(getPicName(m.toId))}</span><span class="text-[10px] text-gray-500">${formatTimestamp(m.createdAt)}</span></div><div class="text-gray-700 mt-1">${escapeHtmlAttr(m.body)}</div></div>`).join('') : '<p class="text-center text-gray-400 py-8">Belum ada pesan terkirim.</p>';
+        function renderMessagesPesanView() {
+            const inboxEl = document.getElementById('msgInboxList');
+            const sentEl = document.getElementById('msgSentList');
+            if (!inboxEl || !sentEl || !currentUser) return;
+            const inbox = (state.messages || []).filter(m => m && m.toId === currentUser.id).slice().reverse();
+            const sent = (state.messages || []).filter(m => m && m.fromId === currentUser.id).slice().reverse();
+
+            inboxEl.innerHTML = inbox.length ? inbox.map(m => `
+                <div class="p-3 rounded-xl border ${m.read ? 'bg-slate-50 border-slate-200' : 'bg-blue-50/70 border-blue-300'} space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-900">Dari: ${escapeHtmlAttr(getPicName(m.fromId))}</span>
+                        <span class="text-[10px] text-slate-500">${formatTimestamp(m.createdAt)}</span>
+                    </div>
+                    ${m.context ? `<div class="text-[10px] font-bold text-orange-700">${escapeHtmlAttr(m.context)}</div>` : ''}
+                    <div class="text-slate-700 whitespace-pre-wrap">${escapeHtmlAttr(m.body)}</div>
+                    <div class="flex items-center justify-end gap-2 pt-1">
+                        ${!m.read ? `<button type="button" onclick="markSingleMessageRead('${escapeHtmlAttr(m.id)}')" class="text-[10px] font-bold text-emerald-700 hover:underline">Tandai Dibaca</button>` : '<span class="text-[10px] text-slate-400">Sudah dibaca</span>'}
+                        <button type="button" onclick="openMessagesModal('${escapeHtmlAttr(m.fromId)}', '${escapeHtmlAttr(m.context || '')}', 'chat')" class="text-[10px] font-bold text-blue-700 hover:underline">Balas di Chat</button>
+                    </div>
+                </div>
+            `).join('') : '<p class="text-center text-slate-400 py-6">Belum ada pesan masuk.</p>';
+
+            sentEl.innerHTML = sent.length ? sent.map(m => `
+                <div class="p-3 rounded-xl border bg-slate-50 border-slate-200 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-900">Kepada: ${escapeHtmlAttr(getPicName(m.toId))}</span>
+                        <span class="text-[10px] text-slate-500">${formatTimestamp(m.createdAt)}</span>
+                    </div>
+                    ${m.context ? `<div class="text-[10px] font-bold text-orange-700">${escapeHtmlAttr(m.context)}</div>` : ''}
+                    <div class="text-slate-700 whitespace-pre-wrap">${escapeHtmlAttr(m.body)}</div>
+                    <div class="text-right text-[10px] text-slate-400">${m.read ? '✓✓ Dibaca' : '✓ Terkirim'}</div>
+                </div>
+            `).join('') : '<p class="text-center text-slate-400 py-6">Belum ada pesan terkirim.</p>';
         }
-        function renderArchiveMessages() {
-            const el = document.getElementById('msgPane-archive'); if (!el || !currentUser) return;
-            const list = (state.messages || []).filter(m => m && (m.fromId === currentUser.id || m.toId === currentUser.id || canManageSystem())).slice().reverse();
-            el.innerHTML = list.length ? list.map(m => `<div class="p-3 rounded-xl border bg-white border-gray-200"><div class="font-bold">${escapeHtmlAttr(getPicName(m.fromId))} → ${escapeHtmlAttr(getPicName(m.toId))}</div><div class="text-gray-700 mt-1">${escapeHtmlAttr(m.body)}</div></div>`).join('') : '<p class="text-center text-gray-400 py-8">Arsip kosong.</p>';
-        }
-        function openMessageThread(threadId) {
-            const el = document.getElementById('msgPane-thread'); if (!el || !currentUser) return;
-            const msgs = (state.messages || []).filter(m => m && getMessageThreadId(m) === threadId);
-            msgs.forEach(m => { if (m.toId === currentUser.id && !m.read) { m.read = true; m.readAt = new Date().toISOString(); } });
-            updateMessageBadge(); saveData();
-            const last = msgs[msgs.length - 1] || {}; const otherId = last.fromId === currentUser.id ? last.toId : last.fromId;
-            el.innerHTML = `<button type="button" onclick="switchMessageTab('inbox')" class="text-xs font-bold text-blue-600 hover:underline mb-2">← Kembali</button>`
-                + msgs.map(m => `<div class="p-3 rounded-xl border ${m.fromId === currentUser.id ? 'bg-blue-50 border-blue-200 ml-6' : 'bg-gray-50 border-gray-200 mr-6'}"><div class="text-[10px] text-gray-500 mb-1"><b>${escapeHtmlAttr(getPicName(m.fromId))}</b> • ${formatTimestamp(m.createdAt)}</div><div class="text-gray-800 whitespace-pre-wrap">${escapeHtmlAttr(m.body)}</div></div>`).join('')
-                + `<form onsubmit="return handleThreadReply(event, '${escapeHtmlAttr(threadId)}', '${escapeHtmlAttr(otherId || '')}', '${escapeHtmlAttr(last.context || '')}')" class="pt-3 border-t flex gap-2"><input id="threadReplyInput" required placeholder="Balas pesan..." class="flex-1 px-3 py-2 rounded-xl border text-xs"><button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Balas</button></form>`;
-            switchMessageTab('thread');
-        }
-        function handleThreadReply(e, threadId, toId, context) {
-            e.preventDefault(); const body = (document.getElementById('threadReplyInput').value || '').trim(); if (!body || !toId) return false;
-            state.messages.push({ id: 'MSG_' + Date.now() + '_' + Math.floor(Math.random() * 1000), threadId, fromId: currentUser.id, toId, context, body, read: false, createdAt: new Date().toISOString() });
-            saveData(); openMessageThread(threadId); showToast('Balasan terkirim.'); return false;
+        function markSingleMessageRead(msgId) {
+            const m = (state.messages || []).find(x => x && x.id === msgId);
+            if (!m) return;
+            m.read = true;
+            m.readAt = new Date().toISOString();
+            saveData();
+            updateMessageBadge();
+            renderMessagesPesanView();
         }
         function handleSendMessage(e) {
-            e.preventDefault(); if (!currentUser) return false;
-            const recRaw = (document.getElementById('msgRecipientInput').value || '').trim(), m = recRaw.match(/\[([^\]]+)\]/);
-            const recPic = m ? state.pics.find(p => p.id === m[1]) : state.pics.find(p => p.name.toLowerCase() === recRaw.toLowerCase());
-            if (!recPic) { showToast('PIC tujuan tidak ditemukan.'); return false; }
-            const body = (document.getElementById('msgBodyInput').value || '').trim(); if (!body) return false;
-            state.messages.push({ id: 'MSG_' + Date.now() + '_' + Math.floor(Math.random() * 1000), threadId: [currentUser.id, recPic.id].sort().join('__'), fromId: currentUser.id, toId: recPic.id, context: (document.getElementById('msgContextInput').value || '').trim(), body, read: false, createdAt: new Date().toISOString() });
-            document.getElementById('msgBodyInput').value = ''; saveData(); switchMessageTab('sent'); showToast('Pesan terkirim.'); return false;
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            if (!currentUser) return false;
+            const toId = (document.getElementById('msgToSelect') || {}).value || '';
+            const context = ((document.getElementById('msgContextInput') || {}).value || '').trim();
+            const body = ((document.getElementById('msgBodyInput') || {}).value || '').trim();
+            if (!toId || !body) { showToast('Tujuan dan isi pesan wajib diisi.'); return false; }
+            if (!Array.isArray(state.messages)) state.messages = [];
+            state.messages.push({
+                id: 'MSG_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                threadId: [currentUser.id, toId].sort().join('__'),
+                fromId: currentUser.id,
+                toId,
+                context,
+                body,
+                read: false,
+                createdAt: new Date().toISOString()
+            });
+            document.getElementById('msgBodyInput').value = '';
+            saveData();
+            updateMessageBadge();
+            renderMessagesPesanView();
+            showToast('Pesan berhasil dikirim.');
+            return false;
         }
 
         // ======================== LOGIN / LOGOUT / PRESENCE ========================
@@ -1490,52 +1993,20 @@
         function renderOnlineBadge() { const el = document.getElementById('onlineCountBadge'); if (el) el.textContent = String(state.pics.filter(p => p && p.active !== false && isPicOnline(p.id)).length); }
         function openOnlineModal() {
             const activePics = state.pics.filter(p => p && p.active !== false);
-            document.getElementById('onlineListBody').innerHTML = activePics.map(p => `<div class="p-3 rounded-xl border flex justify-between items-center bg-slate-50"><div><b>${escapeHtmlAttr(p.name)}</b><div class="text-[10px] text-gray-500">${escapeHtmlAttr(p.role || '-')}</div></div>${renderOnlineStatusBadge(p.id)}</div>`).join('') || '<p class="text-center text-gray-400 py-4">Tidak ada PIC.</p>';
-            document.getElementById('onlineModal').classList.remove('hidden'); refreshIcons();
-        }
-        async function handleLogin(e) {
-            e.preventDefault();
-            const u = document.getElementById('loginUsername').value.trim(), p = document.getElementById('loginPassword').value.trim();
-            const remember = Boolean(document.getElementById('loginRememberMe') && document.getElementById('loginRememberMe').checked);
-            const user = state.pics.find(x => x.username && x.username.toLowerCase() === u.toLowerCase()), err = document.getElementById('loginError');
-            if (!user || user.active === false || !(await verifyPassword(p, user.password))) { err.textContent = 'Username atau password salah / akun nonaktif.'; err.classList.remove('hidden'); return false; }
-            try { if (remember) localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username: u, remember: true })); else localStorage.removeItem(REMEMBER_KEY); } catch (ex) {}
-            err.classList.add('hidden'); currentUser = user; saveSessionSnapshot(user, remember); showApp(); return false;
-        }
-        function handleLogout() {
-            const dep = currentUser; currentUser = null; if (realtimePollTimer) clearInterval(realtimePollTimer);
-            try { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
-            if (dep && dep.id && state.presence) sendHeartbeatToCloud(dep.id, 'offline', new Date().toISOString());
-            document.getElementById('appContainer').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden'); loadRememberedCredentials();
-        }
-        function showApp() {
-            if (!currentUser) return;
-            document.getElementById('loginScreen').classList.add('hidden'); document.getElementById('appContainer').classList.remove('hidden');
-            document.getElementById('currentUserBadge').textContent = `${currentUser.name} (${currentUser.level})`;
-            const showMgr = canManageSystem(), hideViewer = isViewer(), showSuper = isSuperAdmin();
-            ['kpiPengajuanCard', 'kpiRealisasiCard'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !showMgr); });
-            document.getElementById('footerDataMenuWrap').classList.toggle('hidden', !showMgr);
-            ['tabBtn-picDb', 'btnAddTask'].forEach(id => document.getElementById(id).classList.toggle('hidden', !showMgr));
-            ['btnClearTasksMenu', 'btnClearTasksFooter'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !showSuper); });
-            ['tabBtn-myTasks', 'tabBtn-picBoard'].forEach(id => document.getElementById(id).classList.toggle('hidden', hideViewer));
-            if (applyAutoStatusesToAllTasks()) saveData();
-            populateNotifPicFilter(); updatePresenceHeartbeat(true); renderAll();
-            if (realtimePollTimer) clearInterval(realtimePollTimer);
-            realtimePollTimer = setInterval(() => { if (!currentUser) return; updatePresenceHeartbeat(false); checkPeriodicCacheReset(); loadFromCloud(true, true); }, REALTIME_POLL_MS);
-            loadFromCloud(true, false); refreshIcons();
-        }
-        function switchTab(tab) {
-            if (tab === 'picDb' && !canManageSystem()) tab = 'table';
-            if (tab === 'picTasks' && !canManageSystem()) tab = 'picBoard';
-            if ((tab === 'picBoard' || tab === 'myTasks') && isViewer()) tab = 'table';
-            ['table', 'kanban', 'myTasks', 'gantt', 'picBoard', 'picTasks', 'picDb', 'notifLog'].forEach(t => {
-                const view = document.getElementById('view-' + t); if (view) view.classList.toggle('hidden', t !== tab);
-                const btn = document.getElementById('tabBtn-' + t); if (btn) btn.className = t === tab ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white shadow-sm whitespace-nowrap shrink-0' : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-50 whitespace-nowrap shrink-0';
-            });
-            document.getElementById('btnAddPic').classList.toggle('hidden', tab !== 'picDb' || !canManageSystem());
-            if (tab === 'notifLog') renderNotificationLogTab();
-            if (tab === 'kanban') renderKanbanBoard();
-            if (tab === 'picTasks' && selectedPicTasksId) renderPicTasksView(selectedPicTasksId);
+            document.getElementById('onlineListBody').innerHTML = activePics.map(p => {
+                const canMsg = currentUser && p.id !== currentUser.id;
+                return `<div class="p-3 rounded-xl border flex justify-between items-center gap-2 bg-slate-50">
+                    <div class="min-w-0">
+                        <div class="font-bold text-slate-900 truncate">${escapeHtmlAttr(p.name)}</div>
+                        <div class="text-[10px] text-gray-500 truncate">${escapeHtmlAttr(p.role || '-')} • ${escapeHtmlAttr(p.level || '-')}</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        ${renderOnlineStatusBadge(p.id)}
+                        ${canMsg ? `<button type="button" onclick="document.getElementById('onlineModal').classList.add('hidden'); openMessagesModal('${escapeHtmlAttr(p.id)}', '', 'chat');" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold"><i data-lucide="messages-square" class="w-3 h-3"></i><span>Chat</span></button>` : ''}
+                    </div>
+                </div>`;
+            }).join('') || '<p class="text-center text-gray-400 py-4">Tidak ada PIC.</p>';
+            document.getElementById('onlineModal').classList.remove('hidden');
             refreshIcons();
         }
 
@@ -1546,6 +2017,10 @@
             if (!document.getElementById('view-picTasks').classList.contains('hidden') && selectedPicTasksId) renderPicTasksView(selectedPicTasksId);
             updateMessageBadge(); updateNotifBadge(); renderOnlineBadge();
             if (!document.getElementById('notificationsModal').classList.contains('hidden')) renderNotificationsModalContent();
+            if (!document.getElementById('messagesModal').classList.contains('hidden')) {
+                if (activeMessagesMode === 'pesan') renderMessagesPesanView();
+                else { renderChatSidebar(); renderChatConversation(); }
+            }
             if (!document.getElementById('view-notifLog').classList.contains('hidden')) renderNotificationLogTab();
             refreshIcons();
         }
@@ -1556,32 +2031,6 @@
             if (progEl) progEl.textContent = (tasks.length ? Math.round(tasks.reduce((a, t) => a + (Number(t.progress) || 0), 0) / tasks.length) : 0) + '%';
             if (planEl) planEl.textContent = formatRupiah(tasks.reduce((a, t) => a + (Number(t.budgetPlan) || 0), 0));
             if (actEl) actEl.textContent = formatRupiah(tasks.reduce((a, t) => a + (Number(t.budgetActual) || 0), 0));
-        }
-        function renderTaskTable() {
-            const tbody = document.getElementById('taskTableBody'); if (!tbody) return;
-            const q = ((document.getElementById('searchTableInput') || {}).value || '').trim().toLowerCase();
-            const stFilter = (document.getElementById('filterTableStatus') || {}).value || 'ALL';
-            const list = sortTasksForTable((state.tasks || []).filter(t => {
-                if (!t) return false;
-                if (stFilter !== 'ALL' && (t.status || 'Belum Mulai') !== stFilter) return false;
-                if (!q) return true;
-                return `${t.name || ''} ${t.desc || ''} ${getPicName(t.picId)} ${(t.subtasks || []).map(s => (s && s.name) || '').join(' ')}`.toLowerCase().includes(q);
-            }), currentTaskSortMode);
-            tbody.innerHTML = list.length ? list.map(t => {
-                const subs = Array.isArray(t.subtasks) ? t.subtasks.filter(Boolean) : [];
-                const editable = canEditTask(t), stStyle = getStatusStyle(t.status);
-                return `<tr class="${stStyle.rowCls}">
-                    <td class="py-3 px-4"><div class="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">${escapeHtmlAttr(t.name)} ${renderNewBadge(t.createdAt)} ${renderUpdateBadge(t)}</div><div class="text-[10px] text-slate-500 mt-0.5">${escapeHtmlAttr(t.start || '-')} s/d ${escapeHtmlAttr(t.end || '-')} • Progres: <b>${Number(t.progress) || 0}%</b></div></td>
-                    <td class="py-3 px-4 text-xs font-semibold text-slate-700">${escapeHtmlAttr(getPicName(t.picId))}</td>
-                    <td class="py-3 px-4"><div class="flex flex-wrap items-center gap-1">${renderStatusBadge(t.status)}${renderDeadlineBadge(t.start, t.end, t.status)}</div></td>
-                    <td class="py-3 px-4 text-xs text-slate-600">${subs.length} subtugas</td>
-                    <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
-                        <button type="button" onclick="openTaskDetailModal('${escapeHtmlAttr(t.id)}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Detail</button>
-                        ${editable ? `<button type="button" onclick="openTaskModal('${escapeHtmlAttr(t.id)}')" class="px-2 py-1 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold">Edit</button>` : ''}
-                        ${canManageSystem() ? `<button type="button" onclick="deleteTask('${escapeHtmlAttr(t.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">Hapus</button>` : ''}
-                    </td>
-                </tr>`;
-            }).join('') : '<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Belum ada tugas yang sesuai filter.</td></tr>';
         }
         function renderMyTasks() {
             const el = document.getElementById('view-myTasks'); if (!el || !currentUser) return;
@@ -1681,7 +2130,7 @@
             refreshIcons();
         }
 
-        // ======================== HELPER KARTU KANBAN (MINIMIZE / MAXIMIZE + AI + PEMBUAT) ========================
+        // ======================== HELPER KARTU KANBAN ========================
         function toggleKanbanCard(cardKey, ev) {
             if (ev) ev.stopPropagation();
             expandedKanbanCards[cardKey] = !expandedKanbanCards[cardKey];
@@ -1691,7 +2140,7 @@
         function openGeminiTaskAnalysis(taskId) {
             const t = (state.tasks || []).find(x => x && x.id === taskId);
             if (!t) return;
-            currentGeminiContext = { mode: 'task', taskId, subtaskId: '' };
+            currentGeminiContext = { mode: 'task', taskId, subtaskId: '', picId: '' };
             const meta = document.getElementById('geminiMetaText');
             if (meta) meta.textContent = `Analisa AI khusus tugas: ${t.name}`;
             document.getElementById('geminiModal').classList.remove('hidden');
@@ -1702,9 +2151,23 @@
             const t = (state.tasks || []).find(x => x && x.id === taskId);
             const s = t && Array.isArray(t.subtasks) ? t.subtasks.find(x => x && x.id === subtaskId) : null;
             if (!t || !s) return;
-            currentGeminiContext = { mode: 'subtask', taskId, subtaskId };
+            currentGeminiContext = { mode: 'subtask', taskId, subtaskId, picId: '' };
             const meta = document.getElementById('geminiMetaText');
             if (meta) meta.textContent = `Analisa AI khusus subtugas: ${s.name}`;
+            document.getElementById('geminiModal').classList.remove('hidden');
+            runGeminiAnalysis();
+            refreshIcons();
+        }
+        function openGeminiPicAnalysis(picId) {
+            if (!canManageSystem()) {
+                showToast('Akses ditolak. Fitur AI Kinerja hanya untuk Admin dan Super Admin.');
+                return;
+            }
+            const p = (state.pics || []).find(x => x && x.id === picId);
+            if (!p) return;
+            currentGeminiContext = { mode: 'pic', taskId: '', subtaskId: '', picId };
+            const meta = document.getElementById('geminiMetaText');
+            if (meta) meta.textContent = `Penilaian Kinerja AI khusus PIC: ${p.name}`;
             document.getElementById('geminiModal').classList.remove('hidden');
             runGeminiAnalysis();
             refreshIcons();
@@ -1819,6 +2282,7 @@
             let payload = null;
             try { payload = JSON.parse(ev.dataTransfer.getData('text/plain') || '{}'); } catch (e) { return; }
             if (!payload || !payload.taskId) return;
+            const prev = state.tasks.map(t => ({ ...t, subtasks: (t.subtasks || []).map(s => ({ ...s })) }));
             const task = (state.tasks || []).find(t => t && t.id === payload.taskId);
             if (!task || !canEditTask(task)) { showToast('Anda tidak memiliki izin mengubah status item ini.'); return; }
             if (payload.subtaskId) {
@@ -1834,6 +2298,7 @@
             task.lastActorName = currentUser ? currentUser.name : '';
             task.updatedAt = Date.now();
             markTaskPendingSync(task.id, false);
+            detectAndRecordRealtimeUpdates(prev, state.tasks, { notifyPopup: false, actorId: currentUser ? currentUser.id : '', actorName: currentUser ? currentUser.name : '' });
             saveData();
             renderAll();
             showToast(`Status dipindah ke "${newStatus}".`);
@@ -1909,7 +2374,6 @@
             if (maxMs <= minMs) maxMs = minMs + 86400000;
             const totalSpan = maxMs - minMs;
 
-            // Format label tanggal singkat (contoh: 12 Jan)
             const formatShortDate = (ms) => {
                 try {
                     return new Date(ms).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
@@ -1923,7 +2387,6 @@
                 const todayLeftPct = ((todayMs - minMs) / totalSpan) * 100;
                 const showTodayMarker = todayLeftPct >= 0 && todayLeftPct <= 100;
 
-                // Buat penanda tanggal (tick marks) sepanjang timeline
                 const totalDays = Math.max(1, Math.round(totalSpan / 86400000));
                 const tickCount = Math.min(7, Math.max(3, totalDays + 1));
                 const ticksHtml = Array.from({ length: tickCount }, (_, i) => {
@@ -1937,13 +2400,11 @@
                     `;
                 }).join('');
 
-                // Area abu-abu untuk rentang hari yang sudah terlewat (sebelum Hari Ini)
                 const clampedTodayPct = Math.max(0, Math.min(100, todayLeftPct));
                 const passedAreaHtml = clampedTodayPct > 0
                     ? `<div class="absolute left-0 top-1 bottom-1 rounded-l-lg bg-slate-300/55 pointer-events-none z-0" style="width:${clampedTodayPct.toFixed(2)}%;" title="Area hari yang sudah terlewat"></div>`
                     : '';
 
-                // Buat titik-titik tugas utama (lingkaran) & titik subtugas (belah ketupat) pada jalur grafis timeline
                 const statusDotColor = (st) => {
                     if (st === 'Selesai') return 'bg-emerald-500 ring-emerald-200';
                     if (st === 'Berjalan') return 'bg-orange-500 ring-orange-200';
@@ -2020,7 +2481,6 @@
                             </div>
                         </div>
 
-                        <!-- Jalur Grafis Timeline dengan Penanda Hari, Area Terlewat (Gray), Titik Tugas & Subtugas -->
                         <div class="p-3.5 sm:p-4 pb-8 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
                             <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold text-slate-500">
                                 <span>PETA TITIK TUGAS & SUBTUGAS</span>
@@ -2046,7 +2506,6 @@
                             </div>
                         </div>
 
-                        <!-- Bar Ringkasan Komposisi Status -->
                         <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
                             <div class="h-full bg-emerald-500" style="width:${pct(statusCounts['Selesai'])}%" title="Selesai"></div>
                             <div class="h-full bg-orange-500" style="width:${pct(statusCounts['Berjalan'])}%" title="Berjalan"></div>
@@ -2211,7 +2670,11 @@
                             <div class="p-2 rounded-xl bg-orange-50 border border-orange-200"><div class="font-extrabold text-sm text-orange-700">${avgProg}%</div><div class="text-orange-700">Progres</div></div>
                         </div>
                         <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-orange-600 rounded-full" style="width:${avgProg}%"></div></div>
-                        ${canManageSystem() ? `<button type="button" onclick="openPicTasksView('${escapeHtmlAttr(p.id)}')" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-orange-50 text-slate-800 hover:text-orange-700 text-xs font-bold border border-slate-200 transition">Lihat Tugas & Subtugas →</button>` : ''}
+                        <div class="flex flex-wrap gap-2">
+                            ${canManageSystem() ? `<button type="button" onclick="openPicTasksView('${escapeHtmlAttr(p.id)}')" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-orange-50 text-slate-800 hover:text-orange-700 text-xs font-bold border border-slate-200 transition whitespace-nowrap">Lihat Tugas →</button>` : ''}
+                            ${canManageSystem() ? `<button type="button" onclick="openGeminiPicAnalysis('${escapeHtmlAttr(p.id)}')" title="Analisa Kinerja PIC dengan AI" class="py-2 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 text-white text-xs font-bold inline-flex items-center gap-1 shadow-xs whitespace-nowrap"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>AI Kinerja</span></button>` : ''}
+                            ${currentUser && p.id !== currentUser.id ? `<button type="button" onclick="openMessagesModal('${escapeHtmlAttr(p.id)}', '', 'chat')" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold inline-flex items-center gap-1"><i data-lucide="messages-square" class="w-3.5 h-3.5"></i><span>Chat</span></button>` : ''}
+                        </div>
                     </div>
                 `;
             }).join('') + `</div>`;
@@ -2303,7 +2766,24 @@
         function renderPicTable() {
             const tbody = document.getElementById('picTableBody');
             if (!tbody) return;
-            const pics = state.pics || [];
+            const q = ((document.getElementById('picDbSearchInput') || {}).value || '').trim().toLowerCase();
+            const sortMode = (document.getElementById('picDbSortMode') || {}).value || 'name_asc';
+            const levelRank = { superadmin: 0, admin: 1, officer: 2, viewer: 3 };
+
+            let pics = (state.pics || []).filter(p => {
+                if (!p) return false;
+                if (!q) return true;
+                return `${p.id || ''} ${p.name || ''} ${p.role || ''} ${p.username || ''} ${p.level || ''}`.toLowerCase().includes(q);
+            });
+
+            pics = pics.slice().sort((a, b) => {
+                if (sortMode === 'name_desc') return String(b.name || '').localeCompare(String(a.name || ''), 'id');
+                if (sortMode === 'level') return (levelRank[a.level] ?? 9) - (levelRank[b.level] ?? 9) || String(a.name || '').localeCompare(String(b.name || ''), 'id');
+                if (sortMode === 'status') return (isPicOnline(b.id) ? 1 : 0) - (isPicOnline(a.id) ? 1 : 0) || String(a.name || '').localeCompare(String(b.name || ''), 'id');
+                if (sortMode === 'role_asc') return String(a.role || '').localeCompare(String(b.role || ''), 'id');
+                return String(a.name || '').localeCompare(String(b.name || ''), 'id');
+            });
+
             tbody.innerHTML = pics.length ? pics.map(p => `
                 <tr class="hover:bg-slate-50">
                     <td class="py-3 px-4 text-xs font-mono text-slate-500">${escapeHtmlAttr(p.id)}</td>
@@ -2314,11 +2794,22 @@
                     <td class="py-3 px-4">${renderOnlineStatusBadge(p.id)}</td>
                     <td class="py-3 px-4 text-xs">${p.active !== false ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Aktif</span>' : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">Nonaktif</span>'}</td>
                     <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                        ${canManageSystem() && currentUser && p.id !== currentUser.id ? `<button type="button" onclick="togglePicActive('${escapeHtmlAttr(p.id)}')" class="px-2 py-1 rounded-lg ${p.active !== false ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'} text-[11px] font-bold">${p.active !== false ? 'Nonaktifkan' : 'Aktifkan'}</button>` : ''}
                         <button type="button" onclick="openPicModal('${escapeHtmlAttr(p.id)}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Edit</button>
                         ${isSuperAdmin() && currentUser && p.id !== currentUser.id ? `<button type="button" onclick="deletePic('${escapeHtmlAttr(p.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">Hapus</button>` : ''}
                     </td>
                 </tr>
-            `).join('') : '<tr><td colspan="8" class="py-8 text-center text-xs text-slate-400">Belum ada data PIC.</td></tr>';
+            `).join('') : '<tr><td colspan="8" class="py-8 text-center text-xs text-slate-400">Tidak ada data PIC yang sesuai pencarian.</td></tr>';
+        }
+        function togglePicActive(id) {
+            if (!canManageSystem() || !currentUser || id === currentUser.id) return;
+            const p = state.pics.find(x => x && x.id === id);
+            if (!p) return;
+            const willActivate = p.active === false;
+            p.active = willActivate;
+            saveData();
+            renderAll();
+            showToast(willActivate ? `PIC "${p.name}" diaktifkan kembali.` : `PIC "${p.name}" dinonaktifkan.`);
         }
 
         // ======================== FORM TUGAS & SUBTUGAS ========================
@@ -2428,6 +2919,7 @@
         function clearSubModalFiles() { currentSubModalFilesDraft = []; document.getElementById('subModalFile').value = ''; renderFilesDraftList('subModalFilesList', currentSubModalFilesDraft, 'removeSubModalFileDraft', 'downloadSubModalFileDraft'); }
         function handleSaveSubtaskModal(e) {
             e.preventDefault();
+            const prev = state.tasks.map(t => ({ ...t, subtasks: (t.subtasks || []).map(s => ({ ...s })) }));
             const taskId = document.getElementById('subModalTaskId').value, subId = document.getElementById('subModalSubId').value;
             const task = state.tasks.find(t => t && t.id === taskId); if (!task) return false;
             const sIdx = (task.subtasks || []).findIndex(s => s && s.id === subId); if (sIdx < 0) return false;
@@ -2436,7 +2928,9 @@
             task.subtasks[sIdx] = { ...orig, name: ro ? orig.name : document.getElementById('subModalName').value.trim(), desc: ro ? (orig.desc || '') : document.getElementById('subModalDesc').value.trim(), picId: ro ? orig.picId : document.getElementById('subModalPic').value, start: ro ? orig.start : document.getElementById('subModalStart').value, end: ro ? orig.end : document.getElementById('subModalEnd').value, status: ns, done: ns === 'Selesai', report: document.getElementById('subModalReport').value.trim(), resultFiles: currentSubModalFilesDraft.slice(), resultFileName: firstFile.name, resultFileData: firstFile.data };
             applyAutoStatusForItem(task.subtasks[sIdx], task.start, task.end);
             task.lastActorId = currentUser.id; task.lastActorName = currentUser.name; task.updatedAt = Date.now();
-            markTaskPendingSync(taskId, false); saveData(); closeSubtaskModal(); renderAll(); showToast('Subtugas diperbarui.'); return false;
+            markTaskPendingSync(taskId, false);
+            detectAndRecordRealtimeUpdates(prev, state.tasks, { notifyPopup: false, actorId: currentUser.id, actorName: currentUser.name });
+            saveData(); closeSubtaskModal(); renderAll(); showToast('Subtugas diperbarui.'); return false;
         }
         function handleSaveTask(e) {
             e.preventDefault();
@@ -2561,13 +3055,40 @@
         function exportSubtaskReportPdfFromModal() { exportTaskReportPdf(document.getElementById('subModalTaskId').value); }
         function exportSubtaskPptFromModal() { exportTaskPptWithGemini(document.getElementById('subModalTaskId').value); }
 
-        // ======================== GEMINI AI (ANALISA, DISKUSI, GENERATE, PPT) ========================
+        // ======================== GEMINI AI (ANALISA, KINERJA PIC, DISKUSI, GENERATE, PPT) ========================
         let lastGeminiAnalysisText = '';
-        let currentGeminiContext = { mode: 'all', taskId: '', subtaskId: '' };
-        function openGeminiModal() { currentGeminiContext = { mode: 'all', taskId: '', subtaskId: '' }; document.getElementById('geminiModal').classList.remove('hidden'); refreshIcons(); }
-        function openGeminiSubtaskAnalysisFromModal() { currentGeminiContext = { mode: 'subtask', taskId: document.getElementById('subModalTaskId').value, subtaskId: document.getElementById('subModalSubId').value }; document.getElementById('geminiModal').classList.remove('hidden'); runGeminiAnalysis(); }
+        let currentGeminiContext = { mode: 'all', taskId: '', subtaskId: '', picId: '' };
+        function openGeminiModal() {
+            currentGeminiContext = { mode: 'all', taskId: '', subtaskId: '', picId: '' };
+            const meta = document.getElementById('geminiMetaText');
+            if (meta) meta.textContent = 'Ringkasan progres, risiko deadline, beban PIC & tanya jawab interaktif';
+            document.getElementById('geminiModal').classList.remove('hidden');
+            refreshIcons();
+        }
+        function openGeminiSubtaskAnalysisFromModal() { currentGeminiContext = { mode: 'subtask', taskId: document.getElementById('subModalTaskId').value, subtaskId: document.getElementById('subModalSubId').value, picId: '' }; document.getElementById('geminiModal').classList.remove('hidden'); runGeminiAnalysis(); }
         function closeGeminiModal() { document.getElementById('geminiModal').classList.add('hidden'); }
         function buildGeminiSummaryText() {
+            if (currentGeminiContext && currentGeminiContext.mode === 'pic' && currentGeminiContext.picId && canManageSystem()) {
+                const p = (state.pics || []).find(x => x && x.id === currentGeminiContext.picId);
+                if (p) {
+                    const picTasks = (state.tasks || []).filter(t => t && t.picId === p.id);
+                    const picSubs = [];
+                    (state.tasks || []).forEach(t => {
+                        if (!t || !Array.isArray(t.subtasks)) return;
+                        t.subtasks.forEach(s => { if (s && s.picId === p.id) picSubs.push({ taskName: t.name, sub: s }); });
+                    });
+                    return [
+                        `PERMINTAAN KHUSUS: Berikan penilaian kinerja menyeluruh (Skor 1-100, Kelebihan, Catatan Perbaikan, dan Rekomendasi) untuk PIC berikut.`,
+                        `Tanggal Hari Ini: ${getTodayDateStr()}`,
+                        `Nama PIC: ${p.name}`,
+                        `Jabatan: ${p.role || '-'} | Level: ${p.level || '-'}`,
+                        `Total Tugas Utama: ${picTasks.length}`,
+                        `Total Subtugas: ${picSubs.length}`,
+                        ...picTasks.map(t => `- [Tugas Utama] ${t.name} | Status: ${t.status || 'Belum Mulai'} | Progres: ${Number(t.progress) || 0}% | Jadwal: ${t.start} s/d ${t.end} | Laporan: ${t.report || '-'}`),
+                        ...picSubs.map(x => `- [Subtugas] ${x.sub.name} (Induk: ${x.taskName}) | Status: ${x.sub.status || 'Belum Mulai'} | Jadwal: ${x.sub.start || '-'} s/d ${x.sub.end || '-'} | Laporan: ${x.sub.report || '-'}`)
+                    ].join('\n');
+                }
+            }
             const tasks = state.tasks || [];
             if (!tasks.length) return 'Belum ada data tugas pada workplan.';
             return `Tanggal Hari Ini: ${getTodayDateStr()}\nJudul Workplan: ${state.title}\nTotal Tugas: ${tasks.length}\n` + tasks.map(t => `- [Tugas] ${t.name} | PIC: ${getPicName(t.picId)} | Status: ${t.status || 'Belum Mulai'} | Progres: ${Number(t.progress) || 0}% | Jadwal: ${t.start} s/d ${t.end}`).join('\n');
