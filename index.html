@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -2640,7 +2641,7 @@
             const q = ((document.getElementById('picBoardSearchInput') || {}).value || '').trim().toLowerCase();
             const levelFilter = (document.getElementById('picBoardLevelFilter') || {}).value || 'ALL';
             const pics = (state.pics || []).filter(p => {
-                if (!p || p.active === false) return false;
+                if (!p || p.active === false || p.level === 'viewer') return false;
                 if (levelFilter !== 'ALL' && p.level !== levelFilter) return false;
                 if (!q) return true;
                 return `${p.name || ''} ${p.role || ''} ${p.username || ''}`.toLowerCase().includes(q);
